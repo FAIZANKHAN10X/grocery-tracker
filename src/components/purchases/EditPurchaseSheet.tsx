@@ -1,0 +1,143 @@
+import { useEffect, useId, useState, type FormEvent } from "react";
+import { X } from "lucide-react";
+import { Button, Input, Select } from "@/components/ui";
+import { updatePurchase } from "@/services";
+import type { PurchaseWithStore, Store } from "@/types";
+
+export function EditPurchaseSheet({
+  open,
+  purchase,
+  stores,
+  onClose,
+  onSuccess,
+}: {
+  open: boolean;
+  purchase: PurchaseWithStore;
+  stores: Store[];
+  onClose: () => void;
+  onSuccess: () => void;
+}) {
+  const titleId = useId();
+  const [date, setDate] = useState(purchase.date);
+  const [storeId, setStoreId] = useState(purchase.storeId ?? "");
+  const [notes, setNotes] = useState(purchase.notes ?? "");
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    setDate(purchase.date);
+    setStoreId(purchase.storeId ?? "");
+    setNotes(purchase.notes ?? "");
+    setError(null);
+    setSubmitting(false);
+  }, [open, purchase]);
+
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [open, onClose]);
+
+  if (!open) return null;
+
+  async function handleSubmit(event: FormEvent) {
+    event.preventDefault();
+    setError(null);
+    setSubmitting(true);
+
+    const result = await updatePurchase(purchase.id, {
+      date,
+      storeId: storeId === "" ? null : storeId,
+      notes: notes.trim() === "" ? null : notes,
+    });
+
+    setSubmitting(false);
+    if (!result.ok) {
+      setError(result.error);
+      return;
+    }
+    onSuccess();
+    onClose();
+  }
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-end justify-center sm:items-center">
+      <button
+        type="button"
+        className="absolute inset-0 bg-ink/40"
+        aria-label="Close"
+        onClick={onClose}
+      />
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={titleId}
+        className="relative z-10 w-full max-w-lg rounded-t-[1.25rem] bg-white p-4 shadow-xl sm:rounded-[var(--radius-xl)] sm:p-5 pb-[max(1rem,env(safe-area-inset-bottom))]"
+      >
+        <div className="mb-3 flex items-start justify-between gap-3">
+          <h2 id={titleId} className="text-lg font-semibold text-ink">
+            Edit purchase
+          </h2>
+          <button
+            type="button"
+            className="flex size-10 items-center justify-center rounded-full text-ink-muted hover:bg-slate-100"
+            aria-label="Close"
+            onClick={onClose}
+          >
+            <X className="size-5" aria-hidden />
+          </button>
+        </div>
+
+        <form className="flex flex-col gap-3" onSubmit={handleSubmit} noValidate>
+          <Input
+            label="Date"
+            name="date"
+            type="date"
+            required
+            value={date}
+            onChange={(e) => setDate(e.target.value)}
+          />
+          <Select
+            label="Store"
+            name="storeId"
+            value={storeId}
+            onChange={(e) => setStoreId(e.target.value)}
+          >
+            <option value="">No store</option>
+            {stores.map((s) => (
+              <option key={s.id} value={s.id}>
+                {s.name}
+              </option>
+            ))}
+          </Select>
+          <Input
+            label="Notes"
+            name="notes"
+            value={notes}
+            onChange={(e) => setNotes(e.target.value)}
+            placeholder="Optional"
+          />
+
+          {error ? (
+            <p className="rounded-[var(--radius-md)] bg-danger-soft px-3 py-2 text-sm text-danger" role="alert">
+              {error}
+            </p>
+          ) : null}
+
+          <div className="grid grid-cols-2 gap-2">
+            <Button type="button" variant="secondary" fullWidth onClick={onClose} disabled={submitting}>
+              Cancel
+            </Button>
+            <Button type="submit" fullWidth disabled={submitting}>
+              {submitting ? "Saving…" : "Save changes"}
+            </Button>
+          </div>
+        </form>
+      </div>
+    </div>
+  );
+}

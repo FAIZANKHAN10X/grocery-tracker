@@ -1,0 +1,107 @@
+import { Link } from "react-router-dom";
+import {
+  BarChart3,
+  ChevronRight,
+  CreditCard,
+  Database,
+  Info,
+  Store,
+} from "lucide-react";
+import { Badge, Card, Page, PageHeader, Section } from "@/components/ui";
+import { useDocumentTitle } from "@/hooks/useDocumentTitle";
+
+const links = [
+  {
+    to: "/payments",
+    label: "Payments",
+    description: "What you’ve paid toward credit",
+    icon: CreditCard,
+  },
+  {
+    to: "/stores",
+    label: "Stores",
+    description: "Where you shop",
+    icon: Store,
+  },
+  {
+    to: "/reports",
+    label: "Reports",
+    description: "Spending snapshot",
+    icon: BarChart3,
+  },
+] as const;
+
+export function SettingsPage() {
+  useDocumentTitle("Settings");
+
+  return (
+    <Page>
+      <PageHeader title="More" subtitle="Settings and secondary screens" />
+
+      <Section title="Navigate">
+        <Card padding="none" className="overflow-hidden">
+          <ul className="divide-y divide-line">
+            {links.map((item) => {
+              const Icon = item.icon;
+              return (
+                <li key={item.to}>
+                  <Link
+                    to={item.to}
+                    className="flex items-center gap-3 px-4 py-3.5 text-left transition-colors hover:bg-surface-muted"
+                  >
+                    <span className="flex size-9 items-center justify-center rounded-xl bg-brand-50 text-brand-700">
+                      <Icon className="size-4" aria-hidden />
+                    </span>
+                    <div className="min-w-0 flex-1">
+                      <p className="text-sm font-medium text-ink">
+                        {item.label}
+                      </p>
+                      <p className="text-xs text-ink-muted">
+                        {item.description}
+                      </p>
+                    </div>
+                    <ChevronRight
+                      className="size-4 text-ink-subtle"
+                      aria-hidden
+                    />
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+        </Card>
+      </Section>
+
+      <Section title="App">
+        <Card className="space-y-4 text-left">
+          <div className="flex items-start gap-3">
+            <Database className="mt-0.5 size-4 text-brand-700" aria-hidden />
+            <div>
+              <p className="text-sm font-medium text-ink">Data source</p>
+              <p className="text-xs text-ink-muted">
+                Live data via Supabase. Pages talk only to{" "}
+                <code className="rounded bg-slate-100 px-1">@/services</code>;
+                mock package remains available under{" "}
+                <code className="rounded bg-slate-100 px-1">services/mock</code>
+                .
+              </p>
+              <div className="mt-2">
+                <Badge tone="brand">Supabase</Badge>
+              </div>
+            </div>
+          </div>
+
+          <div className="flex items-start gap-3">
+            <Info className="mt-0.5 size-4 text-brand-700" aria-hidden />
+            <div>
+              <p className="text-sm font-medium text-ink">About</p>
+              <p className="text-xs text-ink-muted">
+                Personal grocery expense & credit tracker · one user · v0.2
+              </p>
+            </div>
+          </div>
+        </Card>
+      </Section>
+    </Page>
+  );
+}

@@ -1,0 +1,163 @@
+import { useEffect, useId, useState, type FormEvent } from "react";
+import { X } from "lucide-react";
+import { Button, Input } from "@/components/ui";
+import { createPayment } from "@/services";
+import { formatCurrency } from "@/utils/format";
+
+/**
+ * Mobile-first bottom sheet for recording a payment against one purchase.
+ * Business rules (balance, status) live in the service layer.
+ */
+export function RecordPaymentSheet({
+  open,
+  purchaseId,
+  remainingBalance,
+  onClose,
+  onSuccess,
+}: {
+  open: boolean;
+  purchaseId: string;
+  remainingBalance: number;
+  onClose: () => void;
+  onSuccess: () => void;
+}) {
+  const titleId = useId();
+  const [amount, setAmount] = useState("");
+  const [date, setDate] = useState(() => new Date().toISOString().slice(0, 10));
+  const [note, setNote] = useState("");
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    setAmount(String(remainingBalance));
+    setDate(new Date().toISOString().slice(0, 10));
+    setNote("");
+    setError(null);
+    setSubmitting(false);
+  }, [open, remainingBalance]);
+
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [open, onClose]);
+
+  if (!open) return null;
+
+  async function handleSubmit(event: FormEvent) {
+    event.preventDefault();
+    setError(null);
+    setSubmitting(true);
+
+    const result = await createPayment({
+      purchaseId,
+      amount: Number(amount),
+      date,
+      note: note || undefined,
+    });
+
+    setSubmitting(false);
+
+    if (!result.ok) {
+      setError(result.error);
+      return;
+    }
+
+    onSuccess();
+    onClose();
+  }
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-end justify-center sm:items-center">
+      <button
+        type="button"
+        className="absolute inset-0 bg-ink/40"
+        aria-label="Close payment form"
+        onClick={onClose}
+      />
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={titleId}
+        className="relative z-10 w-full max-w-lg rounded-t-[1.25rem] bg-white p-4 shadow-xl sm:rounded-[var(--radius-xl)] sm:p-5 pb-[max(1rem,env(safe-area-inset-bottom))]"
+      >
+        <div className="mb-3 flex items-start justify-between gap-3">
+          <div>
+            <h2 id={titleId} className="text-lg font-semibold text-ink">
+              Record payment
+            </h2>
+            <p className="mt-0.5 text-sm text-ink-muted">
+              Remaining {formatCurrency(remainingBalance)}
+            </p>
+          </div>
+          <button
+            type="button"
+            className="flex size-10 items-center justify-center rounded-full text-ink-muted hover:bg-slate-100"
+            aria-label="Close"
+            onClick={onClose}
+          >
+            <X className="size-5" aria-hidden />
+          </button>
+        </div>
+
+        <form className="flex flex-col gap-3" onSubmit={handleSubmit} noValidate>
+          <Input
+            label="Amount (₹)"
+            name="amount"
+            type="number"
+            inputMode="decimal"
+            min="0"
+            step="0.01"
+            required
+            value={amount}
+            onChange={(e) => setAmount(e.target.value)}
+            hint={`Max ${formatCurrency(remainingBalance)}`}
+          />
+          <Input
+            label="Payment date"
+            name="date"
+            type="date"
+            required
+            value={date}
+            onChange={(e) => setDate(e.target.value)}
+          />
+          <Input
+            label="Notes"
+            name="note"
+            placeholder="Optional"
+            value={note}
+            onChange={(e) => setNote(e.target.value)}
+          />
+
+          {error ? (
+            <p
+              className="rounded-[var(--radius-md)] bg-danger-soft px-3 py-2 text-sm text-danger"
+              role="alert"
+            >
+              {error}
+            </p>
+          ) : null}
+
+          <div className="mt-1 grid grid-cols-2 gap-2">
+            <Button
+              type="button"
+              variant="secondary"
+              fullWidth
+              onClick={onClose}
+              disabled={submitting}
+            >
+              Cancel
+            </Button>
+            <Button type="submit" fullWidth disabled={submitting}>
+              {submitting ? "Saving…" : "Save payment"}
+            </Button>
+          </div>
+        </form>
+      </div>
+    </div>
+  );
+}
