@@ -304,7 +304,8 @@ export async function createPurchase(
         note: "Initial payment",
       });
       if (payErr) {
-        // purchase exists with items; leave data but report error
+        // Compensate: remove purchase (+ cascaded items) so create appears atomic.
+        await supabase.from("purchases").delete().eq("id", purchaseId);
         return err(payErr.message);
       }
     }

@@ -20,17 +20,18 @@ This is **not** a shop-owner CRM, POS, or multi-customer ledger.
 
 ### Current phase
 
-- Frontend + Supabase-backed service layer
+- **Next.js App Router** + Supabase-backed service layer
 - Mock package retained under `services/mock` (not wired)
 - Mobile-first, low-end-device friendly
 - No auth / no RLS yet (anon key + table grants)
+- Deploy: **Vercel**
 
 ### Future phase
 
 - Authentication (single user)
 - Row Level Security
 - Realtime / offline as needed
-- Netlify deployment
+- Optional Settings UI for custom Supabase project (`reinitSupabaseClient`)
 
 ---
 
@@ -104,15 +105,14 @@ Never invent a second data-access path or parallel domain model.
 
 # Tech stack
 
-- React 19 + TypeScript + Vite
-- Tailwind CSS v4
-- React Router
+- React 19 + TypeScript + Next.js (App Router)
+- Tailwind CSS v4 (PostCSS)
 - Lucide icons
 - date-fns
 - clsx + tailwind-merge
 - Framer Motion only if lightweight and justified (prefer CSS)
 
-Backend later: Supabase (Auth, Postgres, RLS). Hosting: Netlify.
+Backend: Supabase (browser client, no auth yet). Hosting: Vercel.
 
 ---
 
@@ -130,7 +130,8 @@ src/
   data/           # seed data — services/mock only
   hooks/
   layouts/
-  pages/
+  app/           # Next.js App Router routes
+  screens/       # screen components
   services/
     index.ts      # PUBLIC API for UI
     result.ts
@@ -258,11 +259,12 @@ Update without being asked:
 
 # Supabase
 
-1. Client: `src/lib/supabase.ts` (`VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`)
-2. Implementations: `src/services/supabase/*`
-3. Public API: `src/services/index.ts` re-exports Supabase
-4. Env: copy `.env.example` → `.env.local`
-5. Still to do: Auth + RLS
+1. Client: `src/lib/supabase.ts` (browser anon key only)
+2. Env: `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` (copy `.env.example` → `.env.local`)
+3. Optional local override (future Settings): `localStorage` key `grocery-tracker.supabase` → `{ "url", "anonKey" }`; falls back to env. Call `reinitSupabaseClient()` after changing (or full reload).
+4. Implementations: `src/services/supabase/*`
+5. Public API: `src/services/index.ts` re-exports Supabase
+6. Still to do: Auth + RLS; never use service_role in the app
 
 ---
 

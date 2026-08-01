@@ -39,7 +39,11 @@ export function useAsync<T>(
   const [tick, setTick] = useState(0);
   const requestId = useRef(0);
   const loaderRef = useRef(loader);
-  loaderRef.current = loader;
+
+  // Keep loader current without forcing effect re-runs when callers inline lambdas.
+  useEffect(() => {
+    loaderRef.current = loader;
+  });
 
   const reload = useCallback(() => {
     setTick((t) => t + 1);
@@ -47,23 +51,38 @@ export function useAsync<T>(
 
   useEffect(() => {
     const id = ++requestId.current;
+    // Data-fetch lifecycle: mark loading when deps change (intentional).
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- async load status machine
     setStatus("loading");
     setError(null);
     if (!keepPreviousData) {
       setData(null);
     }
 
-    void loaderRef.current().then((result) => {
-      if (id !== requestId.current) return;
-      if (result.ok) {
-        setData(result.data);
-        setStatus("success");
-      } else {
+    void loaderRef
+      .current()
+      .then((result) => {
+        if (id !== requestId.current) return;
+        if (result.ok) {
+          setData(result.data);
+          setStatus("success");
+        } else {
+          if (!keepPreviousData) setData(null);
+          setError(result.error);
+          setStatus("error");
+        }
+      })
+      .catch((cause: unknown) => {
+        // Unexpected throws must not leave the UI stuck in loading forever.
+        if (id !== requestId.current) return;
         if (!keepPreviousData) setData(null);
-        setError(result.error);
+        setError(
+          cause instanceof Error
+            ? cause.message
+            : "Something went wrong while loading.",
+        );
         setStatus("error");
-      }
-    });
+      });
     // deps are explicitly controlled by the caller
     // eslint-disable-next-line react-hooks/exhaustive-deps -- intentional dependency list API
   }, [...deps, tick, keepPreviousData]);

@@ -1,4 +1,4 @@
-import { Link } from "react-router-dom";
+import Link from "next/link";
 import type { Purchase, PurchaseWithStore } from "@/types";
 import { StatusBadge } from "@/components/ui";
 import { formatCurrency, formatShortDate } from "@/utils/format";
@@ -124,7 +124,7 @@ export function PurchaseListItem({
     return (
       <li className={className}>
         <Link
-          to={to}
+          href={to}
           className={cn(
             "block transition-colors hover:bg-surface-muted active:bg-slate-100",
             pad,

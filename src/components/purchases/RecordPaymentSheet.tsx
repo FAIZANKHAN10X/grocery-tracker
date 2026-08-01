@@ -6,6 +6,7 @@ import { formatCurrency } from "@/utils/format";
 
 /**
  * Mobile-first bottom sheet for recording a payment against one purchase.
+ * Remounts form when opened so fields reset without setState-in-effect.
  * Business rules (balance, status) live in the service layer.
  */
 export function RecordPaymentSheet({
@@ -21,32 +22,44 @@ export function RecordPaymentSheet({
   onClose: () => void;
   onSuccess: () => void;
 }) {
+  if (!open) return null;
+
+  return (
+    <RecordPaymentSheetForm
+      key={`${purchaseId}:${remainingBalance}`}
+      purchaseId={purchaseId}
+      remainingBalance={remainingBalance}
+      onClose={onClose}
+      onSuccess={onSuccess}
+    />
+  );
+}
+
+function RecordPaymentSheetForm({
+  purchaseId,
+  remainingBalance,
+  onClose,
+  onSuccess,
+}: {
+  purchaseId: string;
+  remainingBalance: number;
+  onClose: () => void;
+  onSuccess: () => void;
+}) {
   const titleId = useId();
-  const [amount, setAmount] = useState("");
+  const [amount, setAmount] = useState(String(remainingBalance));
   const [date, setDate] = useState(() => new Date().toISOString().slice(0, 10));
   const [note, setNote] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    if (!open) return;
-    setAmount(String(remainingBalance));
-    setDate(new Date().toISOString().slice(0, 10));
-    setNote("");
-    setError(null);
-    setSubmitting(false);
-  }, [open, remainingBalance]);
-
-  useEffect(() => {
-    if (!open) return;
     const onKey = (event: KeyboardEvent) => {
       if (event.key === "Escape") onClose();
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [open, onClose]);
-
-  if (!open) return null;
+  }, [onClose]);
 
   async function handleSubmit(event: FormEvent) {
     event.preventDefault();

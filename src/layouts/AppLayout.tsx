@@ -1,8 +1,9 @@
-import { Outlet } from "react-router-dom";
+import type { ReactNode } from "react";
 import { BottomNav } from "@/components/layout/BottomNav";
 import { TopBar } from "@/components/layout/TopBar";
 
-export function AppLayout() {
+/** Shared app chrome: TopBar + main + BottomNav. */
+export function AppLayout({ children }: { children: ReactNode }) {
   return (
     <div className="relative min-h-dvh bg-surface-muted">
       <a
@@ -17,7 +18,7 @@ export function AppLayout() {
         className="pb-[calc(3.75rem+env(safe-area-inset-bottom,0px))] sm:pb-[calc(4.5rem+env(safe-area-inset-bottom,0px))]"
         tabIndex={-1}
       >
-        <Outlet />
+        {children}
       </main>
       <BottomNav />
     </div>

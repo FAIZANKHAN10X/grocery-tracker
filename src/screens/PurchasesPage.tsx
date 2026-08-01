@@ -1,5 +1,7 @@
+"use client";
+
 import { useMemo, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useRouter } from "next/navigation";
 import { Search } from "lucide-react";
 import {
   Card,
@@ -23,7 +25,7 @@ import type { DateRangePreset, StatusFilter } from "@/types";
 
 export function PurchasesPage() {
   useDocumentTitle("Purchases");
-  const navigate = useNavigate();
+  const router = useRouter();
   const [range, setRange] = useState<DateRangePreset>("month");
   const [status, setStatus] = useState<StatusFilter>("all");
   const [search, setSearch] = useState("");
@@ -93,7 +95,7 @@ export function PurchasesPage() {
           }
           emptyActionLabel={hasActiveFilters ? undefined : "New purchase"}
           onEmptyAction={
-            hasActiveFilters ? undefined : () => navigate("/purchases/new")
+            hasActiveFilters ? undefined : () => router.push("/purchases/new")
           }
         >
           {() =>

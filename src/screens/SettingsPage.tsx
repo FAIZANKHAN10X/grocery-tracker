@@ -1,4 +1,6 @@
-import { Link } from "react-router-dom";
+"use client";
+
+import Link from "next/link";
 import {
   BarChart3,
   ChevronRight,
@@ -12,19 +14,19 @@ import { useDocumentTitle } from "@/hooks/useDocumentTitle";
 
 const links = [
   {
-    to: "/payments",
+    href: "/payments",
     label: "Payments",
     description: "What you’ve paid toward credit",
     icon: CreditCard,
   },
   {
-    to: "/stores",
+    href: "/stores",
     label: "Stores",
     description: "Where you shop",
     icon: Store,
   },
   {
-    to: "/reports",
+    href: "/reports",
     label: "Reports",
     description: "Spending snapshot",
     icon: BarChart3,
@@ -44,9 +46,9 @@ export function SettingsPage() {
             {links.map((item) => {
               const Icon = item.icon;
               return (
-                <li key={item.to}>
+                <li key={item.href}>
                   <Link
-                    to={item.to}
+                    href={item.href}
                     className="flex items-center gap-3 px-4 py-3.5 text-left transition-colors hover:bg-surface-muted"
                   >
                     <span className="flex size-9 items-center justify-center rounded-xl bg-brand-50 text-brand-700">

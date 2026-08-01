@@ -1,5 +1,7 @@
+"use client";
+
 import { useMemo, useState, type FormEvent } from "react";
-import { useNavigate } from "react-router-dom";
+import { useRouter } from "next/navigation";
 import { Pencil, Plus, Trash2 } from "lucide-react";
 import {
   Button,
@@ -43,7 +45,7 @@ function newLocalId(): string {
  */
 export function AddPurchasePage() {
   useDocumentTitle("Add purchase");
-  const navigate = useNavigate();
+  const router = useRouter();
 
   // Optional: populate store dropdown. Not required to show the form.
   const stores = useAsync(() => getStores(), []);
@@ -171,7 +173,7 @@ export function AddPurchasePage() {
       return;
     }
 
-    navigate(`/purchases/${result.data.id}`);
+    router.push(`/purchases/${result.data.id}`);
   }
 
   return (

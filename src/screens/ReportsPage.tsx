@@ -1,5 +1,7 @@
+"use client";
+
 import { useState } from "react";
-import { Link } from "react-router-dom";
+import Link from "next/link";
 import {
   Card,
   Page,
@@ -146,7 +148,7 @@ export function ReportsPage() {
                 title="Open credit"
                 action={
                   <Link
-                    to="/ledger"
+                    href="/ledger"
                     className="text-xs font-semibold text-brand-700"
                   >
                     Full ledger

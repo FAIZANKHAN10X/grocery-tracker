@@ -4,6 +4,10 @@ import { Button, Input, Select } from "@/components/ui";
 import { updatePurchase } from "@/services";
 import type { PurchaseWithStore, Store } from "@/types";
 
+/**
+ * Mobile-first bottom sheet for editing purchase meta.
+ * Remounts form when opened so fields reset without setState-in-effect.
+ */
 export function EditPurchaseSheet({
   open,
   purchase,
@@ -17,6 +21,30 @@ export function EditPurchaseSheet({
   onClose: () => void;
   onSuccess: () => void;
 }) {
+  if (!open) return null;
+
+  return (
+    <EditPurchaseSheetForm
+      key={purchase.id}
+      purchase={purchase}
+      stores={stores}
+      onClose={onClose}
+      onSuccess={onSuccess}
+    />
+  );
+}
+
+function EditPurchaseSheetForm({
+  purchase,
+  stores,
+  onClose,
+  onSuccess,
+}: {
+  purchase: PurchaseWithStore;
+  stores: Store[];
+  onClose: () => void;
+  onSuccess: () => void;
+}) {
   const titleId = useId();
   const [date, setDate] = useState(purchase.date);
   const [storeId, setStoreId] = useState(purchase.storeId ?? "");
@@ -25,24 +53,12 @@ export function EditPurchaseSheet({
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    if (!open) return;
-    setDate(purchase.date);
-    setStoreId(purchase.storeId ?? "");
-    setNotes(purchase.notes ?? "");
-    setError(null);
-    setSubmitting(false);
-  }, [open, purchase]);
-
-  useEffect(() => {
-    if (!open) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") onClose();
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [open, onClose]);
-
-  if (!open) return null;
+  }, [onClose]);
 
   async function handleSubmit(event: FormEvent) {
     event.preventDefault();
@@ -123,13 +139,22 @@ export function EditPurchaseSheet({
           />
 
           {error ? (
-            <p className="rounded-[var(--radius-md)] bg-danger-soft px-3 py-2 text-sm text-danger" role="alert">
+            <p
+              className="rounded-[var(--radius-md)] bg-danger-soft px-3 py-2 text-sm text-danger"
+              role="alert"
+            >
               {error}
             </p>
           ) : null}
 
           <div className="grid grid-cols-2 gap-2">
-            <Button type="button" variant="secondary" fullWidth onClick={onClose} disabled={submitting}>
+            <Button
+              type="button"
+              variant="secondary"
+              fullWidth
+              onClick={onClose}
+              disabled={submitting}
+            >
               Cancel
             </Button>
             <Button type="submit" fullWidth disabled={submitting}>

@@ -1,5 +1,8 @@
+"use client";
+
 import { useState, type ReactNode } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
 import {
   ArrowRight,
   HandCoins,
@@ -36,7 +39,7 @@ function greeting(): string {
 
 export function DashboardPage() {
   useDocumentTitle("Home");
-  const navigate = useNavigate();
+  const router = useRouter();
   const [range, setRange] = useState<DateRangePreset>("month");
 
   const dashboard = useAsync(() => getDashboardData({ range }), [range]);
@@ -49,7 +52,7 @@ export function DashboardPage() {
         action={
           <Button
             size="sm"
-            onClick={() => navigate("/purchases/new")}
+            onClick={() => router.push("/purchases/new")}
             aria-label="New purchase"
           >
             <Plus className="size-4" aria-hidden />
@@ -110,7 +113,7 @@ export function DashboardPage() {
                   <Button
                     size="sm"
                     variant="secondary"
-                    onClick={() => navigate("/ledger")}
+                    onClick={() => router.push("/ledger")}
                   >
                     Open ledger
                   </Button>
@@ -118,7 +121,7 @@ export function DashboardPage() {
                 <Button
                   size="sm"
                   variant={dashboard.data.openTotal > 0 ? "ghost" : "primary"}
-                  onClick={() => navigate("/purchases/new")}
+                  onClick={() => router.push("/purchases/new")}
                 >
                   New purchase
                 </Button>
@@ -158,7 +161,7 @@ export function DashboardPage() {
               title="Needs attention"
               action={
                 <Link
-                  to="/ledger"
+                  href="/ledger"
                   className="inline-flex items-center gap-1 text-xs font-semibold text-brand-700"
                 >
                   Ledger <ArrowRight className="size-3.5" aria-hidden />
@@ -184,7 +187,7 @@ export function DashboardPage() {
             title="Recent trips"
             action={
               <Link
-                to="/purchases"
+                href="/purchases"
                 className="inline-flex items-center gap-1 text-xs font-semibold text-brand-700"
               >
                 All <ArrowRight className="size-3.5" aria-hidden />
@@ -196,7 +199,7 @@ export function DashboardPage() {
                 title="No trips in this period"
                 description="Log a shopping trip to start tracking spend and credit."
                 actionLabel="New purchase"
-                onAction={() => navigate("/purchases/new")}
+                onAction={() => router.push("/purchases/new")}
               />
             ) : (
               <Card padding="none" className="overflow-hidden">
@@ -217,10 +220,22 @@ export function DashboardPage() {
 
       <Section title="Shortcuts">
         <div className="grid grid-cols-2 gap-2">
-          <QuickLink to="/ledger" label="Credit ledger" icon={<Wallet className="size-4" />} />
-          <QuickLink to="/payments" label="Payments" icon={<HandCoins className="size-4" />} />
-          <QuickLink to="/reports" label="Reports" icon={<Receipt className="size-4" />} />
-          <QuickLink to="/stores" label="Stores" />
+          <QuickLink
+            href="/ledger"
+            label="Credit ledger"
+            icon={<Wallet className="size-4" />}
+          />
+          <QuickLink
+            href="/payments"
+            label="Payments"
+            icon={<HandCoins className="size-4" />}
+          />
+          <QuickLink
+            href="/reports"
+            label="Reports"
+            icon={<Receipt className="size-4" />}
+          />
+          <QuickLink href="/stores" label="Stores" />
         </div>
       </Section>
     </Page>
@@ -228,17 +243,17 @@ export function DashboardPage() {
 }
 
 function QuickLink({
-  to,
+  href,
   label,
   icon,
 }: {
-  to: string;
+  href: string;
   label: string;
   icon?: ReactNode;
 }) {
   return (
     <Link
-      to={to}
+      href={href}
       className="flex min-h-12 items-center justify-center gap-2 rounded-[var(--radius-md)] border border-line bg-white px-3 py-3 text-center text-sm font-medium text-ink shadow-sm transition-colors hover:border-brand-200 hover:bg-brand-50/50 active:bg-brand-50"
     >
       {icon}

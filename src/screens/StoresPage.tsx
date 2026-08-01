@@ -1,3 +1,5 @@
+"use client";
+
 import { useMemo, useState } from "react";
 import { Search, Store as StoreIcon } from "lucide-react";
 import {

@@ -1,5 +1,8 @@
+"use client";
+
 import { useState } from "react";
-import { Link, useNavigate, useParams } from "react-router-dom";
+import Link from "next/link";
+import { useParams, useRouter } from "next/navigation";
 import { ArrowLeft, Pencil, Trash2 } from "lucide-react";
 import {
   Button,
@@ -20,18 +23,26 @@ import {
   deletePurchase,
   getPurchaseDetail,
   getStores,
+  ok,
 } from "@/services";
+import type { Store } from "@/types";
 import { formatCurrency, formatDate, formatShortDate } from "@/utils/format";
 import { purchaseLabel } from "@/utils/purchase";
 
 export function PurchaseDetailPage() {
-  const navigate = useNavigate();
-  const { purchaseId = "" } = useParams();
+  const router = useRouter();
+  const params = useParams();
+  const purchaseId =
+    typeof params.purchaseId === "string" ? params.purchaseId : "";
   const detail = useAsync(() => getPurchaseDetail(purchaseId), [purchaseId]);
-  const stores = useAsync(() => getStores(), []);
 
   const [payOpen, setPayOpen] = useState(false);
   const [editOpen, setEditOpen] = useState(false);
+  // Stores only needed for the edit sheet — skip network on view-only.
+  const stores = useAsync(
+    () => (editOpen ? getStores() : Promise.resolve(ok<Store[]>([]))),
+    [editOpen],
+  );
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [paymentToDelete, setPaymentToDelete] = useState<string | null>(null);
@@ -53,7 +64,7 @@ export function PurchaseDetailPage() {
       setDeleteOpen(false);
       return;
     }
-    navigate("/purchases", { replace: true });
+    router.replace("/purchases");
   }
 
   async function handleDeletePayment() {
@@ -78,7 +89,7 @@ export function PurchaseDetailPage() {
         emptyTitle="Purchase not found"
         emptyDescription="This trip may have been removed."
         emptyActionLabel="Back to purchases"
-        onEmptyAction={() => navigate("/purchases")}
+        onEmptyAction={() => router.push("/purchases")}
       >
         {(data) => {
           const { purchase, payments } = data;
@@ -88,7 +99,7 @@ export function PurchaseDetailPage() {
             <>
               <div className="mb-3 flex items-center justify-between gap-2">
                 <Link
-                  to="/purchases"
+                  href="/purchases"
                   className="inline-flex min-h-10 items-center gap-1 text-sm font-medium text-brand-700"
                 >
                   <ArrowLeft className="size-4" aria-hidden /> Purchases

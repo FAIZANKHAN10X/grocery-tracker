@@ -1,5 +1,7 @@
+"use client";
+
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useRouter } from "next/navigation";
 import { Card, Page, PageHeader, Section, SegmentedControl } from "@/components/ui";
 import { AsyncContent } from "@/components/feedback/AsyncContent";
 import { PurchaseListItem } from "@/components/lists/PurchaseListItem";
@@ -12,7 +14,7 @@ import { formatCurrency } from "@/utils/format";
 
 export function CreditLedgerPage() {
   useDocumentTitle("Credit ledger");
-  const navigate = useNavigate();
+  const router = useRouter();
   const [range, setRange] = useState<DateRangePreset>("all");
 
   // Only open balances (remaining > 0). Paid trips drop off automatically.
@@ -56,7 +58,7 @@ export function CreditLedgerPage() {
           emptyTitle="You’re all clear"
           emptyDescription="No open credit right now. Paid trips leave this list automatically."
           emptyActionLabel="View purchases"
-          onEmptyAction={() => navigate("/purchases")}
+          onEmptyAction={() => router.push("/purchases")}
         >
           {(items) => (
             <Card padding="none" className="overflow-hidden">
