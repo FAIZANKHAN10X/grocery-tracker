@@ -101,7 +101,7 @@ export function SettingsPage() {
             </p>
           </div>
 
-          <Badge>v2.3.0</Badge>
+          <Badge>v2.3.1</Badge>
         </Card>
 
         <Card className="mt-3 flex items-start gap-3">
