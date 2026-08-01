@@ -64,10 +64,20 @@ Only the **anon** key belongs in this repository’s runtime.
 
 ### Current limitations
 
-- No login / multi-user support  
-- No RLS  
-- No offline **data editing** (PWA shell works offline; Supabase data needs network)  
-- Data is personal-use only  
+- Google sign-in only (no email/password)  
+- Offline **data editing** not supported (PWA shell works offline; Supabase needs network)  
+- Row Level Security scopes data per signed-in user  
+
+### Auth (Google)
+
+1. Enable Google provider in Supabase Auth.  
+2. Add redirect URL: `https://YOUR_DOMAIN/auth/callback` (and `http://localhost:3000/auth/callback` for local).  
+3. Apply SQL in order (do **not** skip A):  
+   - **A** `20260801180000_auth_ownership_columns.sql` — `user_id`, trigger, indexes, claim RPCs (**no RLS**)  
+   - Sign in with Google → **Assign Data** if prompted (claim unowned rows)  
+   - Confirm no rows remain with `user_id IS NULL`  
+   - **B** `20260801180100_auth_enable_rls.sql` — enable RLS + ownership policies  
+4. Applying B before claiming would hide legacy unowned rows from normal table reads.
 
 ## Progressive Web App (PWA)
 

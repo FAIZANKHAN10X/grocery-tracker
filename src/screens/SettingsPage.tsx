@@ -10,6 +10,8 @@ import {
   Store,
 } from "lucide-react";
 import { Badge, Card, Page, PageHeader, Section } from "@/components/ui";
+import { AccountSection } from "@/components/settings/AccountSection";
+import { FeedbackSection } from "@/components/settings/FeedbackSection";
 import { SupabaseConfigSection } from "@/components/settings/SupabaseConfigSection";
 import { useDocumentTitle } from "@/hooks/useDocumentTitle";
 
@@ -40,6 +42,10 @@ export function SettingsPage() {
   return (
     <Page>
       <PageHeader title="More" subtitle="Settings and secondary screens" />
+
+      <Section title="Account">
+        <AccountSection />
+      </Section>
 
       <Section title="Navigate">
         <Card padding="none" className="overflow-hidden">
@@ -75,6 +81,10 @@ export function SettingsPage() {
         </Card>
       </Section>
 
+      <Section title="Feedback">
+        <FeedbackSection />
+      </Section>
+
       <Section title="Supabase">
         <SupabaseConfigSection />
       </Section>
@@ -86,13 +96,11 @@ export function SettingsPage() {
             <div>
               <p className="text-sm font-medium text-ink">Data source</p>
               <p className="text-xs text-ink-muted">
-                Live data via Supabase. Pages talk only to{" "}
-                <code className="rounded bg-slate-100 px-1">@/services</code>.
-                Project URL and anon key can be overridden above (this browser
-                only).
+                Live data via Supabase with Google sign-in. Row Level Security
+                keeps each account’s data private.
               </p>
               <div className="mt-2">
-                <Badge tone="brand">Supabase</Badge>
+                <Badge tone="brand">Supabase Auth</Badge>
               </div>
             </div>
           </div>
@@ -102,7 +110,7 @@ export function SettingsPage() {
             <div>
               <p className="text-sm font-medium text-ink">About</p>
               <p className="text-xs text-ink-muted">
-                Personal grocery expense & credit tracker · one user · v2.0
+                Personal grocery expense & credit tracker · Google sign-in
               </p>
             </div>
           </div>

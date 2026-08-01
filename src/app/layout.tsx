@@ -1,6 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
-import { AppLayout } from "@/layouts/AppLayout";
+import { AuthProvider } from "@/contexts/AuthProvider";
 import { ServiceWorkerRegister } from "@/components/pwa/ServiceWorkerRegister";
 import "@/index.css";
 
@@ -47,7 +47,7 @@ export const viewport: Viewport = {
 };
 
 /**
- * Root layout: HTML shell + shared app chrome (TopBar / BottomNav).
+ * Root layout: providers only. App chrome lives under (app)/layout.
  */
 export default function RootLayout({
   children,
@@ -57,8 +57,10 @@ export default function RootLayout({
   return (
     <html lang="en">
       <body className="min-h-dvh bg-surface-muted antialiased">
-        <AppLayout>{children}</AppLayout>
-        <ServiceWorkerRegister />
+        <AuthProvider>
+          {children}
+          <ServiceWorkerRegister />
+        </AuthProvider>
       </body>
     </html>
   );

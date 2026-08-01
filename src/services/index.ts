@@ -32,3 +32,10 @@ export {
   getDashboardData,
   getReportData,
 } from "./supabase";
+
+export {
+  hasUnownedData,
+  claimUnownedData,
+  type ClaimUnownedResult,
+} from "./auth-data";
+

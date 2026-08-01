@@ -12,6 +12,7 @@ import {
   testSupabaseConnection,
   validateSupabaseConfig,
 } from "@/lib/supabase";
+import { useAuth } from "@/contexts/AuthProvider";
 
 type TestStatus =
   | { kind: "idle" }
@@ -36,6 +37,7 @@ function initialFormValues(): { url: string; anonKey: string } {
  * Settings block: switch Supabase project via local override (anon key only).
  */
 export function SupabaseConfigSection() {
+  const { refreshAuthBinding } = useAuth();
   const envDefaults = useMemo(() => getEnvSupabaseConfig(), []);
   const [url, setUrl] = useState(() => initialFormValues().url);
   const [anonKey, setAnonKey] = useState(() => initialFormValues().anonKey);
@@ -84,6 +86,7 @@ export function SupabaseConfigSection() {
 
     saveSupabaseConfig(validated.config);
     reinitSupabaseClient();
+    refreshAuthBinding();
     setUsingCustom(true);
     setUrl(validated.config.url);
     setAnonKey(validated.config.anonKey);
@@ -94,6 +97,7 @@ export function SupabaseConfigSection() {
     clearMessages();
     clearSupabaseConfig();
     reinitSupabaseClient();
+    refreshAuthBinding();
     const env = getEnvSupabaseConfig();
     setUrl(env.url);
     setAnonKey(env.anonKey);
