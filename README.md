@@ -66,8 +66,15 @@ Only the **anon** key belongs in this repository’s runtime.
 
 - No login / multi-user support  
 - No RLS  
-- No offline / PWA mode  
+- No offline **data editing** (PWA shell works offline; Supabase data needs network)  
 - Data is personal-use only  
+
+## Progressive Web App (PWA)
+
+- Installable on Android Chrome, desktop Chrome, and iOS Safari (Add to Home Screen).
+- Manifest: `/manifest.webmanifest` · theme `#0f766e` · standalone display.
+- Service worker caches **static shell/assets only** — never Supabase API responses or financial data.
+- Test install with a **production** build (`npm run build && npm start`); the SW does not register in `next dev`.
 
 ## Architecture
 

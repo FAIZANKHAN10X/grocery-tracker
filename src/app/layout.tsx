@@ -1,13 +1,40 @@
 import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
 import { AppLayout } from "@/layouts/AppLayout";
+import { ServiceWorkerRegister } from "@/components/pwa/ServiceWorkerRegister";
 import "@/index.css";
 
 export const metadata: Metadata = {
-  title: "Grocery Tracker",
-  description: "Grocery Tracker — track purchases, credit, and payments.",
+  applicationName: "Grocery Tracker",
+  title: {
+    default: "Grocery Tracker",
+    template: "%s · Grocery Tracker",
+  },
+  description: "Track grocery purchases, credit, and payments.",
+  manifest: "/manifest.webmanifest",
+  appleWebApp: {
+    capable: true,
+    statusBarStyle: "default",
+    title: "Grocery Tracker",
+  },
   icons: {
-    icon: "/favicon.svg",
+    icon: [
+      { url: "/favicon.svg", type: "image/svg+xml" },
+      { url: "/favicon-32.png", sizes: "32x32", type: "image/png" },
+    ],
+    apple: [
+      {
+        url: "/icons/apple-touch-icon.png",
+        sizes: "180x180",
+        type: "image/png",
+      },
+    ],
+  },
+  formatDetection: {
+    telephone: false,
+  },
+  other: {
+    "mobile-web-app-capable": "yes",
   },
 };
 
@@ -16,6 +43,7 @@ export const viewport: Viewport = {
   initialScale: 1,
   viewportFit: "cover",
   themeColor: "#0f766e",
+  colorScheme: "light",
 };
 
 /**
@@ -28,8 +56,9 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en">
-      <body>
+      <body className="min-h-dvh bg-surface-muted antialiased">
         <AppLayout>{children}</AppLayout>
+        <ServiceWorkerRegister />
       </body>
     </html>
   );

@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { BottomNav } from "@/components/layout/BottomNav";
 import { TopBar } from "@/components/layout/TopBar";
+import { OfflineBanner } from "@/components/pwa/OfflineBanner";
 
 /** Shared app chrome: TopBar + main + BottomNav. */
 export function AppLayout({ children }: { children: ReactNode }) {
@@ -12,6 +13,7 @@ export function AppLayout({ children }: { children: ReactNode }) {
       >
         Skip to content
       </a>
+      <OfflineBanner />
       <TopBar />
       <main
         id="main-content"
