@@ -89,15 +89,15 @@ export function DashboardPage() {
             <Card
               className={
                 dashboard.data.openTotal > 0
-                  ? "border-amber-200 bg-gradient-to-br from-amber-50 to-white"
-                  : "border-green-200 bg-gradient-to-br from-green-50 to-white"
+                  ? "border-warning/30 bg-warning-soft"
+                  : "border-success/30 bg-success-soft"
               }
             >
               <p className="text-xs font-semibold uppercase tracking-wide text-ink-muted">
                 Still owing
               </p>
               <p
-                className={`mt-1 text-3xl font-semibold tracking-tight ${
+                className={`mt-1 text-3xl font-semibold tracking-tight tabular-nums sm:text-4xl ${
                   dashboard.data.openTotal > 0 ? "text-warning" : "text-success"
                 }`}
               >
@@ -254,7 +254,7 @@ function QuickLink({
   return (
     <Link
       href={href}
-      className="flex min-h-12 items-center justify-center gap-2 rounded-[var(--radius-md)] border border-line bg-white px-3 py-3 text-center text-sm font-medium text-ink shadow-sm transition-colors hover:border-brand-200 hover:bg-brand-50/50 active:bg-brand-50"
+      className="flex min-h-12 items-center justify-center gap-2 rounded-[var(--radius-md)] border border-line bg-surface px-3 py-3 text-center text-sm font-medium text-ink shadow-sm transition-colors hover:border-brand-200 hover:bg-brand-50/50 active:bg-brand-50"
     >
       {icon}
       {label}

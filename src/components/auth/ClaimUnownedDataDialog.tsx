@@ -53,12 +53,12 @@ export function ClaimUnownedDataDialog() {
 
   return (
     <div className="fixed inset-0 z-[60] flex items-end justify-center sm:items-center">
-      <div className="absolute inset-0 bg-ink/40" aria-hidden />
+      <div className="absolute inset-0 bg-overlay" aria-hidden />
       <div
         role="dialog"
         aria-modal="true"
         aria-labelledby="claim-unowned-title"
-        className="relative z-10 w-full max-w-md rounded-t-[1.25rem] bg-white p-5 shadow-xl sm:rounded-[var(--radius-xl)] pb-[max(1.25rem,env(safe-area-inset-bottom))]"
+        className="relative z-10 w-full max-w-md rounded-t-[1.25rem] bg-surface p-5 shadow-xl sm:rounded-[var(--radius-xl)] pb-[max(1.25rem,env(safe-area-inset-bottom))]"
       >
         <h2
           id="claim-unowned-title"

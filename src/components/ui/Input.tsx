@@ -5,7 +5,6 @@ export interface InputProps extends InputHTMLAttributes<HTMLInputElement> {
   label?: string;
   hint?: string;
   error?: string;
-  /** Leading adornment inside the field (e.g. search icon) */
   startAdornment?: ReactNode;
 }
 
@@ -33,10 +32,10 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
             ref={ref}
             id={inputId}
             className={cn(
-              "h-11 w-full rounded-[var(--radius-md)] border bg-white text-sm text-ink",
+              "h-11 w-full rounded-[var(--radius-md)] border bg-surface text-sm text-ink",
               "placeholder:text-ink-subtle",
               "focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/20",
-              "disabled:cursor-not-allowed disabled:bg-slate-50 disabled:text-ink-subtle",
+              "disabled:cursor-not-allowed disabled:bg-surface-sunken disabled:text-ink-subtle",
               startAdornment ? "pr-3 pl-9" : "px-3",
               error ? "border-danger" : "border-line",
               className,

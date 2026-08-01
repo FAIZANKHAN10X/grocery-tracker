@@ -197,7 +197,7 @@ function StatusRow({
         </span>
       </div>
       <div
-        className="h-2 overflow-hidden rounded-full bg-slate-100"
+        className="h-2 overflow-hidden rounded-full bg-surface-sunken"
         role="meter"
         aria-label={`${label} share`}
         aria-valuenow={pct}

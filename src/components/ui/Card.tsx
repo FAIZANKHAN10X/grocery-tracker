@@ -22,7 +22,7 @@ export function Card({
   return (
     <div
       className={cn(
-        "rounded-[var(--radius-lg)] border border-line bg-surface shadow-[var(--shadow-card)]",
+        "rounded-[var(--radius-xl)] border border-line bg-surface shadow-[var(--shadow-card)]",
         paddingMap[padding],
         className,
       )}

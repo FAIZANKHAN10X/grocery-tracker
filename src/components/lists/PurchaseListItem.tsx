@@ -126,7 +126,7 @@ export function PurchaseListItem({
         <Link
           href={to}
           className={cn(
-            "block transition-colors hover:bg-surface-muted active:bg-slate-100",
+            "block transition-colors hover:bg-surface-muted active:bg-surface-sunken",
             pad,
           )}
         >

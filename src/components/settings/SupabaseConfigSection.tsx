@@ -236,7 +236,7 @@ export function SupabaseConfigSection() {
         </Button>
         <Button
           type="button"
-          variant="ghost"
+          variant="danger"
           size="sm"
           disabled={busy || !usingCustom}
           onClick={handleReset}

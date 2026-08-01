@@ -268,7 +268,7 @@ export function AddPurchasePage() {
                     </div>
                     <button
                       type="button"
-                      className="flex size-9 items-center justify-center rounded-lg text-ink-muted hover:bg-slate-100 hover:text-ink"
+                      className="flex size-9 items-center justify-center rounded-lg text-ink-muted hover:bg-surface-sunken hover:text-ink"
                       aria-label={`Edit ${item.name}`}
                       onClick={() => startEditItem(item)}
                     >

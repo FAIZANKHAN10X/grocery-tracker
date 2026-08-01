@@ -27,7 +27,7 @@ export function OfflineBanner() {
   return (
     <div
       role="status"
-      className="border-b border-warning/30 bg-warning-soft px-3 py-2 text-center text-xs font-medium text-warning sm:text-sm"
+      className="border-b border-warning/25 bg-warning-soft px-3 py-2 text-center text-xs font-medium text-warning sm:text-sm"
     >
       You are offline. Reconnect to continue syncing your grocery data.
     </div>

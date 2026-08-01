@@ -27,7 +27,7 @@ export function SegmentedControl<T extends string>({
       role="radiogroup"
       aria-label={ariaLabel}
       className={cn(
-        "inline-flex w-full rounded-[var(--radius-md)] bg-slate-100 p-1",
+        "inline-flex w-full rounded-[var(--radius-md)] bg-surface-sunken p-1",
         className,
       )}
     >
@@ -43,7 +43,7 @@ export function SegmentedControl<T extends string>({
             className={cn(
               "min-h-10 min-w-0 flex-1 touch-manipulation rounded-[calc(var(--radius-md)-2px)] px-1.5 py-2 text-xs font-medium transition-colors sm:px-2 sm:text-sm",
               active
-                ? "bg-white text-ink shadow-sm"
+                ? "bg-surface text-ink shadow-sm"
                 : "text-ink-muted hover:text-ink",
             )}
           >

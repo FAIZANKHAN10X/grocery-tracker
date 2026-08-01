@@ -256,7 +256,7 @@ export function PurchaseDetailPage() {
               </Section>
 
               {canPay ? (
-                <div className="sticky bottom-[calc(4.5rem+env(safe-area-inset-bottom,0px))] z-20 space-y-2 pt-1 sm:bottom-[calc(5rem+env(safe-area-inset-bottom,0px))]">
+                <div className="sticky bottom-[calc(7.25rem+env(safe-area-inset-bottom,0px))] z-20 space-y-2 pt-1 sm:bottom-[calc(8rem+env(safe-area-inset-bottom,0px))]">
                   <Button
                     fullWidth
                     size="lg"

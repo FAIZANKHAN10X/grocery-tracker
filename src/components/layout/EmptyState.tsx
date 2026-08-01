@@ -16,7 +16,7 @@ export function EmptyState({
   icon?: ReactNode;
 }) {
   return (
-    <div className="flex flex-col items-center justify-center rounded-[var(--radius-lg)] border border-dashed border-line bg-white px-6 py-12 text-center shadow-[var(--shadow-card)]">
+    <div className="flex flex-col items-center justify-center rounded-[var(--radius-lg)] border border-dashed border-line bg-surface px-6 py-12 text-center shadow-[var(--shadow-card)]">
       <div className="mb-3 flex size-12 items-center justify-center rounded-full bg-brand-50 text-brand-700">
         {icon ?? <Inbox className="size-6" aria-hidden />}
       </div>

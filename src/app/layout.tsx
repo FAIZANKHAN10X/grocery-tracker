@@ -1,8 +1,17 @@
 import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
+import { Plus_Jakarta_Sans } from "next/font/google";
 import { AuthProvider } from "@/contexts/AuthProvider";
+import { ThemeProvider } from "@/contexts/ThemeProvider";
 import { ServiceWorkerRegister } from "@/components/pwa/ServiceWorkerRegister";
+import { ThemeScript } from "@/components/theme/ThemeScript";
 import "@/index.css";
+
+const uiFont = Plus_Jakarta_Sans({
+  subsets: ["latin"],
+  variable: "--font-ui",
+  display: "swap",
+});
 
 export const metadata: Metadata = {
   applicationName: "Grocery Tracker",
@@ -42,8 +51,10 @@ export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
-  themeColor: "#0f766e",
-  colorScheme: "light",
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#0f766e" },
+    { media: "(prefers-color-scheme: dark)", color: "#0c100f" },
+  ],
 };
 
 /**
@@ -55,12 +66,17 @@ export default function RootLayout({
   children: ReactNode;
 }>) {
   return (
-    <html lang="en">
-      <body className="min-h-dvh bg-surface-muted antialiased">
-        <AuthProvider>
-          {children}
-          <ServiceWorkerRegister />
-        </AuthProvider>
+    <html lang="en" suppressHydrationWarning className={uiFont.variable}>
+      <head>
+        <ThemeScript />
+      </head>
+      <body className="min-h-dvh bg-surface-muted font-sans text-ink antialiased">
+        <ThemeProvider>
+          <AuthProvider>
+            {children}
+            <ServiceWorkerRegister />
+          </AuthProvider>
+        </ThemeProvider>
       </body>
     </html>
   );

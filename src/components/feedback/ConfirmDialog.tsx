@@ -39,7 +39,7 @@ export function ConfirmDialog({
     <div className="fixed inset-0 z-50 flex items-end justify-center sm:items-center">
       <button
         type="button"
-        className="absolute inset-0 bg-ink/40"
+        className="absolute inset-0 bg-overlay"
         aria-label="Dismiss"
         disabled={busy}
         onClick={onClose}
@@ -48,7 +48,7 @@ export function ConfirmDialog({
         role="alertdialog"
         aria-modal="true"
         aria-labelledby={titleId}
-        className="relative z-10 w-full max-w-md rounded-t-[1.25rem] bg-white p-5 shadow-xl sm:rounded-[var(--radius-xl)] pb-[max(1.25rem,env(safe-area-inset-bottom))]"
+        className="relative z-10 w-full max-w-md rounded-t-[1.25rem] bg-surface p-5 shadow-xl sm:rounded-[var(--radius-xl)] pb-[max(1.25rem,env(safe-area-inset-bottom))]"
       >
         <h2 id={titleId} className="text-lg font-semibold text-ink">
           {title}

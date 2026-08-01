@@ -1,25 +1,19 @@
 "use client";
 
 import Link from "next/link";
-import {
-  BarChart3,
-  ChevronRight,
-  CreditCard,
-  Database,
-  Info,
-  Store,
-} from "lucide-react";
-import { Badge, Card, Page, PageHeader, Section } from "@/components/ui";
+import { BarChart3, ChevronRight, CreditCard, Info, Store } from "lucide-react";
+import { Badge, Card, Page, Section } from "@/components/ui";
 import { AccountSection } from "@/components/settings/AccountSection";
 import { FeedbackSection } from "@/components/settings/FeedbackSection";
 import { SupabaseConfigSection } from "@/components/settings/SupabaseConfigSection";
+import { ThemeSection } from "@/components/settings/ThemeSection";
 import { useDocumentTitle } from "@/hooks/useDocumentTitle";
 
 const links = [
   {
     href: "/payments",
     label: "Payments",
-    description: "What you’ve paid toward credit",
+    description: "What you've paid toward credit",
     icon: CreditCard,
   },
   {
@@ -41,10 +35,12 @@ export function SettingsPage() {
 
   return (
     <Page>
-      <PageHeader title="More" subtitle="Settings and secondary screens" />
-
       <Section title="Account">
         <AccountSection />
+      </Section>
+
+      <Section title="Appearance">
+        <ThemeSection />
       </Section>
 
       <Section title="Navigate">
@@ -52,6 +48,7 @@ export function SettingsPage() {
           <ul className="divide-y divide-line">
             {links.map((item) => {
               const Icon = item.icon;
+
               return (
                 <li key={item.href}>
                   <Link
@@ -61,6 +58,7 @@ export function SettingsPage() {
                     <span className="flex size-9 items-center justify-center rounded-xl bg-brand-50 text-brand-700">
                       <Icon className="size-4" aria-hidden />
                     </span>
+
                     <div className="min-w-0 flex-1">
                       <p className="text-sm font-medium text-ink">
                         {item.label}
@@ -69,6 +67,7 @@ export function SettingsPage() {
                         {item.description}
                       </p>
                     </div>
+
                     <ChevronRight
                       className="size-4 text-ink-subtle"
                       aria-hidden
@@ -90,30 +89,28 @@ export function SettingsPage() {
       </Section>
 
       <Section title="App">
-        <Card className="space-y-4 text-left">
-          <div className="flex items-start gap-3">
-            <Database className="mt-0.5 size-4 text-brand-700" aria-hidden />
-            <div>
-              <p className="text-sm font-medium text-ink">Data source</p>
-              <p className="text-xs text-ink-muted">
-                Live data via Supabase with Google sign-in. Row Level Security
-                keeps each account’s data private.
-              </p>
-              <div className="mt-2">
-                <Badge tone="brand">Supabase Auth</Badge>
-              </div>
-            </div>
+        <Card className="flex items-center gap-3">
+          <div className="flex size-10 items-center justify-center rounded-xl bg-brand-50 text-brand-700">
+            <Store className="size-5" aria-hidden />
           </div>
 
-          <div className="flex items-start gap-3">
-            <Info className="mt-0.5 size-4 text-brand-700" aria-hidden />
-            <div>
-              <p className="text-sm font-medium text-ink">About</p>
-              <p className="text-xs text-ink-muted">
-                Personal grocery expense & credit tracker · Google sign-in
-              </p>
-            </div>
+          <div className="min-w-0 flex-1">
+            <p className="text-sm font-medium text-ink">Grocery Tracker</p>
+            <p className="text-xs text-ink-muted">
+              Track grocery purchases and payments.
+            </p>
           </div>
+
+          <Badge>v2.2.0</Badge>
+        </Card>
+
+        <Card className="mt-3 flex items-start gap-3">
+          <Info className="mt-0.5 size-4 text-brand-700" aria-hidden />
+
+          <p className="text-xs leading-5 text-ink-muted">
+            Signed in with Google. Your grocery data is private and only visible
+            to your account.
+          </p>
         </Card>
       </Section>
     </Page>

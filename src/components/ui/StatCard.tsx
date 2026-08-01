@@ -19,10 +19,10 @@ export function StatCard({
 }) {
   const toneBorder = {
     default: "border-line",
-    brand: "border-brand-200 bg-brand-50/60",
-    warning: "border-amber-200 bg-amber-50/50",
-    success: "border-green-200 bg-green-50/50",
-    danger: "border-red-200 bg-red-50/50",
+    brand: "border-brand-200 bg-brand-50/70",
+    warning: "border-warning/25 bg-warning-soft/80",
+    success: "border-success/25 bg-success-soft/80",
+    danger: "border-danger/25 bg-danger-soft/80",
   } as const;
 
   return (
@@ -40,7 +40,7 @@ export function StatCard({
           </span>
         ) : null}
       </div>
-      <p className="mt-1 truncate text-base font-semibold tracking-tight text-ink sm:mt-1.5 sm:text-lg">
+      <p className="mt-1 truncate text-base font-semibold tracking-tight text-ink tabular-nums sm:mt-1.5 sm:text-lg">
         {value}
       </p>
       {hint ? (

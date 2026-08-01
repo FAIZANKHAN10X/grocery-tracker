@@ -12,13 +12,13 @@ export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 
 const variantClasses: Record<ButtonVariant, string> = {
   primary:
-    "bg-brand-700 text-white shadow-sm hover:bg-brand-800 active:bg-brand-900 disabled:bg-brand-300",
+    "bg-brand-700 text-white shadow-sm hover:opacity-90 active:opacity-80 disabled:opacity-40",
   secondary:
-    "bg-white text-ink border border-line hover:bg-surface-muted active:bg-slate-100 disabled:text-ink-subtle",
+    "bg-surface text-ink border border-line hover:bg-surface-muted active:bg-surface-sunken disabled:text-ink-subtle",
   ghost:
-    "bg-transparent text-ink-muted hover:bg-slate-100 hover:text-ink active:bg-slate-200",
+    "bg-transparent text-ink-muted hover:bg-surface-sunken hover:text-ink active:bg-surface-sunken",
   danger:
-    "bg-danger text-white hover:bg-red-700 active:bg-red-800 disabled:bg-red-300",
+    "bg-danger text-white hover:opacity-90 active:opacity-80 disabled:opacity-40",
 };
 
 const sizeClasses: Record<ButtonSize, string> = {
@@ -47,9 +47,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
         type={type}
         disabled={disabled}
         className={cn(
-          "inline-flex items-center justify-center font-medium transition-colors",
-          "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600",
-          "disabled:cursor-not-allowed disabled:opacity-70",
+          "inline-flex items-center justify-center font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600 disabled:pointer-events-none",
           variantClasses[variant],
           sizeClasses[size],
           fullWidth && "w-full",

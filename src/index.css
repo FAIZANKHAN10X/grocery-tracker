@@ -1,47 +1,142 @@
 @import "tailwindcss";
 
-/* Design tokens — mobile-first SaaS palette */
-@theme {
-  --font-sans: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  --font-mono: ui-monospace, "SF Mono", Consolas, monospace;
+/* Class-based dark mode (html.dark) */
+@custom-variant dark (&:where(.dark, .dark *));
 
-  --color-brand-50: #f0fdfa;
-  --color-brand-100: #ccfbf1;
-  --color-brand-200: #99f6e4;
-  --color-brand-300: #5eead4;
-  --color-brand-400: #2dd4bf;
-  --color-brand-500: #14b8a6;
-  --color-brand-600: #0d9488;
-  --color-brand-700: #0f766e;
-  --color-brand-800: #115e59;
-  --color-brand-900: #134e4a;
+/*
+ * Premium fintech tokens.
+ * Source vars (--gt-*) switch on .dark; Tailwind maps them via @theme inline.
+ */
+:root {
+  color-scheme: light;
 
-  --color-surface: #ffffff;
-  --color-surface-muted: #f8fafc;
-  --color-surface-elevated: #ffffff;
-  --color-ink: #0f172a;
-  --color-ink-muted: #64748b;
-  --color-ink-subtle: #94a3b8;
-  --color-line: #e2e8f0;
-  --color-line-strong: #cbd5e1;
+  --app-font-sans: var(--font-ui), system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --app-font-mono: ui-monospace, "SF Mono", Consolas, monospace;
 
-  --color-success: #16a34a;
-  --color-success-soft: #dcfce7;
-  --color-warning: #d97706;
-  --color-warning-soft: #fef3c7;
-  --color-danger: #dc2626;
-  --color-danger-soft: #fee2e2;
-  --color-info: #2563eb;
-  --color-info-soft: #dbeafe;
+  --gt-brand-50: #f0fdfa;
+  --gt-brand-100: #ccfbf1;
+  --gt-brand-200: #99f6e4;
+  --gt-brand-300: #5eead4;
+  --gt-brand-400: #2dd4bf;
+  --gt-brand-500: #14b8a6;
+  --gt-brand-600: #0d9488;
+  --gt-brand-700: #0f766e;
+  --gt-brand-800: #115e59;
+  --gt-brand-900: #134e4a;
 
-  --shadow-card: 0 1px 2px rgb(15 23 42 / 0.04), 0 4px 12px rgb(15 23 42 / 0.04);
-  --shadow-nav: 0 -4px 20px rgb(15 23 42 / 0.06);
+  --gt-surface: #ffffff;
+  --gt-surface-muted: #f4f6f5;
+  --gt-surface-elevated: #ffffff;
+  --gt-surface-sunken: #e9eeec;
+  --gt-ink: #0c1210;
+  --gt-ink-muted: #5b6762;
+  --gt-ink-subtle: #8b9691;
+  --gt-line: #e2e8e5;
+  --gt-line-strong: #c5cec9;
+
+  --gt-success: #159a45;
+  --gt-success-soft: #e3f8ea;
+  --gt-warning: #c47a0a;
+  --gt-warning-soft: #fff4de;
+  --gt-danger: #dc2626;
+  --gt-danger-soft: #fee2e2;
+  --gt-info: #2563eb;
+  --gt-info-soft: #dbeafe;
+
+  --gt-overlay: rgb(12 18 16 / 0.45);
+  --gt-nav: #ffffff;
+  --gt-nav-border: #e2e8e5;
+
+  --shadow-card: 0 1px 2px rgb(12 18 16 / 0.04), 0 8px 24px rgb(12 18 16 / 0.06);
+  --shadow-nav: 0 -1px 0 rgb(12 18 16 / 0.06);
+  --shadow-float: 0 8px 30px rgb(12 18 16 / 0.1);
 
   --radius-sm: 0.5rem;
   --radius-md: 0.75rem;
   --radius-lg: 1rem;
   --radius-xl: 1.25rem;
   --radius-full: 9999px;
+}
+
+.dark {
+  color-scheme: dark;
+
+  --gt-brand-50: #0c1f1c;
+  --gt-brand-100: #12302b;
+  --gt-brand-200: #1a4a42;
+  --gt-brand-300: #2a6f63;
+  --gt-brand-400: #2dd4bf;
+  --gt-brand-500: #2dd4bf;
+  --gt-brand-600: #5eead4;
+  --gt-brand-700: #5eead4;
+  --gt-brand-800: #99f6e4;
+  --gt-brand-900: #ccfbf1;
+
+  --gt-surface: #151a18;
+  --gt-surface-muted: #0c100f;
+  --gt-surface-elevated: #1c2320;
+  --gt-surface-sunken: #0a0e0d;
+  --gt-ink: #f2f5f3;
+  --gt-ink-muted: #a3aea8;
+  --gt-ink-subtle: #6d7873;
+  --gt-line: #2a332f;
+  --gt-line-strong: #3d4843;
+
+  --gt-success: #34d399;
+  --gt-success-soft: #0f2a1c;
+  --gt-warning: #fbbf24;
+  --gt-warning-soft: #2a2108;
+  --gt-danger: #f87171;
+  --gt-danger-soft: #2a1212;
+  --gt-info: #60a5fa;
+  --gt-info-soft: #0f1c2e;
+
+  --gt-overlay: rgb(0 0 0 / 0.6);
+  --gt-nav: #151a18;
+  --gt-nav-border: #2a332f;
+
+  --shadow-card: 0 1px 0 rgb(255 255 255 / 0.04), 0 8px 24px rgb(0 0 0 / 0.35);
+  --shadow-nav: 0 -1px 0 rgb(255 255 255 / 0.06);
+  --shadow-float: 0 12px 40px rgb(0 0 0 / 0.45);
+}
+
+@theme inline {
+  --font-sans: var(--app-font-sans);
+  --font-mono: var(--app-font-mono);
+
+  --color-brand-50: var(--gt-brand-50);
+  --color-brand-100: var(--gt-brand-100);
+  --color-brand-200: var(--gt-brand-200);
+  --color-brand-300: var(--gt-brand-300);
+  --color-brand-400: var(--gt-brand-400);
+  --color-brand-500: var(--gt-brand-500);
+  --color-brand-600: var(--gt-brand-600);
+  --color-brand-700: var(--gt-brand-700);
+  --color-brand-800: var(--gt-brand-800);
+  --color-brand-900: var(--gt-brand-900);
+
+  --color-surface: var(--gt-surface);
+  --color-surface-muted: var(--gt-surface-muted);
+  --color-surface-elevated: var(--gt-surface-elevated);
+  --color-surface-sunken: var(--gt-surface-sunken);
+  --color-ink: var(--gt-ink);
+  --color-ink-muted: var(--gt-ink-muted);
+  --color-ink-subtle: var(--gt-ink-subtle);
+  --color-line: var(--gt-line);
+  --color-line-strong: var(--gt-line-strong);
+
+  --color-success: var(--gt-success);
+  --color-success-soft: var(--gt-success-soft);
+  --color-warning: var(--gt-warning);
+  --color-warning-soft: var(--gt-warning-soft);
+  --color-danger: var(--gt-danger);
+  --color-danger-soft: var(--gt-danger-soft);
+  --color-info: var(--gt-info);
+  --color-info-soft: var(--gt-info-soft);
+
+  --color-overlay: var(--gt-overlay);
+  --color-nav: var(--gt-nav);
+  --color-nav-border: var(--gt-nav-border);
 }
 
 @layer base {
@@ -59,17 +154,13 @@
   body {
     margin: 0;
     min-height: 100dvh;
-    font-family: var(--font-sans);
-    color: var(--color-ink);
-    background: var(--color-surface-muted);
+    font-family: var(--app-font-sans);
+    color: var(--gt-ink);
+    background: var(--gt-surface-muted);
     font-synthesis: none;
     text-rendering: optimizeLegibility;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
-  }
-
-  #root {
-    min-height: 100dvh;
   }
 
   button,
@@ -79,13 +170,11 @@
     font: inherit;
   }
 
-  /* Improve touch targets on low-end mobile */
   a,
   button {
     touch-action: manipulation;
   }
 
-  /* Prevent iOS zoom on focus for form controls under 16px */
   @media (max-width: 640px) {
     input,
     select,
@@ -95,7 +184,6 @@
   }
 }
 
-/* Visually hidden but available to screen readers / focus */
 @utility sr-only {
   position: absolute;
   width: 1px;
@@ -119,7 +207,6 @@
   white-space: normal;
 }
 
-/* Safe-area helpers for notched phones */
 @utility pb-safe {
   padding-bottom: env(safe-area-inset-bottom, 0px);
 }
@@ -128,7 +215,6 @@
   padding-top: env(safe-area-inset-top, 0px);
 }
 
-/* Subtle page enter — CSS only, no JS animation cost */
 @keyframes fade-in-up {
   from {
     opacity: 0;
@@ -141,5 +227,5 @@
 }
 
 @utility animate-page {
-  animation: fade-in-up 0.22s ease-out both;
+  animation: fade-in-up 0.2s ease-out both;
 }

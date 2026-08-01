@@ -88,7 +88,7 @@ function RecordPaymentSheetForm({
     <div className="fixed inset-0 z-50 flex items-end justify-center sm:items-center">
       <button
         type="button"
-        className="absolute inset-0 bg-ink/40"
+        className="absolute inset-0 bg-overlay"
         aria-label="Close payment form"
         onClick={onClose}
       />
@@ -96,7 +96,7 @@ function RecordPaymentSheetForm({
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
-        className="relative z-10 w-full max-w-lg rounded-t-[1.25rem] bg-white p-4 shadow-xl sm:rounded-[var(--radius-xl)] sm:p-5 pb-[max(1rem,env(safe-area-inset-bottom))]"
+        className="relative z-10 w-full max-w-lg rounded-t-[1.25rem] bg-surface p-4 shadow-xl sm:rounded-[var(--radius-xl)] sm:p-5 pb-[max(1rem,env(safe-area-inset-bottom))]"
       >
         <div className="mb-3 flex items-start justify-between gap-3">
           <div>
@@ -109,7 +109,7 @@ function RecordPaymentSheetForm({
           </div>
           <button
             type="button"
-            className="flex size-10 items-center justify-center rounded-full text-ink-muted hover:bg-slate-100"
+            className="flex size-10 items-center justify-center rounded-full text-ink-muted hover:bg-surface-sunken"
             aria-label="Close"
             onClick={onClose}
           >

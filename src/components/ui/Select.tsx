@@ -21,9 +21,9 @@ export const Select = forwardRef<HTMLSelectElement, SelectProps>(
           ref={ref}
           id={selectId}
           className={cn(
-            "h-11 w-full appearance-none rounded-[var(--radius-md)] border bg-white px-3 text-sm text-ink",
+            "h-11 w-full appearance-none rounded-[var(--radius-md)] border bg-surface px-3 text-sm text-ink",
             "focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/20",
-            "disabled:cursor-not-allowed disabled:bg-slate-50",
+            "disabled:cursor-not-allowed disabled:bg-surface-sunken",
             error ? "border-danger" : "border-line",
             className,
           )}
