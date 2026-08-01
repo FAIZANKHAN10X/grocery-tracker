@@ -10,6 +10,7 @@ import {
   Store,
 } from "lucide-react";
 import { Badge, Card, Page, PageHeader, Section } from "@/components/ui";
+import { SupabaseConfigSection } from "@/components/settings/SupabaseConfigSection";
 import { useDocumentTitle } from "@/hooks/useDocumentTitle";
 
 const links = [
@@ -74,6 +75,10 @@ export function SettingsPage() {
         </Card>
       </Section>
 
+      <Section title="Supabase">
+        <SupabaseConfigSection />
+      </Section>
+
       <Section title="App">
         <Card className="space-y-4 text-left">
           <div className="flex items-start gap-3">
@@ -82,10 +87,9 @@ export function SettingsPage() {
               <p className="text-sm font-medium text-ink">Data source</p>
               <p className="text-xs text-ink-muted">
                 Live data via Supabase. Pages talk only to{" "}
-                <code className="rounded bg-slate-100 px-1">@/services</code>;
-                mock package remains available under{" "}
-                <code className="rounded bg-slate-100 px-1">services/mock</code>
-                .
+                <code className="rounded bg-slate-100 px-1">@/services</code>.
+                Project URL and anon key can be overridden above (this browser
+                only).
               </p>
               <div className="mt-2">
                 <Badge tone="brand">Supabase</Badge>
@@ -98,7 +102,7 @@ export function SettingsPage() {
             <div>
               <p className="text-sm font-medium text-ink">About</p>
               <p className="text-xs text-ink-muted">
-                Personal grocery expense & credit tracker · one user · v0.2
+                Personal grocery expense & credit tracker · one user · v2.0
               </p>
             </div>
           </div>

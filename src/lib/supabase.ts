@@ -5,7 +5,7 @@ import { createClient, type SupabaseClient } from "@supabase/supabase-js";
  * No auth/RLS in this phase — anon access depends on project grants.
  *
  * Config resolution:
- * 1. Optional local override in localStorage (future Settings UI)
+ * 1. Optional local override in localStorage (Settings UI)
  * 2. Else NEXT_PUBLIC_SUPABASE_URL / NEXT_PUBLIC_SUPABASE_ANON_KEY
  *
  * Local shape (JSON): { "url": "https://….supabase.co", "anonKey": "…" }
@@ -14,10 +14,10 @@ import { createClient, type SupabaseClient } from "@supabase/supabase-js";
  * Client can be recreated via reinitSupabaseClient() after a config change.
  */
 
-/** localStorage key for optional custom project config (Settings later). */
+/** localStorage key for optional custom project config. */
 export const SUPABASE_CONFIG_STORAGE_KEY = "grocery-tracker.supabase";
 
-type SupabaseConfig = {
+export type SupabaseConfig = {
   url: string;
   anonKey: string;
 };
@@ -36,7 +36,16 @@ function readEnvAnonKey(): string | undefined {
   return typeof value === "string" && value.length > 0 ? value : undefined;
 }
 
-function readLocalConfig(): SupabaseConfig | null {
+/** Environment defaults only (no local override). */
+export function getEnvSupabaseConfig(): SupabaseConfig {
+  return {
+    url: readEnvUrl() ?? "",
+    anonKey: readEnvAnonKey() ?? "",
+  };
+}
+
+/** Saved local override, or null if none / invalid. */
+export function getSavedSupabaseConfig(): SupabaseConfig | null {
   if (typeof window === "undefined") return null;
   try {
     const raw = window.localStorage.getItem(SUPABASE_CONFIG_STORAGE_KEY);
@@ -54,34 +63,63 @@ function readLocalConfig(): SupabaseConfig | null {
 
 /** Resolve active config (local override → env). Safe to call anytime. */
 export function resolveSupabaseConfig(): SupabaseConfig {
-  const local = readLocalConfig();
+  const local = getSavedSupabaseConfig();
   if (local) return local;
-
-  return {
-    url: readEnvUrl() ?? "",
-    anonKey: readEnvAnonKey() ?? "",
-  };
+  return getEnvSupabaseConfig();
 }
 
-function makeClient(): SupabaseClient {
-  const { url, anonKey } = resolveSupabaseConfig();
+/** True when a localStorage override is active. */
+export function hasSavedSupabaseConfig(): boolean {
+  return getSavedSupabaseConfig() !== null;
+}
+
+/**
+ * Persist custom project config. Does not reinit — caller should call
+ * reinitSupabaseClient() after a successful save.
+ */
+export function saveSupabaseConfig(config: SupabaseConfig): void {
+  const url = config.url.trim();
+  const anonKey = config.anonKey.trim();
+  window.localStorage.setItem(
+    SUPABASE_CONFIG_STORAGE_KEY,
+    JSON.stringify({ url, anonKey }),
+  );
+}
+
+/**
+ * Remove local override. Does not reinit — caller should call
+ * reinitSupabaseClient() after reset.
+ */
+export function clearSupabaseConfig(): void {
+  window.localStorage.removeItem(SUPABASE_CONFIG_STORAGE_KEY);
+}
+
+const clientOptions = {
+  auth: {
+    persistSession: false,
+    autoRefreshToken: false,
+  },
+} as const;
+
+function makeClientFrom(config: SupabaseConfig): SupabaseClient {
+  const url = config.url.trim();
+  const anonKey = config.anonKey.trim();
 
   if (!url || !anonKey) {
     console.warn(
-      "[supabase] Missing NEXT_PUBLIC_SUPABASE_URL or NEXT_PUBLIC_SUPABASE_ANON_KEY. Copy .env.example to .env.local and fill values. Optional local override: localStorage key grocery-tracker.supabase.",
+      "[supabase] Missing Supabase URL or anon key. Set NEXT_PUBLIC_* env vars or save a configuration in Settings.",
     );
   }
 
   return createClient(
     url || "https://placeholder.supabase.co",
     anonKey || "placeholder-anon-key",
-    {
-      auth: {
-        persistSession: false,
-        autoRefreshToken: false,
-      },
-    },
+    clientOptions,
   );
+}
+
+function makeClient(): SupabaseClient {
+  return makeClientFrom(resolveSupabaseConfig());
 }
 
 /**
@@ -99,4 +137,66 @@ export function reinitSupabaseClient(): SupabaseClient {
 export function isSupabaseConfigured(): boolean {
   const { url, anonKey } = resolveSupabaseConfig();
   return Boolean(url && anonKey);
+}
+
+/**
+ * Validate fields for Settings save/test.
+ * URL must be HTTPS; anon key non-empty.
+ */
+export function validateSupabaseConfig(
+  url: string,
+  anonKey: string,
+): { ok: true; config: SupabaseConfig } | { ok: false; error: string } {
+  const trimmedUrl = url.trim();
+  const trimmedKey = anonKey.trim();
+
+  if (!trimmedUrl) {
+    return { ok: false, error: "Supabase URL is required." };
+  }
+  if (!trimmedKey) {
+    return { ok: false, error: "Anon key is required." };
+  }
+
+  try {
+    const parsed = new URL(trimmedUrl);
+    if (parsed.protocol !== "https:") {
+      return { ok: false, error: "URL must use HTTPS." };
+    }
+  } catch {
+    return { ok: false, error: "Enter a valid HTTPS URL." };
+  }
+
+  return { ok: true, config: { url: trimmedUrl, anonKey: trimmedKey } };
+}
+
+/**
+ * Lightweight connectivity check with a temporary client.
+ * Does not change the app-wide `supabase` client or localStorage.
+ * Never logs credentials.
+ */
+export async function testSupabaseConnection(
+  url: string,
+  anonKey: string,
+): Promise<{ ok: true } | { ok: false; error: string }> {
+  const validated = validateSupabaseConfig(url, anonKey);
+  if (!validated.ok) return validated;
+
+  try {
+    const client = makeClientFrom(validated.config);
+    // Head request against a core table — cheap and schema-compatible.
+    const { error } = await client
+      .from("stores")
+      .select("id", { count: "exact", head: true });
+
+    if (error) {
+      return { ok: false, error: error.message };
+    }
+    return { ok: true };
+  } catch (cause) {
+    return {
+      ok: false,
+      error:
+        cause instanceof Error ? cause.message : "Connection failed.",
+    };
+  }
 }
