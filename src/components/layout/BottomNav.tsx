@@ -12,20 +12,10 @@ import {
 import { cn } from "@/utils/cn";
 
 /**
- * Space taken by the floating pill above the viewport bottom:
- *   bottom-4 (1rem) / sm:bottom-6 (1.5rem)
- * + nav height 68px (4.25rem)
- * + pb-safe (home indicator)
- * + extra gap so the last buttons aren't flush under the pill (~1.5rem)
- *
- * Total ≈ 6.75rem (+ safe) mobile, ≈ 7.25rem (+ safe) sm+
+ * Sticky footers should sit above the floating pill.
+ * Matches --bottom-nav-clearance in index.css.
  */
-export const BOTTOM_NAV_CONTENT_PAD =
-  "pb-[calc(7.25rem+env(safe-area-inset-bottom,0px))] sm:pb-[calc(8rem+env(safe-area-inset-bottom,0px))]";
-
-/** Sticky footers / action rows should sit above the same clearance. */
-export const BOTTOM_NAV_STICKY_OFFSET =
-  "bottom-[calc(7.25rem+env(safe-area-inset-bottom,0px))] sm:bottom-[calc(8rem+env(safe-area-inset-bottom,0px))]";
+export const BOTTOM_NAV_STICKY_OFFSET = "bottom-[var(--bottom-nav-clearance)]";
 
 const items = [
   { href: "/", label: "Home", icon: Home, end: true },
@@ -34,7 +24,6 @@ const items = [
     label: "Purchases",
     shortLabel: "Buys",
     icon: ShoppingBag,
-    // Exact match only so /purchases/new highlights Add, not Purchases
     end: true,
   },
   {
@@ -54,7 +43,8 @@ function isActivePath(pathname: string, href: string, end?: boolean): boolean {
 
 /**
  * Floating pill bottom navigation.
- * Routes: Home · Purchases · Add · Ledger · More
+ * Geometry (keep in sync with --bottom-nav-clearance in index.css):
+ *   bottom-4 (1rem) + h-[68px] + pb-safe + air gap
  */
 export function BottomNav() {
   const pathname = usePathname() ?? "/";
@@ -65,8 +55,8 @@ export function BottomNav() {
         aria-label="Primary"
         className={cn(
           "pointer-events-auto flex h-[68px] w-full max-w-[420px] items-center rounded-[2rem] px-2",
-          // Use design tokens (bg-background is not defined in this project)
-          "border border-line bg-nav/95 shadow-[var(--shadow-float)] backdrop-blur-md",
+          // ~half the previous blur/opacity so content shows through more
+          "border border-line bg-nav/50 shadow-[var(--shadow-float)] backdrop-blur-[4px]",
         )}
       >
         <ul className="flex h-full w-full items-center justify-between">

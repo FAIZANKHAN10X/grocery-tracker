@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { ShoppingBasket } from "lucide-react";
 import { Button, Card } from "@/components/ui";
+import { GoogleIcon } from "@/components/auth/GoogleIcon";
 import { useAuth } from "@/contexts/AuthProvider";
 import { useDocumentTitle } from "@/hooks/useDocumentTitle";
 
@@ -69,10 +70,13 @@ export function LoginForm() {
 
         <Button
           type="button"
+          variant="secondary"
           fullWidth
           disabled={busy}
           onClick={() => void handleGoogle()}
+          className="gap-3 border-line bg-surface font-semibold text-ink shadow-sm hover:bg-surface-muted"
         >
+          {!busy ? <GoogleIcon className="size-5 shrink-0" /> : null}
           {busy ? "Redirecting…" : "Continue with Google"}
         </Button>
       </Card>

@@ -56,6 +56,19 @@
   --radius-lg: 1rem;
   --radius-xl: 1.25rem;
   --radius-full: 9999px;
+
+  /*
+   * Floating bottom nav clearance (must match BottomNav geometry):
+   * bottom-4 (1rem) + pill (68px) + small air gap (12px) + safe area
+   */
+  --bottom-nav-clearance: calc(1rem + 68px + 0.75rem + env(safe-area-inset-bottom, 0px));
+}
+
+@media (min-width: 640px) {
+  :root {
+    /* sm: bottom-6 (1.5rem) + 68px + 12px gap + safe */
+    --bottom-nav-clearance: calc(1.5rem + 68px + 0.75rem + env(safe-area-inset-bottom, 0px));
+  }
 }
 
 .dark {

@@ -1,11 +1,7 @@
 import type { ReactNode } from "react";
-import {
-  BottomNav,
-  BOTTOM_NAV_CONTENT_PAD,
-} from "@/components/layout/BottomNav";
+import { BottomNav } from "@/components/layout/BottomNav";
 import { TopBar } from "@/components/layout/TopBar";
 import { OfflineBanner } from "@/components/pwa/OfflineBanner";
-import { cn } from "@/utils/cn";
 
 /** Shared app chrome: TopBar + main + BottomNav. */
 export function AppLayout({ children }: { children: ReactNode }) {
@@ -19,9 +15,13 @@ export function AppLayout({ children }: { children: ReactNode }) {
       </a>
       <OfflineBanner />
       <TopBar />
+      {/*
+        Padding uses CSS var --bottom-nav-clearance (index.css) so content
+        always clears the floating pill — not dependent on Tailwind scanning.
+      */}
       <main
         id="main-content"
-        className={cn(BOTTOM_NAV_CONTENT_PAD)}
+        className="pb-[var(--bottom-nav-clearance)]"
         tabIndex={-1}
       >
         {children}
@@ -30,4 +30,3 @@ export function AppLayout({ children }: { children: ReactNode }) {
     </div>
   );
 }
-
