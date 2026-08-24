@@ -47,6 +47,10 @@
   --gt-info: #2563eb;
   --gt-info-soft: #dbeafe;
 
+  /* Text placed on solid brand/danger fills (contrast-safe both themes) */
+  --gt-on-brand: #ffffff;
+  --gt-on-danger: #ffffff;
+
   --gt-overlay: rgb(27 36 32 / 0.45);
   --gt-nav: #fffdf9;
   --gt-nav-border: #e5ddd0;
@@ -118,6 +122,9 @@
   --gt-info: #7fb1ff;
   --gt-info-soft: #131f30;
 
+  --gt-on-brand: #07130d;
+  --gt-on-danger: #2c1010;
+
   --gt-overlay: rgb(0 0 0 / 0.62);
   --gt-nav: #121814;
   --gt-nav-border: #28322b;
@@ -164,6 +171,9 @@
   --color-danger-soft: var(--gt-danger-soft);
   --color-info: var(--gt-info);
   --color-info-soft: var(--gt-info-soft);
+
+  --color-on-brand: var(--gt-on-brand);
+  --color-on-danger: var(--gt-on-danger);
 
   --color-overlay: var(--gt-overlay);
   --color-nav: var(--gt-nav);

@@ -146,7 +146,7 @@ export function PurchaseListItem({
             className={cn(
               "mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-full border",
               selected
-                ? "border-brand-600 bg-brand-600 text-white"
+                ? "border-brand-600 bg-brand-600 text-on-brand"
                 : "border-line-strong bg-surface",
             )}
           >
