@@ -1,118 +1,113 @@
 "use client";
 
-import Link from "next/link";
-import { BarChart3, ChevronRight, CreditCard, Info, Store } from "lucide-react";
-import { Badge, Card, Page, Section } from "@/components/ui";
-import { AccountSection } from "@/components/settings/AccountSection";
-import { FeedbackSection } from "@/components/settings/FeedbackSection";
+import { useState } from "react";
+import { useRouter } from "next/navigation";
+import {
+  BarChart3,
+  CreditCard,
+  LogOut,
+  MessageCircle,
+  Store,
+} from "lucide-react";
+import { Page, PageHeader } from "@/components/ui";
+import { AccountHeader } from "@/components/settings/AccountHeader";
+import { AppearanceRow } from "@/components/settings/AppearanceRow";
+import { SettingsGroup, SettingsRow } from "@/components/settings/SettingsRow";
 import { SupabaseStatusSection } from "@/components/settings/SupabaseStatusSection";
-import { ThemeSection } from "@/components/settings/ThemeSection";
+import { useAuth } from "@/contexts/AuthProvider";
 import { useDocumentTitle } from "@/hooks/useDocumentTitle";
 
-const links = [
-  {
-    href: "/payments",
-    label: "Payments",
-    description: "What you've paid toward credit",
-    icon: CreditCard,
-  },
-  {
-    href: "/stores",
-    label: "Stores",
-    description: "Where you shop",
-    icon: Store,
-  },
-  {
-    href: "/reports",
-    label: "Reports",
-    description: "Spending snapshot",
-    icon: BarChart3,
-  },
-] as const;
+const WHATSAPP_URL = "https://wa.me/917895984207";
+
+/** Quiet danger row — sign-out lives at the bottom, per convention. */
+function SignOutRow() {
+  const { signOut } = useAuth();
+  const router = useRouter();
+  const [busy, setBusy] = useState(false);
+
+  async function handleSignOut() {
+    if (busy) return;
+    setBusy(true);
+    await signOut();
+    router.replace("/login");
+  }
+
+  return (
+    <SettingsRow
+      icon={LogOut}
+      danger
+      label={busy ? "Signing out…" : "Sign out"}
+      description={busy ? undefined : "End the session on this device"}
+      onClick={() => void handleSignOut()}
+    />
+  );
+}
 
 export function SettingsPage() {
   useDocumentTitle("Settings");
 
   return (
     <Page>
-      <Section title="Account">
-        <AccountSection />
-      </Section>
+      <PageHeader
+        title="Settings"
+        subtitle="Account, appearance, and connections"
+      />
 
-      <Section title="Appearance">
-        <ThemeSection />
-      </Section>
+      <AccountHeader />
 
-      <Section title="Integrations">
+      <SettingsGroup label="Preferences">
+        <AppearanceRow />
+      </SettingsGroup>
+
+      <SettingsGroup label="Integrations" unboxed>
         <SupabaseStatusSection />
-      </Section>
+      </SettingsGroup>
 
-      <Section title="Navigate">
-        <Card padding="none" className="overflow-hidden">
-          <ul className="divide-y divide-line">
-            {links.map((item) => {
-              const Icon = item.icon;
+      <SettingsGroup label="Explore">
+        <SettingsRow
+          icon={CreditCard}
+          label="Payments"
+          description="What you've paid toward credit"
+          href="/payments"
+        />
+        <SettingsRow
+          divider
+          icon={Store}
+          label="Stores"
+          description="Where you shop"
+          href="/stores"
+        />
+        <SettingsRow
+          divider
+          icon={BarChart3}
+          label="Reports"
+          description="Spending snapshot"
+          href="/reports"
+        />
+      </SettingsGroup>
 
-              return (
-                <li key={item.href}>
-                  <Link
-                    href={item.href}
-                    className="flex items-center gap-3 px-4 py-3.5 text-left transition-colors hover:bg-surface-muted"
-                  >
-                    <span className="flex size-9 items-center justify-center rounded-xl bg-brand-50 text-brand-700">
-                      <Icon className="size-4" aria-hidden />
-                    </span>
+      <SettingsGroup label="Support">
+        <SettingsRow
+          icon={MessageCircle}
+          label="Request a Feature"
+          description="Ideas and improvements — message on WhatsApp"
+          externalHref={WHATSAPP_URL}
+        />
+      </SettingsGroup>
 
-                    <div className="min-w-0 flex-1">
-                      <p className="text-sm font-medium text-ink">
-                        {item.label}
-                      </p>
-                      <p className="text-xs text-ink-muted">
-                        {item.description}
-                      </p>
-                    </div>
+      <SettingsGroup label="Account">
+        <SignOutRow />
+      </SettingsGroup>
 
-                    <ChevronRight
-                      className="size-4 text-ink-subtle"
-                      aria-hidden
-                    />
-                  </Link>
-                </li>
-              );
-            })}
-          </ul>
-        </Card>
-      </Section>
-
-      <Section title="Feedback">
-        <FeedbackSection />
-      </Section>
-
-      <Section title="App">
-        <Card className="flex items-center gap-3">
-          <div className="flex size-10 items-center justify-center rounded-xl bg-brand-50 text-brand-700">
-            <Store className="size-5" aria-hidden />
-          </div>
-
-          <div className="min-w-0 flex-1">
-            <p className="text-sm font-medium text-ink">Grocery Tracker</p>
-            <p className="text-xs text-ink-muted">
-              Track grocery purchases and payments.
-            </p>
-          </div>
-
-          <Badge>v2.3.1</Badge>
-        </Card>
-
-        <Card className="mt-3 flex items-start gap-3">
-          <Info className="mt-0.5 size-4 text-brand-700" aria-hidden />
-
-          <p className="text-xs leading-5 text-ink-muted">
-            Signed in with Google. Your grocery data is private and only visible
-            to your account.
-          </p>
-        </Card>
-      </Section>
+      <footer className="space-y-1 px-1 pb-2">
+        <p className="text-xs leading-5 text-ink-subtle">
+          Private by design — your ledger is visible only to your Google
+          account.
+        </p>
+        <p className="text-[11px] font-medium tabular-nums text-ink-subtle">
+          Grocery Tracker · v2.4.0
+        </p>
+      </footer>
     </Page>
   );
 }

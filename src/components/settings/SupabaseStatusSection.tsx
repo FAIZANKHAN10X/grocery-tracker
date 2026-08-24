@@ -1,8 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { CheckCircle2, Database, HardDrive, KeyRound, XCircle } from "lucide-react";
-import { Card } from "@/components/ui";
+import { CheckCircle2, Database } from "lucide-react";
+import { SettingsRow } from "@/components/settings/SettingsRow";
 import { useAuth } from "@/contexts/AuthProvider";
 import {
   checkSupabaseAuthHealth,
@@ -11,23 +11,6 @@ import {
 } from "@/lib/supabase";
 
 type Probe = "idle" | "checking" | "ok" | "fail";
-
-function StatusDot({ state }: { state: Probe }) {
-  if (state === "ok") {
-    return <span className="size-2 rounded-full bg-success" aria-hidden />;
-  }
-  if (state === "fail") {
-    return <span className="size-2 rounded-full bg-danger" aria-hidden />;
-  }
-  return (
-    <span
-      className={`size-2 rounded-full bg-ink-subtle ${
-        state === "checking" ? "animate-pulse" : ""
-      }`}
-      aria-hidden
-    />
-  );
-}
 
 function statusText(state: Probe, okLabel: string) {
   switch (state) {
@@ -40,6 +23,32 @@ function statusText(state: Probe, okLabel: string) {
     default:
       return "—";
   }
+}
+
+function StatusText({
+  state,
+  label,
+}: {
+  state: Probe;
+  label: string;
+}) {
+  const isFail = state === "fail";
+  const isOk = state === "ok";
+  return (
+    <span
+      className={`flex shrink-0 items-center gap-1.5 text-xs font-medium ${
+        isFail ? "text-danger" : isOk ? "text-success" : "text-ink-subtle"
+      }`}
+    >
+      <span
+        aria-hidden
+        className={`size-2 rounded-full bg-current ${
+          state === "checking" ? "animate-pulse" : ""
+        }`}
+      />
+      {statusText(state, label)}
+    </span>
+  );
 }
 
 /**
@@ -87,43 +96,16 @@ export function SupabaseStatusSection() {
   const host = getConfiguredProjectHost();
   const allClear = authProbe === "ok" && dbProbe === "ok";
 
-  const rows = [
-    {
-      key: "auth",
-      icon: KeyRound,
-      label: "Authentication",
-      description: user?.email ?? "Google sign-in",
-      state: user ? ("ok" as const) : authProbe,
-      status: user ? "Active" : statusText(authProbe, "Ready"),
-    },
-    {
-      key: "db",
-      icon: Database,
-      label: "Database",
-      description: "Row Level Security · own-data policies",
-      state: dbProbe,
-      status: statusText(dbProbe, "Connected"),
-    },
-    {
-      key: "storage",
-      icon: HardDrive,
-      label: "Storage",
-      description: "Receipts stay out of the cloud",
-      state: "idle" as const,
-      status: "Not used",
-    },
-  ];
-
   return (
-    <Card padding="none" className="overflow-hidden">
+    <div className="overflow-hidden rounded-[var(--radius-xl)] border border-line bg-surface shadow-[var(--shadow-card)]">
       <div className="flex items-start justify-between gap-3 px-4 pt-4 pb-3">
         <div className="flex items-start gap-3">
-          <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-brand-700">
+          <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-surface-sunken text-ink-muted">
             <Database className="size-4" aria-hidden />
           </span>
           <div>
             <p className="text-sm font-medium text-ink">Supabase</p>
-            <p className="mt-0.5 text-xs text-ink-muted">
+            <p className="mt-0.5 truncate text-xs text-ink-muted">
               {host ?? "Project not configured"}
             </p>
           </div>
@@ -149,46 +131,32 @@ export function SupabaseStatusSection() {
         )}
       </div>
 
-      <ul className="divide-y divide-line">
-        {rows.map((row) => {
-          const Icon = row.icon;
-          const isFail = row.state === "fail";
-          const isOk = row.state === "ok" || (row.key === "auth" && !!user);
-
-          return (
-            <li key={row.key} className="flex items-center gap-3 px-4 py-3">
-              <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-surface-sunken text-ink-muted">
-                <Icon className="size-4" aria-hidden />
-              </span>
-
-              <div className="min-w-0 flex-1">
-                <p className="truncate text-sm font-medium text-ink">
-                  {row.label}
-                </p>
-                <p className="truncate text-xs text-ink-muted">
-                  {row.description}
-                </p>
-              </div>
-
-              <span
-                className={`flex shrink-0 items-center gap-1.5 text-xs font-medium ${
-                  isFail
-                    ? "text-danger"
-                    : isOk
-                      ? "text-success"
-                      : "text-ink-subtle"
-                }`}
-              >
-                <StatusDot state={row.state} />
-                {row.status}
-                {isFail ? (
-                  <XCircle className="size-3.5" aria-hidden />
-                ) : null}
-              </span>
-            </li>
-          );
-        })}
-      </ul>
+      <SettingsRow
+        divider
+        icon={undefined}
+        label="Authentication"
+        description={user?.email ?? "Google sign-in"}
+        right={
+          user ? (
+            <StatusText state="ok" label="Active" />
+          ) : (
+            <StatusText state={authProbe} label="Ready" />
+          )
+        }
+      />
+      <SettingsRow
+        divider
+        icon={undefined}
+        label="Database"
+        description="Row Level Security · own-data policies"
+        right={<StatusText state={dbProbe} label="Connected" />}
+      />
+      <SettingsRow
+        icon={undefined}
+        label="Storage"
+        description="Receipts stay out of the cloud"
+        right={<StatusText state="idle" label="Not used" />}
+      />
 
       <p className="border-t border-line bg-surface-muted px-4 py-2.5 text-xs leading-5 text-ink-subtle">
         Read-only view. This app connects through{" "}
@@ -201,6 +169,6 @@ export function SupabaseStatusSection() {
         </code>{" "}
         set at deploy time.
       </p>
-    </Card>
+    </div>
   );
 }

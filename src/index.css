@@ -242,3 +242,9 @@
 @utility animate-page {
   animation: fade-in-up 0.2s ease-out both;
 }
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-page {
+    animation: none;
+  }
+}
