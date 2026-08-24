@@ -1,11 +1,33 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
-import { getEnvSupabaseConfig } from "./config";
+import {
+  getAllowedUserEmails,
+  getAllowedUserIds,
+  getEnvSupabaseConfig,
+} from "./config";
 
 /**
- * Refresh auth session cookies and enforce route protection.
- * Always uses NEXT_PUBLIC_* env (same project as OAuth callback).
+ * Private-app gate: an authenticated user may proceed only when their id
+ * or email appears in the allowlists. With both envs unset the gate is
+ * disabled (local dev), loudly noted in server logs.
  */
+function isUserAllowed(user: { id: string; email?: string | null }): boolean {
+  const ids = getAllowedUserIds();
+  const emails = getAllowedUserEmails();
+
+  if (ids.length === 0 && emails.length === 0) {
+    console.warn(
+      "[auth] ALLOWED_USER_IDS / ALLOWED_USER_EMAILS unset; private-app gate is disabled.",
+    );
+    return true;
+  }
+
+  if (ids.includes(user.id)) return true;
+  const email = user.email?.toLowerCase();
+  return Boolean(email && emails.includes(email));
+}
+
+/** Refresh auth session cookies and enforce route protection. */
 export async function updateSession(request: NextRequest) {
   let supabaseResponse = NextResponse.next({
     request,
@@ -45,6 +67,7 @@ export async function updateSession(request: NextRequest) {
   const isPublic =
     path === "/login" ||
     path.startsWith("/auth/") ||
+    path === "/blocked" ||
     path === "/offline" ||
     path === "/manifest.webmanifest" ||
     path === "/sw.js" ||
@@ -58,11 +81,22 @@ export async function updateSession(request: NextRequest) {
     return NextResponse.redirect(redirect);
   }
 
-  if (user && path === "/login") {
-    const redirect = request.nextUrl.clone();
-    redirect.pathname = "/";
-    redirect.search = "";
-    return NextResponse.redirect(redirect);
+  if (user) {
+    // Server-side identity gate: authenticated users not on the
+    // allowlist never reach application pages (RLS still protects data).
+    if (!isUserAllowed(user)) {
+      if (!isPublic) {
+        const redirect = request.nextUrl.clone();
+        redirect.pathname = "/blocked";
+        redirect.search = "";
+        return NextResponse.redirect(redirect);
+      }
+    } else if (path === "/login") {
+      const redirect = request.nextUrl.clone();
+      redirect.pathname = "/";
+      redirect.search = "";
+      return NextResponse.redirect(redirect);
+    }
   }
 
   return supabaseResponse;
