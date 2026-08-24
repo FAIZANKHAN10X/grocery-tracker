@@ -13,7 +13,6 @@ import { matchesDateRange } from "@/utils/dateRange";
 import {
   normalizePurchaseItem,
   roundMoney,
-  settlePurchase,
   sumItemPrices,
 } from "@/utils/money";
 import { purchaseLabel } from "@/utils/purchase";
@@ -21,7 +20,6 @@ import { err, ok, type ServiceResult } from "../result";
 import {
   mapPayment,
   mapPurchaseWithStore,
-  settlementFields,
   type DbPayment,
   type DbPurchase,
 } from "./mappers";
@@ -29,6 +27,16 @@ import {
 const PURCHASE_SELECT = `
   *,
   purchase_items (*),
+  stores ( id, name )
+`;
+
+/**
+ * List/analytics rows need item names only (labels, previews, search).
+ * Prices/quantities/timestamps per historical line are dead payload here.
+ */
+const PURCHASE_SELECT_LITE = `
+  *,
+  purchase_items ( id, name ),
   stores ( id, name )
 `;
 
@@ -73,6 +81,23 @@ function parseItems(
   return ok(normalized);
 }
 
+/** Wire format for item RPC params (DB column names). */
+type ItemRowWire = {
+  name: string;
+  quantity: number;
+  unit_price: number;
+  total_price: number;
+};
+
+function toWire(items: PurchaseItem[]): ItemRowWire[] {
+  return items.map((item) => ({
+    name: item.name,
+    quantity: item.quantity,
+    unit_price: item.unitPrice,
+    total_price: item.price,
+  }));
+}
+
 async function ensureStoreId(
   input: Pick<CreatePurchaseInput, "storeId" | "newStoreName">,
 ): Promise<ServiceResult<string | undefined>> {
@@ -90,11 +115,14 @@ async function ensureStoreId(
   const newName = input.newStoreName?.trim();
   if (!newName) return ok(undefined);
 
+  // Escape LIKE/ILIKE wildcards so names like "50% Off Dukaan" match literally.
+  const pattern = newName.replace(/[\\%_]/g, "\\$&");
+
   // Case-insensitive match
   const { data: existing, error: findErr } = await supabase
     .from("stores")
     .select("id, name")
-    .ilike("name", newName);
+    .ilike("name", pattern);
 
   if (findErr) return err(findErr.message);
   const match = (existing ?? []).find(
@@ -114,7 +142,7 @@ async function ensureStoreId(
       const { data: again } = await supabase
         .from("stores")
         .select("id, name")
-        .ilike("name", newName);
+        .ilike("name", pattern);
       const m = (again ?? []).find(
         (s) => s.name.trim().toLowerCase() === newName.toLowerCase(),
       );
@@ -153,7 +181,10 @@ function applyPurchaseFilters(
         p.notes?.toLowerCase().includes(q),
     );
   }
-  return next.sort((a, b) => b.date.localeCompare(a.date));
+  // Credit ledger sorts by urgency (largest balance first), not by date.
+  return filters.openOnly
+    ? next.sort((a, b) => b.balanceRemaining - a.balanceRemaining)
+    : next.sort((a, b) => b.date.localeCompare(a.date));
 }
 
 export async function getPurchases(
@@ -162,7 +193,7 @@ export async function getPurchases(
   try {
     const { data, error } = await supabase
       .from("purchases")
-      .select(PURCHASE_SELECT)
+      .select(PURCHASE_SELECT_LITE)
       .order("purchase_date", { ascending: false });
 
     if (error) return err(error.message);
@@ -250,67 +281,21 @@ export async function createPurchase(
     );
     if (!paidResult.ok) return paidResult;
 
-    const settled = settlePurchase({
-      id: "tmp",
-      storeId: storeResult.data,
-      date: input.date,
-      items,
-      totalAmount,
-      amountPaid: paidResult.data,
-      balanceRemaining: 0,
-      status: "credit",
-      notes: input.notes?.trim() || undefined,
-      createdAt: new Date().toISOString(),
-    });
+    // Atomic: purchase + items + initial payment in one transaction.
+    const { data: purchaseId, error: rpcErr } = await supabase.rpc(
+      "create_purchase_with_items",
+      {
+        p_store_id: storeResult.data ?? null,
+        p_purchase_date: input.date,
+        p_items: toWire(items),
+        p_initial_payment: paidResult.data,
+        p_notes: input.notes?.trim() || null,
+      },
+    );
 
-    const settle = settlementFields(settled.totalAmount, settled.amountPaid);
+    if (rpcErr) return err(rpcErr.message);
 
-    const { data: purchaseRow, error: pErr } = await supabase
-      .from("purchases")
-      .insert({
-        store_id: storeResult.data ?? null,
-        purchase_date: input.date,
-        ...settle,
-        notes: input.notes?.trim() || null,
-      })
-      .select("*")
-      .single();
-
-    if (pErr) return err(pErr.message);
-
-    const purchaseId = purchaseRow.id as string;
-
-    const itemRows = items.map((item) => ({
-      purchase_id: purchaseId,
-      name: item.name,
-      quantity: item.quantity,
-      unit_price: item.unitPrice,
-      total_price: item.price,
-    }));
-
-    const { error: iErr } = await supabase
-      .from("purchase_items")
-      .insert(itemRows);
-    if (iErr) {
-      await supabase.from("purchases").delete().eq("id", purchaseId);
-      return err(iErr.message);
-    }
-
-    if (settled.amountPaid > 0) {
-      const { error: payErr } = await supabase.from("payments").insert({
-        purchase_id: purchaseId,
-        amount: settled.amountPaid,
-        payment_date: input.date,
-        note: "Initial payment",
-      });
-      if (payErr) {
-        // Compensate: remove purchase (+ cascaded items) so create appears atomic.
-        await supabase.from("purchases").delete().eq("id", purchaseId);
-        return err(payErr.message);
-      }
-    }
-
-    const full = await getPurchaseById(purchaseId);
+    const full = await getPurchaseById(purchaseId as string);
     if (!full.ok) return full;
     if (!full.data) return err("Failed to reload purchase.");
     return ok(full.data);
@@ -329,13 +314,6 @@ export async function updatePurchase(
     if (!existingResult.data) return err("Purchase not found.");
     const existing = existingResult.data;
 
-    let items = existing.items;
-    if (input.items) {
-      const parsed = parseItems(input.items);
-      if (!parsed.ok) return parsed;
-      items = parsed.data;
-    }
-
     let storeId = existing.storeId;
     if (input.storeId === null) {
       storeId = undefined;
@@ -350,60 +328,37 @@ export async function updatePurchase(
       storeId = store.id as string;
     }
 
-    const draft = settlePurchase({
-      ...existing,
-      storeId,
-      date: input.date ?? existing.date,
-      notes:
-        input.notes === null
-          ? undefined
-          : input.notes !== undefined
-            ? input.notes.trim() || undefined
-            : existing.notes,
-      items,
-      amountPaid: existing.amountPaid,
-    });
+    if (input.items) {
+      // Atomic item replacement; server rejects totals below what is paid.
+      const parsed = parseItems(input.items);
+      if (!parsed.ok) return parsed;
 
-    let purchase = draft;
-    if (purchase.amountPaid > purchase.totalAmount) {
-      purchase = settlePurchase({
-        ...purchase,
-        amountPaid: purchase.totalAmount,
+      const { error: rpcErr } = await supabase.rpc("replace_purchase_items", {
+        p_purchase_id: id,
+        p_items: toWire(parsed.data),
       });
+      if (rpcErr) return err(rpcErr.message);
     }
 
-    const settle = settlementFields(purchase.totalAmount, purchase.amountPaid);
+    const notes =
+      input.notes === null
+        ? null
+        : input.notes !== undefined
+          ? input.notes.trim() || null
+          : (existing.notes ?? null);
 
+    // Meta-only patch (single statement — no torn-write risk). Settlement
+    // fields are owned by the RPCs, never by meta edits.
     const { error: uErr } = await supabase
       .from("purchases")
       .update({
         store_id: storeId ?? null,
-        purchase_date: purchase.date,
-        notes: purchase.notes ?? null,
-        ...settle,
+        ...(input.date !== undefined ? { purchase_date: input.date } : {}),
+        notes,
       })
       .eq("id", id);
 
     if (uErr) return err(uErr.message);
-
-    if (input.items) {
-      const { error: dErr } = await supabase
-        .from("purchase_items")
-        .delete()
-        .eq("purchase_id", id);
-      if (dErr) return err(dErr.message);
-
-      const { error: iErr } = await supabase.from("purchase_items").insert(
-        items.map((item) => ({
-          purchase_id: id,
-          name: item.name,
-          quantity: item.quantity,
-          unit_price: item.unitPrice,
-          total_price: item.price,
-        })),
-      );
-      if (iErr) return err(iErr.message);
-    }
 
     const full = await getPurchaseById(id);
     if (!full.ok) return full;
@@ -426,7 +381,7 @@ export async function deletePurchase(
   }
 }
 
-/** Standalone item helpers (used by purchase flows; public for completeness). */
+/** Standalone item helpers (transactional RPCs; totals always recomputed). */
 
 export async function createPurchaseItem(
   purchaseId: string,
@@ -437,48 +392,20 @@ export async function createPurchaseItem(
     if (!parsed.ok) return parsed;
     const item = parsed.data[0]!;
 
-    const purchaseResult = await getPurchaseById(purchaseId);
-    if (!purchaseResult.ok) return purchaseResult;
-    if (!purchaseResult.data) return err("Purchase not found.");
-
     const { data, error } = await supabase
-      .from("purchase_items")
-      .insert({
-        purchase_id: purchaseId,
-        name: item.name,
-        quantity: item.quantity,
-        unit_price: item.unitPrice,
-        total_price: item.price,
+      .rpc("add_purchase_item", {
+        p_purchase_id: purchaseId,
+        p_name: item.name,
+        p_quantity: item.quantity,
+        p_unit_price: item.unitPrice,
+        p_total_price: item.price,
       })
-      .select("*")
       .single();
 
     if (error) return err(error.message);
 
-    const items = [
-      ...purchaseResult.data.items,
-      {
-        id: data.id as string,
-        name: item.name,
-        quantity: item.quantity,
-        unitPrice: item.unitPrice,
-        price: item.price,
-      },
-    ];
-    const totalAmount = sumItemPrices(items);
-    const settle = settlementFields(
-      totalAmount,
-      purchaseResult.data.amountPaid,
-    );
-    await supabase.from("purchases").update(settle).eq("id", purchaseId);
-
-    return ok({
-      id: data.id as string,
-      name: item.name,
-      quantity: item.quantity,
-      unitPrice: item.unitPrice,
-      price: item.price,
-    });
+    const row = data as { id: string };
+    return ok({ ...item, id: row.id });
   } catch (e) {
     return err(
       e instanceof Error ? e.message : "Failed to create purchase item.",
@@ -495,56 +422,20 @@ export async function updatePurchaseItem(
     if (!parsed.ok) return parsed;
     const item = parsed.data[0]!;
 
-    const { data: existing, error: fErr } = await supabase
-      .from("purchase_items")
-      .select("*")
-      .eq("id", itemId)
-      .maybeSingle();
-    if (fErr) return err(fErr.message);
-    if (!existing) return err("Item not found.");
-
     const { data, error } = await supabase
-      .from("purchase_items")
-      .update({
-        name: item.name,
-        quantity: item.quantity,
-        unit_price: item.unitPrice,
-        total_price: item.price,
+      .rpc("update_purchase_item", {
+        p_item_id: itemId,
+        p_name: item.name,
+        p_quantity: item.quantity,
+        p_unit_price: item.unitPrice,
+        p_total_price: item.price,
       })
-      .eq("id", itemId)
-      .select("*")
       .single();
 
     if (error) return err(error.message);
 
-    const purchaseId = existing.purchase_id as string;
-    const purchaseResult = await getPurchaseById(purchaseId);
-    if (purchaseResult.ok && purchaseResult.data) {
-      const items = purchaseResult.data.items.map((i) =>
-        i.id === itemId
-          ? {
-              id: itemId,
-              name: item.name,
-              quantity: item.quantity,
-              unitPrice: item.unitPrice,
-              price: item.price,
-            }
-          : i,
-      );
-      const settle = settlementFields(
-        sumItemPrices(items),
-        purchaseResult.data.amountPaid,
-      );
-      await supabase.from("purchases").update(settle).eq("id", purchaseId);
-    }
-
-    return ok({
-      id: data.id as string,
-      name: item.name,
-      quantity: item.quantity,
-      unitPrice: item.unitPrice,
-      price: item.price,
-    });
+    const row = data as { id: string };
+    return ok({ ...item, id: row.id });
   } catch (e) {
     return err(
       e instanceof Error ? e.message : "Failed to update purchase item.",
@@ -556,31 +447,11 @@ export async function deletePurchaseItem(
   itemId: string,
 ): Promise<ServiceResult<{ id: string }>> {
   try {
-    const { data: existing, error: fErr } = await supabase
-      .from("purchase_items")
-      .select("id, purchase_id")
-      .eq("id", itemId)
-      .maybeSingle();
-    if (fErr) return err(fErr.message);
-    if (!existing) return err("Item not found.");
-
-    const purchaseId = existing.purchase_id as string;
-    const { error } = await supabase
-      .from("purchase_items")
-      .delete()
-      .eq("id", itemId);
+    const { data, error } = await supabase.rpc("delete_purchase_item", {
+      p_item_id: itemId,
+    });
     if (error) return err(error.message);
-
-    const purchaseResult = await getPurchaseById(purchaseId);
-    if (purchaseResult.ok && purchaseResult.data) {
-      const settle = settlementFields(
-        sumItemPrices(purchaseResult.data.items),
-        purchaseResult.data.amountPaid,
-      );
-      await supabase.from("purchases").update(settle).eq("id", purchaseId);
-    }
-
-    return ok({ id: itemId });
+    return ok({ id: data as string });
   } catch (e) {
     return err(
       e instanceof Error ? e.message : "Failed to delete purchase item.",

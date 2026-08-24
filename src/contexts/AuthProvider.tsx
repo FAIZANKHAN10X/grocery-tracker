@@ -22,8 +22,6 @@ type AuthContextValue = {
   loading: boolean;
   signInWithGoogle: () => Promise<{ ok: true } | { ok: false; error: string }>;
   signOut: () => Promise<void>;
-  /** Re-bind auth listeners after reinitSupabaseClient() */
-  refreshAuthBinding: () => void;
 };
 
 const AuthContext = createContext<AuthContextValue | null>(null);
@@ -31,21 +29,25 @@ const AuthContext = createContext<AuthContextValue | null>(null);
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null>(null);
   const [loading, setLoading] = useState(true);
-  const [bindTick, setBindTick] = useState(0);
-
-  const refreshAuthBinding = useCallback(() => {
-    setBindTick((t) => t + 1);
-  }, []);
 
   useEffect(() => {
     let cancelled = false;
     const supabase = createClient();
 
-    void supabase.auth.getSession().then(({ data }) => {
-      if (cancelled) return;
-      setSession(data.session);
-      setLoading(false);
-    });
+    void supabase.auth
+      .getSession()
+      .then(({ data }) => {
+        if (cancelled) return;
+        setSession(data.session);
+        setLoading(false);
+      })
+      .catch(() => {
+        // A transient failure must never leave the app stuck on
+        // "Checking session…" — onAuthStateChange recovers later.
+        if (cancelled) return;
+        setSession(null);
+        setLoading(false);
+      });
 
     const {
       data: { subscription },
@@ -58,7 +60,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       cancelled = true;
       subscription.unsubscribe();
     };
-  }, [bindTick]);
+  }, []);
 
   const signInWithGoogle = useCallback(async () => {
     // Use env-project browser client so PKCE verifier cookies match
@@ -91,9 +93,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       loading,
       signInWithGoogle,
       signOut,
-      refreshAuthBinding,
     }),
-    [session, loading, signInWithGoogle, signOut, refreshAuthBinding],
+    [session, loading, signInWithGoogle, signOut],
   );
 
   return (

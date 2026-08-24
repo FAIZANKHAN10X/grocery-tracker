@@ -13,44 +13,9 @@ import { err, ok, type ServiceResult } from "../result";
 import {
   mapPayment,
   mapPurchaseWithStore,
-  settlementFields,
   type DbPayment,
   type DbPurchase,
 } from "./mappers";
-
-async function syncPurchasePaidFromPayments(
-  purchaseId: string,
-): Promise<ServiceResult<true>> {
-  const { data: purchase, error: pErr } = await supabase
-    .from("purchases")
-    .select("id, total_amount")
-    .eq("id", purchaseId)
-    .maybeSingle();
-
-  if (pErr) return err(pErr.message);
-  if (!purchase) return err("Purchase not found.");
-
-  const { data: payments, error: payErr } = await supabase
-    .from("payments")
-    .select("amount")
-    .eq("purchase_id", purchaseId);
-
-  if (payErr) return err(payErr.message);
-
-  const totalPaid = roundMoney(
-    (payments ?? []).reduce((s, p) => s + Number(p.amount), 0),
-  );
-  const totalAmount = Number(purchase.total_amount) || 0;
-  const settle = settlementFields(totalAmount, totalPaid);
-
-  const { error: uErr } = await supabase
-    .from("purchases")
-    .update(settle)
-    .eq("id", purchaseId);
-
-  if (uErr) return err(uErr.message);
-  return ok(true);
-}
 
 export async function getPayments(
   filters: ListFilters = {},
@@ -70,7 +35,7 @@ export async function getPayments(
           balance_remaining,
           notes,
           created_at,
-          purchase_items ( id, name, quantity, unit_price, total_price, created_at, updated_at ),
+          purchase_items ( id, name ),
           stores ( id, name )
         )
       `,
@@ -132,37 +97,19 @@ export async function createPayment(
       return err("Payment amount must be greater than zero.");
     }
 
-    const { data: purchase, error: pErr } = await supabase
-      .from("purchases")
-      .select("id, total_amount, amount_paid, balance_remaining")
-      .eq("id", input.purchaseId)
-      .maybeSingle();
-
-    if (pErr) return err(pErr.message);
-    if (!purchase) return err("Purchase not found.");
-
-    const remaining = Number(purchase.balance_remaining) || 0;
-    if (amount > remaining) {
-      return err("Payment exceeds remaining balance.");
-    }
-
-    const { data: payRow, error: payErr } = await supabase
-      .from("payments")
-      .insert({
-        purchase_id: input.purchaseId,
-        amount,
-        payment_date: input.date,
-        note: input.note?.trim() || null,
+    // Atomic insert + settlement resync (row-locked server-side).
+    const { data, error } = await supabase
+      .rpc("record_payment", {
+        p_purchase_id: input.purchaseId,
+        p_amount: amount,
+        p_payment_date: input.date,
+        p_note: input.note?.trim() || null,
       })
-      .select("*")
       .single();
 
-    if (payErr) return err(payErr.message);
+    if (error) return err(error.message);
 
-    const sync = await syncPurchasePaidFromPayments(input.purchaseId);
-    if (!sync.ok) return sync;
-
-    return ok(mapPayment(payRow as DbPayment));
+    return ok(mapPayment(data as DbPayment));
   } catch (e) {
     return err(e instanceof Error ? e.message : "Failed to record payment.");
   }
@@ -173,72 +120,26 @@ export async function updatePayment(
   input: UpdatePaymentInput,
 ): Promise<ServiceResult<Payment>> {
   try {
-    const { data: existing, error: fErr } = await supabase
-      .from("payments")
-      .select("*")
-      .eq("id", id)
-      .maybeSingle();
-
-    if (fErr) return err(fErr.message);
-    if (!existing) return err("Payment not found.");
-
-    const purchaseId = existing.purchase_id as string;
-
-    const { data: purchase, error: pErr } = await supabase
-      .from("purchases")
-      .select("id, total_amount")
-      .eq("id", purchaseId)
-      .maybeSingle();
-
-    if (pErr) return err(pErr.message);
-    if (!purchase) return err("Purchase not found.");
-
+    // Null params mean "leave unchanged"; note clearing is explicit.
     const nextAmount =
-      input.amount !== undefined
-        ? roundMoney(input.amount)
-        : Number(existing.amount);
-
-    if (!(nextAmount > 0)) {
+      input.amount !== undefined ? roundMoney(input.amount) : null;
+    if (input.amount !== undefined && !(nextAmount! > 0)) {
       return err("Payment amount must be greater than zero.");
     }
 
-    const { data: others, error: oErr } = await supabase
-      .from("payments")
-      .select("amount")
-      .eq("purchase_id", purchaseId)
-      .neq("id", id);
-
-    if (oErr) return err(oErr.message);
-
-    const othersSum = (others ?? []).reduce(
-      (s, p) => s + Number(p.amount),
-      0,
-    );
-    if (roundMoney(othersSum + nextAmount) > Number(purchase.total_amount)) {
-      return err("Payments cannot exceed the purchase total.");
-    }
-
-    const patch: Record<string, unknown> = {};
-    if (input.amount !== undefined) patch.amount = nextAmount;
-    if (input.date !== undefined) patch.payment_date = input.date;
-    if (input.note !== undefined) {
-      patch.note =
-        input.note === null ? null : input.note.trim() || null;
-    }
-
-    const { data: updated, error: uErr } = await supabase
-      .from("payments")
-      .update(patch)
-      .eq("id", id)
-      .select("*")
+    const { data, error } = await supabase
+      .rpc("update_payment_fields", {
+        p_id: id,
+        p_amount: nextAmount,
+        p_payment_date: input.date ?? null,
+        p_note: typeof input.note === "string" ? input.note : null,
+        p_clear_note: input.note === null,
+      })
       .single();
 
-    if (uErr) return err(uErr.message);
+    if (error) return err(error.message);
 
-    const sync = await syncPurchasePaidFromPayments(purchaseId);
-    if (!sync.ok) return sync;
-
-    return ok(mapPayment(updated as DbPayment));
+    return ok(mapPayment(data as DbPayment));
   } catch (e) {
     return err(e instanceof Error ? e.message : "Failed to update payment.");
   }
@@ -248,23 +149,9 @@ export async function deletePayment(
   id: string,
 ): Promise<ServiceResult<{ id: string }>> {
   try {
-    const { data: existing, error: fErr } = await supabase
-      .from("payments")
-      .select("id, purchase_id")
-      .eq("id", id)
-      .maybeSingle();
-
-    if (fErr) return err(fErr.message);
-    if (!existing) return err("Payment not found.");
-
-    const purchaseId = existing.purchase_id as string;
-    const { error } = await supabase.from("payments").delete().eq("id", id);
+    const { data, error } = await supabase.rpc("delete_payment", { p_id: id });
     if (error) return err(error.message);
-
-    const sync = await syncPurchasePaidFromPayments(purchaseId);
-    if (!sync.ok) return sync;
-
-    return ok({ id });
+    return ok({ id: data as string });
   } catch (e) {
     return err(e instanceof Error ? e.message : "Failed to delete payment.");
   }

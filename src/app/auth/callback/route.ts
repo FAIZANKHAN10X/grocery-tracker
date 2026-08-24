@@ -39,12 +39,9 @@ export async function GET(request: NextRequest) {
     return NextResponse.redirect(login);
   }
 
-  const forwardedHost = request.headers.get("x-forwarded-host");
-  const isLocalEnv = process.env.NODE_ENV === "development";
-  const redirectUrl =
-    !isLocalEnv && forwardedHost
-      ? `https://${forwardedHost}${next}`
-      : `${origin}${next}`;
+  // Always redirect within the request's own origin — never trust
+  // spoofable headers like x-forwarded-host for the post-login target.
+  const redirectUrl = `${origin}${next}`;
 
   // Attach session cookies to this response (required for PKCE exchange).
   const redirectTo = NextResponse.redirect(redirectUrl);

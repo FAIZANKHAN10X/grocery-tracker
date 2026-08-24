@@ -109,7 +109,12 @@ export async function getPurchases(
       );
     }
 
-    list.sort((a, b) => b.date.localeCompare(a.date));
+    // Credit ledger sorts by urgency (largest balance first), not by date.
+    if (filters.openOnly) {
+      list.sort((a, b) => b.balanceRemaining - a.balanceRemaining);
+    } else {
+      list.sort((a, b) => b.date.localeCompare(a.date));
+    }
     return ok(list);
   } catch {
     return err("Failed to load purchases.");
@@ -260,8 +265,8 @@ function parseItems(
 
 /**
  * Update purchase meta and/or items.
- * If items change, total recalculates; amountPaid is clamped to the new total.
- * Linked payments are left as-is unless total drops below amountPaid (clamped).
+ * If items change, total recalculates atomically; edits that would pull the
+ * total below what has already been paid are rejected (mirrors the live RPC).
  */
 export async function updatePurchase(
   id: string,
@@ -278,6 +283,17 @@ export async function updatePurchase(
       const parsed = parseItems(input.items);
       if (!parsed.ok) return parsed;
       items = parsed.data;
+
+      const newTotal = sumItemPrices(items);
+      const paidSum = mockStore
+        .getPayments()
+        .filter((p) => p.purchaseId === id)
+        .reduce((sum, p) => sum + p.amount, 0);
+      if (roundMoney(newTotal) < roundMoney(paidSum)) {
+        return err(
+          "New total would fall below what you have already paid.",
+        );
+      }
     }
 
     let storeId = existing.storeId;
@@ -289,7 +305,7 @@ export async function updatePurchase(
       storeId = store.id;
     }
 
-    const draft: Purchase = {
+    const purchase = settlePurchase({
       ...existing,
       storeId,
       date: input.date ?? existing.date,
@@ -301,17 +317,7 @@ export async function updatePurchase(
             : existing.notes,
       items,
       amountPaid: existing.amountPaid,
-    };
-
-    let purchase = settlePurchase(draft);
-
-    // Clamp paid if items reduced total below current paid
-    if (purchase.amountPaid > purchase.totalAmount) {
-      purchase = settlePurchase({
-        ...purchase,
-        amountPaid: purchase.totalAmount,
-      });
-    }
+    });
 
     mockStore.setPurchases(
       purchases.map((p) => (p.id === id ? purchase : p)),

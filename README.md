@@ -31,7 +31,9 @@ npm run lint
 
 Copy `.env.example` → `.env.local`. Never commit real keys.
 
-Optional (advanced): a future Settings UI can override the project via `localStorage` key `grocery-tracker.supabase` (`{ "url", "anonKey" }`), then call `reinitSupabaseClient()`. Env vars remain the default.
+Environment variables are the **only** configuration source — the Settings
+page shows a read-only integration status card and intentionally offers no
+URL/key override.
 
 ## Deploy on Vercel
 
@@ -45,11 +47,16 @@ No custom server, serverless functions, or service_role key are required.
 
 ## Security assumptions
 
-- This app uses the **browser Supabase client** with the **anon key only**.
-- There is **no authentication** and **no Row Level Security (RLS)** yet.
-- Table access depends on whatever grants exist on the Supabase project (typically open to the anon role for this personal app).
+- This app uses the **browser Supabase client** with the **anon** key only.
+- **Authentication (Google) and Row Level Security (RLS) are live**: every
+  table carries own-data policies (`user_id = auth.uid()`), ownership is
+  forced by trigger on insert, and `claim_unowned_data()` permanently refuses
+  to run once any row is owned (migration C).
+- Multi-step writes (payments, purchase + items, settlement resyncs) run as
+  **transactional Postgres RPCs**, so money math cannot tear mid-flight.
 - `NEXT_PUBLIC_*` values are embedded in the client bundle. Anyone who can load the site can see them.
-- Treat production data accordingly: this is a **single-user, trusted-environment** setup until auth + RLS are added.
+- Treat production data accordingly: this is a single-user setup; a second
+  Google account can neither see nor claim your rows.
 
 ### Never use the service_role key
 

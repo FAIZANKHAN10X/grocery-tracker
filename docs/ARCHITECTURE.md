@@ -71,12 +71,16 @@ Legacy redirects: `/customers/*` → `/stores`, `/home` → `/`.
 | `src/types` | Domain types |
 | `src/utils` | Pure helpers |
 | `src/constants` | Filter option lists |
-| `src/lib/supabase.ts` | Browser client (reinitable) |
+| `src/lib/supabase.ts` | Browser client (env-only) |
 
 ## Supabase client
 
-1. Optional `localStorage` key `grocery-tracker.supabase` → `{ url, anonKey }`
-2. Else `NEXT_PUBLIC_SUPABASE_URL` / `NEXT_PUBLIC_SUPABASE_ANON_KEY`
-3. `reinitSupabaseClient()` after local config changes (Settings later)
+1. `NEXT_PUBLIC_SUPABASE_URL` / `NEXT_PUBLIC_SUPABASE_ANON_KEY` are the sole
+   source of truth (there is intentionally no localStorage/project override).
+2. Browser data access via `@/lib/supabase` cookie-backed client.
+3. Multi-step writes run as transactional Postgres RPCs
+   (`record_payment`, `create_purchase_with_items`, `replace_purchase_items`,
+   `update_payment_fields`, `delete_payment`, item helpers).
 
-No auth / RLS in this phase. Never use service_role in the app.
+Auth (Google) + RLS own-data policies are live; `claim_unowned_data`
+self-disables after the first claim. Never use service_role in the app.

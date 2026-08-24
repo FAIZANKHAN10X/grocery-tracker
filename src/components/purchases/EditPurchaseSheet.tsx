@@ -52,17 +52,29 @@ function EditPurchaseSheetForm({
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  // Escape and backdrop close are blocked mid-submit so an in-flight save
+  // can never be dismissed as if it were cancelled.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
+      if (e.key === "Escape" && !submitting) onClose();
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [onClose]);
+  }, [onClose, submitting]);
+
+  const requestClose = () => {
+    if (!submitting) onClose();
+  };
 
   async function handleSubmit(event: FormEvent) {
     event.preventDefault();
     setError(null);
+
+    if (!date) {
+      setError("Pick a purchase date.");
+      return;
+    }
+
     setSubmitting(true);
 
     const result = await updatePurchase(purchase.id, {
@@ -86,7 +98,7 @@ function EditPurchaseSheetForm({
         type="button"
         className="absolute inset-0 bg-overlay"
         aria-label="Close"
-        onClick={onClose}
+        onClick={requestClose}
       />
       <div
         role="dialog"
@@ -102,7 +114,7 @@ function EditPurchaseSheetForm({
             type="button"
             className="flex size-10 items-center justify-center rounded-full text-ink-muted hover:bg-surface-sunken"
             aria-label="Close"
-            onClick={onClose}
+            onClick={requestClose}
           >
             <X className="size-5" aria-hidden />
           </button>

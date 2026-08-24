@@ -15,7 +15,7 @@ import { mapPurchaseWithStore, type DbPurchase } from "./mappers";
 
 const PURCHASE_SELECT = `
   *,
-  purchase_items (*),
+  purchase_items ( id, name ),
   stores ( id, name )
 `;
 

@@ -24,11 +24,12 @@ export type DbPurchaseItem = {
   id: string;
   purchase_id: string;
   name: string;
-  quantity: number | string;
-  unit_price: number | string;
-  total_price: number | string;
-  created_at: string;
-  updated_at: string;
+  /** Optional: lite selects (list/analytics) fetch names only. */
+  quantity?: number | string;
+  unit_price?: number | string | null;
+  total_price?: number | string | null;
+  created_at?: string;
+  updated_at?: string;
 };
 
 export type DbPurchase = {
@@ -65,9 +66,11 @@ export function mapItem(row: DbPurchaseItem): PurchaseItem {
   return {
     id: row.id,
     name: row.name,
-    quantity: num(row.quantity) || 1,
-    unitPrice: num(row.unit_price),
-    price: num(row.total_price),
+    quantity: (row.quantity !== undefined && row.quantity !== null
+      ? num(row.quantity)
+      : 1) || 1,
+    unitPrice: row.unit_price === undefined ? 0 : num(row.unit_price),
+    price: row.total_price === undefined ? 0 : num(row.total_price),
   };
 }
 

@@ -23,15 +23,13 @@ This is **not** a shop-owner CRM, POS, or multi-customer ledger.
 - **Next.js App Router** + Supabase-backed service layer
 - Mock package retained under `services/mock` (not wired)
 - Mobile-first, low-end-device friendly
-- No auth / no RLS yet (anon key + table grants)
+- **Auth (Google) + RLS live**; transactional write RPCs in Postgres
+- Settings shows a **read-only** Supabase integration status card
 - Deploy: **Vercel**
 
 ### Future phase
 
-- Authentication (single user)
-- Row Level Security
 - Realtime / offline as needed
-- Optional Settings UI for custom Supabase project (`reinitSupabaseClient`)
 
 ---
 
@@ -261,10 +259,11 @@ Update without being asked:
 
 1. Client: `src/lib/supabase.ts` (browser anon key only)
 2. Env: `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` (copy `.env.example` → `.env.local`)
-3. Optional local override (future Settings): `localStorage` key `grocery-tracker.supabase` → `{ "url", "anonKey" }`; falls back to env. Call `reinitSupabaseClient()` after changing (or full reload).
+3. Env-only configuration — no localStorage/project override exists. Never use service_role.
 4. Implementations: `src/services/supabase/*`
 5. Public API: `src/services/index.ts` re-exports Supabase
-6. Still to do: Auth + RLS; never use service_role in the app
+6. Auth (Google) + RLS own-data policies are live; claim RPC self-disables after first claim
+7. Multi-step writes (payments, purchases + items, settlement resyncs) must go through the transactional Postgres RPCs in `supabase/migrations/20260824090100_integrity_rpcs.sql` — never re-introduce client-side insert-then-resync chains
 
 ---
 

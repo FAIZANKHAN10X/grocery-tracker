@@ -17,10 +17,15 @@ const PRECACHE = [
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
-    caches
-      .open(CACHE_VERSION)
-      .then((cache) => cache.addAll(PRECACHE))
-      .then(() => self.skipWaiting()),
+    caches.open(CACHE_VERSION).then((cache) =>
+      // Cache each precache entry independently: one missing icon must not
+      // abort the install and kill offline support for everyone.
+      Promise.all(
+        PRECACHE.map((url) =>
+          cache.add(url).catch(() => undefined),
+        ),
+      ).then(() => self.skipWaiting()),
+    ),
   );
 });
 
@@ -78,15 +83,28 @@ self.addEventListener("fetch", (event) => {
   // Cross-origin (except we only cache same-origin static): network only
   if (url.origin !== self.location.origin) return;
 
-  // App shell navigations: network-first, offline fallback
+  // App shell navigations: network-first, caching the latest successful HTML.
+  // Offline falls back to the most recent cached page, then /offline — so a
+  // deploy never leaves a stale shell referencing dead hashed chunks.
   if (request.mode === "navigate") {
     event.respondWith(
       fetch(request)
-        .then((response) => response)
+        .then((response) => {
+          if (response && response.ok && response.type === "basic") {
+            const copy = response.clone();
+            void caches.open(CACHE_VERSION).then((cache) => {
+              void cache.put(request, copy);
+            });
+          }
+          return response;
+        })
         .catch(async () => {
           const cache = await caches.open(CACHE_VERSION);
-          const offline = await cache.match("/offline");
-          return offline || new Response("You are offline.", { status: 503 });
+          return (
+            (await cache.match(request)) ||
+            (await cache.match("/offline")) ||
+            new Response("You are offline.", { status: 503 })
+          );
         }),
     );
     return;

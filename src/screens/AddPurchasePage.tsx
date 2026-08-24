@@ -3,6 +3,7 @@
 import { useMemo, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { Pencil, Plus, Trash2 } from "lucide-react";
+import { format } from "date-fns";
 import {
   Button,
   Card,
@@ -51,7 +52,7 @@ export function AddPurchasePage() {
   const stores = useAsync(() => getStores(), []);
   const storeList = stores.data ?? [];
 
-  const [date, setDate] = useState(() => new Date().toISOString().slice(0, 10));
+  const [date, setDate] = useState(() => format(new Date(), "yyyy-MM-dd"));
   const [storeChoice, setStoreChoice] = useState("");
   const [newStoreName, setNewStoreName] = useState("");
   const [notes, setNotes] = useState("");
@@ -142,6 +143,11 @@ export function AddPurchasePage() {
 
     if (items.length === 0) {
       setFormError("Add at least one grocery item to this purchase.");
+      return;
+    }
+
+    if (!date) {
+      setFormError("Pick a purchase date.");
       return;
     }
 

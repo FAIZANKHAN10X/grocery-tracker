@@ -5,7 +5,7 @@ import { BarChart3, ChevronRight, CreditCard, Info, Store } from "lucide-react";
 import { Badge, Card, Page, Section } from "@/components/ui";
 import { AccountSection } from "@/components/settings/AccountSection";
 import { FeedbackSection } from "@/components/settings/FeedbackSection";
-import { SupabaseConfigSection } from "@/components/settings/SupabaseConfigSection";
+import { SupabaseStatusSection } from "@/components/settings/SupabaseStatusSection";
 import { ThemeSection } from "@/components/settings/ThemeSection";
 import { useDocumentTitle } from "@/hooks/useDocumentTitle";
 
@@ -41,6 +41,10 @@ export function SettingsPage() {
 
       <Section title="Appearance">
         <ThemeSection />
+      </Section>
+
+      <Section title="Integrations">
+        <SupabaseStatusSection />
       </Section>
 
       <Section title="Navigate">
@@ -82,10 +86,6 @@ export function SettingsPage() {
 
       <Section title="Feedback">
         <FeedbackSection />
-      </Section>
-
-      <Section title="Supabase">
-        <SupabaseConfigSection />
       </Section>
 
       <Section title="App">

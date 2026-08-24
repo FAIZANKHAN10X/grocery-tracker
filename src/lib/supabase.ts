@@ -4,49 +4,41 @@
  */
 
 export {
-  SUPABASE_CONFIG_STORAGE_KEY,
   type SupabaseConfig,
   getEnvSupabaseConfig,
-  getSavedSupabaseConfig,
-  resolveSupabaseConfig,
-  hasSavedSupabaseConfig,
-  saveSupabaseConfig,
-  clearSupabaseConfig,
-  validateSupabaseConfig,
   isSupabaseConfigured,
+  getConfiguredProjectHost,
   getAuthCallbackUrl,
 } from "./supabase/config";
+
+import { getEnvSupabaseConfig } from "./supabase/config";
 
 export {
   createClient,
   createAuthBrowserClient,
-  reinitSupabaseClient,
   supabase,
 } from "./supabase/client";
 
-export async function testSupabaseConnection(
-  url: string,
-  anonKey: string,
-): Promise<{ ok: true } | { ok: false; error: string }> {
-  const { validateSupabaseConfig } = await import("./supabase/config");
-  const validated = validateSupabaseConfig(url, anonKey);
-  if (!validated.ok) return validated;
+/**
+ * Auth-service health probe (read-only; no user session or table access).
+ * Used by the Settings integration status card.
+ */
+export async function checkSupabaseAuthHealth(): Promise<
+  { ok: true } | { ok: false; error: string }
+> {
+  const { url, anonKey } = getEnvSupabaseConfig();
+  if (!url || !anonKey) {
+    return { ok: false, error: "Supabase env is not configured." };
+  }
 
   try {
-    // Auth health — does not require a user session or table RLS.
-    const healthUrl = `${validated.config.url.replace(/\/$/, "")}/auth/v1/health`;
+    const healthUrl = `${url.replace(/\/$/, "")}/auth/v1/health`;
     const res = await fetch(healthUrl, {
       method: "GET",
-      headers: {
-        apikey: validated.config.anonKey,
-        Authorization: `Bearer ${validated.config.anonKey}`,
-      },
+      headers: { apikey: anonKey, Authorization: `Bearer ${anonKey}` },
     });
     if (!res.ok) {
-      return {
-        ok: false,
-        error: `Connection failed (${res.status}). Check URL and anon key.`,
-      };
+      return { ok: false, error: `Auth service unavailable (${res.status}).` };
     }
     return { ok: true };
   } catch (cause) {

@@ -1,5 +1,6 @@
 import { useEffect, useId, useState, type FormEvent } from "react";
 import { X } from "lucide-react";
+import { format } from "date-fns";
 import { Button, Input } from "@/components/ui";
 import { createPayment } from "@/services";
 import { formatCurrency } from "@/utils/format";
@@ -48,22 +49,38 @@ function RecordPaymentSheetForm({
 }) {
   const titleId = useId();
   const [amount, setAmount] = useState(String(remainingBalance));
-  const [date, setDate] = useState(() => new Date().toISOString().slice(0, 10));
+  const [date, setDate] = useState(() => format(new Date(), "yyyy-MM-dd"));
   const [note, setNote] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  // Escape and backdrop close are blocked mid-submit so an in-flight
+  // payment can never be dismissed as if it were cancelled.
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") onClose();
+      if (event.key === "Escape" && !submitting) onClose();
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [onClose]);
+  }, [onClose, submitting]);
+
+  const requestClose = () => {
+    if (!submitting) onClose();
+  };
 
   async function handleSubmit(event: FormEvent) {
     event.preventDefault();
     setError(null);
+
+    if (!amount.trim() || Number.isNaN(Number(amount))) {
+      setError("Enter the payment amount.");
+      return;
+    }
+    if (!date) {
+      setError("Pick a payment date.");
+      return;
+    }
+
     setSubmitting(true);
 
     const result = await createPayment({
@@ -90,7 +107,7 @@ function RecordPaymentSheetForm({
         type="button"
         className="absolute inset-0 bg-overlay"
         aria-label="Close payment form"
-        onClick={onClose}
+        onClick={requestClose}
       />
       <div
         role="dialog"
@@ -111,7 +128,7 @@ function RecordPaymentSheetForm({
             type="button"
             className="flex size-10 items-center justify-center rounded-full text-ink-muted hover:bg-surface-sunken"
             aria-label="Close"
-            onClick={onClose}
+            onClick={requestClose}
           >
             <X className="size-5" aria-hidden />
           </button>
