@@ -20,12 +20,6 @@ const toneClasses: Record<BadgeTone, string> = {
   info: "bg-info-soft text-info",
 };
 
-const statusTone: Record<PaymentStatus, BadgeTone> = {
-  paid: "success",
-  partial: "warning",
-  credit: "danger",
-};
-
 export function Badge({
   children,
   tone = "neutral",
@@ -38,7 +32,7 @@ export function Badge({
   return (
     <span
       className={cn(
-        "inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold tracking-wide",
+        "inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-semibold tracking-wide",
         toneClasses[tone],
         className,
       )}
@@ -48,6 +42,17 @@ export function Badge({
   );
 }
 
+/*
+ * Calm-money semantics (DESIGN.md): amber owns credit/balances, green owns
+ * settled, red is never used for debt. Credit is the strongest amber treatment
+ * (solid fill); partial stays tonal.
+ */
+const statusClasses: Record<PaymentStatus, string> = {
+  paid: "bg-success-soft text-success",
+  partial: "bg-warning-soft text-warning",
+  credit: "bg-warning text-white dark:text-[#241a06]",
+};
+
 export function StatusBadge({
   status,
   className,
@@ -56,8 +61,18 @@ export function StatusBadge({
   className?: string;
 }) {
   return (
-    <Badge tone={statusTone[status]} className={className}>
+    <span
+      className={cn(
+        "inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-bold tracking-wide",
+        statusClasses[status],
+        className,
+      )}
+    >
+      <span
+        aria-hidden
+        className="size-1.5 rounded-full bg-current opacity-70"
+      />
       {statusLabel(status)}
-    </Badge>
+    </span>
   );
 }

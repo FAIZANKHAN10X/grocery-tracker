@@ -89,21 +89,21 @@ export function DashboardPage() {
             <Card
               className={
                 dashboard.data.openTotal > 0
-                  ? "border-warning/30 bg-warning-soft"
-                  : "border-success/30 bg-success-soft"
+                  ? "border-warning/20 bg-warning-soft"
+                  : "border-success/25 bg-success-soft"
               }
             >
-              <p className="text-xs font-semibold uppercase tracking-wide text-ink-muted">
+              <p className="text-[11px] font-semibold uppercase tracking-wider text-ink-muted">
                 Still owing
               </p>
               <p
-                className={`mt-1 text-3xl font-semibold tracking-tight tabular-nums sm:text-4xl ${
+                className={`money-display mt-2 text-[2.6rem] sm:text-5xl ${
                   dashboard.data.openTotal > 0 ? "text-warning" : "text-success"
                 }`}
               >
                 {formatCurrency(dashboard.data.openTotal)}
               </p>
-              <p className="mt-1 text-sm text-ink-muted">
+              <p className="mt-2 text-sm text-ink-muted">
                 {dashboard.data.openCount === 0
                   ? "You’re all clear — nothing on credit."
                   : `Across ${dashboard.data.openCount} open trip${dashboard.data.openCount === 1 ? "" : "s"}`}
@@ -254,7 +254,7 @@ function QuickLink({
   return (
     <Link
       href={href}
-      className="flex min-h-12 items-center justify-center gap-2 rounded-[var(--radius-md)] border border-line bg-surface px-3 py-3 text-center text-sm font-medium text-ink shadow-sm transition-colors hover:border-brand-200 hover:bg-brand-50/50 active:bg-brand-50"
+      className="flex min-h-12 items-center justify-center gap-2 rounded-full border border-line bg-surface px-3 py-3 text-center text-sm font-medium text-ink shadow-sm transition-all duration-150 hover:border-brand-200 hover:bg-brand-50/60 active:scale-[0.97] active:bg-brand-50"
     >
       {icon}
       {label}

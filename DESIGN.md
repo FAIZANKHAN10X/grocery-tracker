@@ -1,0 +1,70 @@
+# Design — Expressive Ledger
+
+The visual law for this app. Material 3 Expressive bones, khata personality.
+Anything UI-related that conflicts with this document is a bug.
+
+## World
+
+A personal money ledger should feel like **ink on warm paper**, not a SaaS dashboard.
+Deep emerald ink, warm paper grounds, amber reserved for what you owe. Type carries the
+expression: money numerals are display-size moments, not table cells.
+
+## Palette
+
+Semantic via `--gt-*` tokens only. Never raw tailwind palette classes in screens.
+
+| Token | Light | Dark | Role |
+|---|---|---|---|
+| surface-muted | `#f6f2ea` paper | `#0c100e` | app ground |
+| surface | `#fffdf9` warm white | `#121814` | cards |
+| surface-elevated | `#ffffff` | `#1a231d` | sheets/nav |
+| surface-sunken | `#efe8db` | `#232d26` | inputs, wells |
+| ink | `#1b2420` | `#edeae1` | primary text |
+| ink-muted | `#55605a` | `#a9b3aa` | secondary text (≥4.5:1) |
+| ink-subtle | `#6f7a74` | `#77827a` | decorative/meta only |
+| line / line-strong | `#e5ddd0` / `#cfc6b6` | `#28322b` / `#3c473f` | dividers |
+| brand-600/700 | `#1f6f4f` / `#195a41` | `#7fd4ab` / `#93ddb8` | identity, CTAs (white on 600 ≥5:1) |
+| brand-50/100 | `#ecf5ef` / `#d6eadd` | `#12251c` / `#1a3327` | tonal fills |
+| success/warning/danger | `#116a34` / `#8a5200` / `#b3261e` + softs | bright variants + deep softs | status |
+
+Amber/warning belongs to **credit & balances** (money owed). Success green belongs to
+**settled**. Danger is reserved for destructive actions — never for debt.
+
+## Type
+
+Plus Jakarta Sans only, pushed harder:
+
+- **Money display**: extrabold, tracking −0.03em, tabular-nums, `clamp()` sizing
+  (`@utility money-display`). Used by dashboard hero, running totals, stat blocks.
+- **Page titles**: `text-[1.75rem] font-extrabold tracking-tight`.
+- Body stays 14–16px; eyebrows `text-[11px] font-semibold uppercase tracking-wider`.
+
+## Shape hierarchy
+
+Radius is meaning, not decoration:
+
+- **Pills** (`--radius-full`): buttons, chips, segmented thumbs, nav highlight
+- **Squircle cards** (`--radius-xl` 28px): cards, sheets (top `--radius-2xl` 32px)
+- **Soft blocks** (`--radius-lg` 20px): inner wells, list groups
+- **Inputs/segments** (`--radius-sm/md`)
+
+## Motion
+
+CSS springs only — no JS animation, no backdrop blur:
+
+- `--ease-spring: cubic-bezier(.34,1.56,.64,1)` — pop-in, pressed release
+- Pressed state: `scale(.97)` on buttons/pills
+- Entrances ≤320ms, transform/opacity only
+- Everything honors `prefers-reduced-motion`
+
+## Components
+
+- **Button**: pill; primary = brand fill; secondary = tonal brand tint, no border
+- **Card**: squircle 28px, hairline line border, warm layered shadow
+- **StatCard**: filled tonal block (brand-50 / warning-soft), display numeral
+- **StatusBadge**: filled tonal pill + dot, never outline-only
+- **Input**: filled sunken field, transparent border until focus ring
+- **SegmentedControl**: pill track, raised active thumb
+- **BottomNav**: floating squircle dock, active pill highlight (geometry contract:
+  `--bottom-nav-clearance`)
+- **Sheets**: `rounded-t-[var(--radius-2xl)]`, drag handle bar, slide-up spring

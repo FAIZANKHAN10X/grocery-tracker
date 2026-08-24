@@ -43,13 +43,13 @@ export function LoginForm() {
 
   return (
     <main className="flex min-h-dvh flex-col items-center justify-center px-4 py-10">
-      <Card className="w-full max-w-sm space-y-6 text-center">
+      <Card className="w-full max-w-sm animate-pop space-y-6 text-center">
         <div className="flex flex-col items-center gap-3">
-          <span className="flex size-14 items-center justify-center rounded-2xl bg-brand-700 text-white shadow-md">
-            <ShoppingBasket className="size-7" aria-hidden />
+          <span className="flex size-16 items-center justify-center rounded-[var(--radius-lg)] bg-brand-700 text-white shadow-[var(--shadow-nav)]">
+            <ShoppingBasket className="size-8" aria-hidden />
           </span>
           <div>
-            <h1 className="text-xl font-semibold tracking-tight text-ink">
+            <h1 className="text-2xl font-extrabold tracking-tight text-ink">
               Grocery Tracker
             </h1>
             <p className="mt-1.5 text-sm text-ink-muted">
@@ -74,7 +74,7 @@ export function LoginForm() {
           fullWidth
           disabled={busy}
           onClick={() => void handleGoogle()}
-          className="gap-3 border-line bg-surface font-semibold text-ink shadow-sm hover:bg-surface-muted"
+          className="gap-3 bg-surface font-semibold text-ink shadow-sm hover:bg-surface-muted"
         >
           {!busy ? <GoogleIcon className="size-5 shrink-0" /> : null}
           {busy ? "Redirecting…" : "Continue with Google"}
