@@ -2,9 +2,9 @@
 
 import { useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { ShoppingBasket } from "lucide-react";
 import { Button, Card } from "@/components/ui";
 import { GoogleIcon } from "@/components/auth/GoogleIcon";
+import { BrandMark } from "@/components/layout/BrandMark";
 import { useAuth } from "@/contexts/AuthProvider";
 import { useDocumentTitle } from "@/hooks/useDocumentTitle";
 
@@ -45,9 +45,7 @@ export function LoginForm() {
     <main className="flex min-h-dvh flex-col items-center justify-center px-4 py-10">
       <Card className="w-full max-w-sm animate-pop space-y-6 text-center">
         <div className="flex flex-col items-center gap-3">
-          <span className="flex size-16 items-center justify-center rounded-[var(--radius-lg)] bg-brand-700 text-white shadow-[var(--shadow-nav)]">
-            <ShoppingBasket className="size-8" aria-hidden />
-          </span>
+          <BrandMark className="size-16 drop-shadow-md" />
           <div>
             <h1 className="text-2xl font-extrabold tracking-tight text-ink">
               Grocery Tracker
