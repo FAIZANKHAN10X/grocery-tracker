@@ -31,7 +31,10 @@ export {
   getLedgerSummary,
   getDashboardData,
   getReportData,
+  settlePurchases,
 } from "./supabase";
+
+export type { SettlePurchasesResult } from "./supabase";
 
 export {
   hasUnownedData,

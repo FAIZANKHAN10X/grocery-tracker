@@ -168,3 +168,80 @@ export async function getReportData(
     return err("Failed to load report.");
   }
 }
+
+export type SettlePurchasesResult = {
+  cleared: number;
+  skipped: number;
+  total: number;
+};
+
+/**
+ * Bulk-clear open balances (mock parity with the settle_purchases RPC):
+ * one full-balance payment per selected trip; already-settled trips are
+ * skipped and reported.
+ */
+export async function settlePurchases(
+  purchaseIds: string[],
+  date: string,
+): Promise<ServiceResult<SettlePurchasesResult>> {
+  await delay();
+  try {
+    if (!purchaseIds.length) {
+      return err("Select at least one trip to clear.");
+    }
+
+    const purchases = mockStore.getPurchases();
+    let cleared = 0;
+    let skipped = 0;
+    let total = 0;
+
+    for (const id of purchaseIds) {
+      const purchase = purchases.find((p) => p.id === id);
+      if (!purchase || roundMoney(purchase.balanceRemaining) <= 0) {
+        skipped += 1;
+        continue;
+      }
+      mockStore.setPayments([
+        {
+          id: `pay_${crypto.randomUUID().slice(0, 8)}`,
+          purchaseId: id,
+          amount: purchase.balanceRemaining,
+          date,
+          note: "Bulk clear",
+          createdAt: new Date().toISOString(),
+        },
+        ...mockStore.getPayments(),
+      ]);
+      total += purchase.balanceRemaining;
+      cleared += 1;
+    }
+
+    // Settlement sync mirrors the RPC's per-trip resync (sum of payments).
+    const payments = mockStore.getPayments();
+    mockStore.setPurchases(
+      purchases.map((p) => {
+        if (!purchaseIds.includes(p.id)) return p;
+        const paidSum = payments
+          .filter((pay) => pay.purchaseId === p.id)
+          .reduce((s, pay) => s + pay.amount, 0);
+        return {
+          ...p,
+          amountPaid: Math.min(roundMoney(paidSum), p.totalAmount),
+          balanceRemaining: Math.max(
+            roundMoney(p.totalAmount - paidSum),
+            0,
+          ),
+        };
+      }),
+    );
+    recomputeStoreTotals();
+
+    return ok({
+      cleared,
+      skipped,
+      total: roundMoney(total),
+    });
+  } catch {
+    return err("Failed to clear trips.");
+  }
+}

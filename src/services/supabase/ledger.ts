@@ -173,3 +173,45 @@ export async function getReportData(
     return err(e instanceof Error ? e.message : "Failed to load report.");
   }
 }
+
+export type SettlePurchasesResult = {
+  cleared: number;
+  skipped: number;
+  total: number;
+};
+
+/**
+ * Bulk-clear open balances: one full-balance payment per selected trip,
+ * settled atomically in a single transaction. Trips that are already paid
+ * (or no longer visible) are skipped and reported, never fail the batch.
+ */
+export async function settlePurchases(
+  purchaseIds: string[],
+  date: string,
+): Promise<ServiceResult<SettlePurchasesResult>> {
+  try {
+    if (!purchaseIds.length) {
+      return err("Select at least one trip to clear.");
+    }
+
+    const { data, error } = await supabase.rpc("settle_purchases", {
+      p_purchase_ids: purchaseIds,
+      p_payment_date: date,
+    });
+
+    if (error) return err(error.message);
+
+    const row = data as {
+      cleared?: number;
+      skipped?: number;
+      total?: number | string;
+    };
+    return ok({
+      cleared: row.cleared ?? 0,
+      skipped: row.skipped ?? 0,
+      total: roundMoney(Number(row.total) || 0),
+    });
+  } catch (e) {
+    return err(e instanceof Error ? e.message : "Failed to clear trips.");
+  }
+}

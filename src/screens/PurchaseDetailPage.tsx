@@ -27,7 +27,7 @@ import {
 } from "@/services";
 import type { Store } from "@/types";
 import { formatCurrency, formatDate, formatShortDate } from "@/utils/format";
-import { purchaseLabel } from "@/utils/purchase";
+import { purchaseLabel, qtyUnitLabel } from "@/utils/purchase";
 
 export function PurchaseDetailPage() {
   const router = useRouter();
@@ -194,8 +194,7 @@ export function PurchaseDetailPage() {
                             {item.name}
                           </p>
                           <p className="mt-0.5 text-xs text-ink-muted">
-                            Qty {item.quantity} · Unit{" "}
-                            {formatCurrency(item.unitPrice)}
+                            {qtyUnitLabel(item.quantity, item.unitPrice)}
                           </p>
                         </div>
                         <p className="shrink-0 text-sm font-semibold text-ink">
