@@ -32,6 +32,24 @@ export function isSupabaseConfigured(): boolean {
   return Boolean(url && anonKey);
 }
 
+/**
+ * Private-app gate allowlists (server-side only; see .env.example).
+ * Empty lists mean the gate is not configured and access is unrestricted.
+ */
+export function getAllowedUserIds(): string[] {
+  return (process.env.ALLOWED_USER_IDS ?? "")
+    .split(",")
+    .map((value) => value.trim())
+    .filter(Boolean);
+}
+
+export function getAllowedUserEmails(): string[] {
+  return (process.env.ALLOWED_USER_EMAILS ?? "")
+    .split(",")
+    .map((value) => value.trim().toLowerCase())
+    .filter(Boolean);
+}
+
 /** Host portion of the configured project URL, or null when unset/invalid. */
 export function getConfiguredProjectHost(): string | null {
   const { url } = getEnvSupabaseConfig();
