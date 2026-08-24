@@ -54,7 +54,7 @@ export function BottomNav() {
       <nav
         aria-label="Primary"
         className={cn(
-          "pointer-events-auto flex h-[68px] w-full max-w-[420px] items-center rounded-[var(--radius-xl)] border border-line bg-nav px-2",
+          "pointer-events-auto flex h-[68px] w-full max-w-[420px] items-center rounded-[var(--radius-xl)] border-0 bg-nav/75 px-2 backdrop-blur-[10px]",
           "shadow-[var(--shadow-nav)]",
         )}
       >

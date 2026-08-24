@@ -52,6 +52,8 @@ export function DashboardPage() {
         action={
           <Button
             size="sm"
+            variant="secondary"
+            className="bg-brand-50 text-brand-700 hover:bg-brand-100 active:bg-brand-100 dark:text-brand-700"
             onClick={() => router.push("/purchases/new")}
             aria-label="New purchase"
           >
