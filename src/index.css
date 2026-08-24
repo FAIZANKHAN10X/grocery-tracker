@@ -4,8 +4,9 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 /*
- * Premium fintech tokens.
+ * Expressive Ledger tokens (see DESIGN.md).
  * Source vars (--gt-*) switch on .dark; Tailwind maps them via @theme inline.
+ * Never use raw tailwind palette classes in screens — extend these instead.
  */
 :root {
   color-scheme: light;
@@ -13,53 +14,66 @@
   --app-font-sans: var(--font-ui), system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --app-font-mono: ui-monospace, "SF Mono", Consolas, monospace;
 
-  --gt-brand-50: #f0fdfa;
-  --gt-brand-100: #ccfbf1;
-  --gt-brand-200: #99f6e4;
-  --gt-brand-300: #5eead4;
-  --gt-brand-400: #2dd4bf;
-  --gt-brand-500: #14b8a6;
-  --gt-brand-600: #0d9488;
-  --gt-brand-700: #0f766e;
-  --gt-brand-800: #115e59;
-  --gt-brand-900: #134e4a;
+  /* Emerald ink scale */
+  --gt-brand-50: #ecf5ef;
+  --gt-brand-100: #d6eadd;
+  --gt-brand-200: #aed6bd;
+  --gt-brand-300: #7fbf9c;
+  --gt-brand-400: #4fa37b;
+  --gt-brand-500: #2f8862;
+  --gt-brand-600: #1f6f4f;
+  --gt-brand-700: #195a41;
+  --gt-brand-800: #144634;
+  --gt-brand-900: #0f3527;
 
-  --gt-surface: #ffffff;
-  --gt-surface-muted: #f4f6f5;
+  /* Warm paper */
+  --gt-surface: #fffdf9;
+  --gt-surface-muted: #f6f2ea;
   --gt-surface-elevated: #ffffff;
-  --gt-surface-sunken: #e9eeec;
-  --gt-ink: #0c1210;
-  --gt-ink-muted: #5b6762;
-  --gt-ink-subtle: #8b9691;
-  --gt-line: #e2e8e5;
-  --gt-line-strong: #c5cec9;
+  --gt-surface-sunken: #efe8db;
+  --gt-ink: #1b2420;
+  --gt-ink-muted: #55605a;
+  --gt-ink-subtle: #6f7a74;
+  --gt-line: #e5ddd0;
+  --gt-line-strong: #cfc6b6;
 
-  --gt-success: #159a45;
-  --gt-success-soft: #e3f8ea;
-  --gt-warning: #c47a0a;
-  --gt-warning-soft: #fff4de;
-  --gt-danger: #dc2626;
-  --gt-danger-soft: #fee2e2;
+  /* Status — amber belongs to credit, green to settled, red to destruction */
+  --gt-success: #116a34;
+  --gt-success-soft: #ddf3e4;
+  --gt-warning: #8a5200;
+  --gt-warning-soft: #ffe9c4;
+  --gt-danger: #b3261e;
+  --gt-danger-soft: #fce4dd;
   --gt-info: #2563eb;
   --gt-info-soft: #dbeafe;
 
-  --gt-overlay: rgb(12 18 16 / 0.45);
-  --gt-nav: #ffffff;
-  --gt-nav-border: #e2e8e5;
+  --gt-overlay: rgb(27 36 32 / 0.45);
+  --gt-nav: #fffdf9;
+  --gt-nav-border: #e5ddd0;
 
-  --shadow-card: 0 1px 2px rgb(12 18 16 / 0.04), 0 8px 24px rgb(12 18 16 / 0.06);
-  --shadow-nav: 0 -1px 0 rgb(12 18 16 / 0.06);
-  --shadow-float: 0 8px 30px rgb(12 18 16 / 0.1);
+  --shadow-card:
+    0 1px 2px rgb(27 36 32 / 0.05),
+    0 10px 28px -14px rgb(27 36 32 / 0.14);
+  --shadow-nav:
+    0 1px 2px rgb(27 36 32 / 0.06),
+    0 12px 32px -10px rgb(27 36 32 / 0.18);
+  --shadow-float: 0 10px 34px rgb(27 36 32 / 0.14);
 
-  --radius-sm: 0.5rem;
-  --radius-md: 0.75rem;
-  --radius-lg: 1rem;
-  --radius-xl: 1.25rem;
+  /* Shape hierarchy: pills > squircles > soft blocks > fields */
+  --radius-sm: 0.625rem;
+  --radius-md: 0.875rem;
+  --radius-lg: 1.25rem;
+  --radius-xl: 1.75rem;
+  --radius-2xl: 2rem;
   --radius-full: 9999px;
+
+  /* Motion springs (CSS-only; reduced-motion guarded below) */
+  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --ease-out-quart: cubic-bezier(0.25, 1, 0.5, 1);
 
   /*
    * Floating bottom nav clearance (must match BottomNav geometry):
-   * bottom-4 (1rem) + pill (68px) + small air gap (12px) + safe area
+   * bottom-4 (1rem) + dock (68px) + small air gap (12px) + safe area
    */
   --bottom-nav-clearance: calc(1rem + 68px + 0.75rem + env(safe-area-inset-bottom, 0px));
 }
@@ -74,43 +88,47 @@
 .dark {
   color-scheme: dark;
 
-  --gt-brand-50: #0c1f1c;
-  --gt-brand-100: #12302b;
-  --gt-brand-200: #1a4a42;
-  --gt-brand-300: #2a6f63;
-  --gt-brand-400: #2dd4bf;
-  --gt-brand-500: #2dd4bf;
-  --gt-brand-600: #5eead4;
-  --gt-brand-700: #5eead4;
-  --gt-brand-800: #99f6e4;
-  --gt-brand-900: #ccfbf1;
+  --gt-brand-50: #12251c;
+  --gt-brand-100: #1a3327;
+  --gt-brand-200: #234735;
+  --gt-brand-300: #2f6046;
+  --gt-brand-400: #3f8060;
+  --gt-brand-500: #57a67f;
+  --gt-brand-600: #63c493;
+  --gt-brand-700: #7fd4ab;
+  --gt-brand-800: #93ddb8;
+  --gt-brand-900: #a7e8c6;
 
-  --gt-surface: #151a18;
-  --gt-surface-muted: #0c100f;
-  --gt-surface-elevated: #1c2320;
-  --gt-surface-sunken: #0a0e0d;
-  --gt-ink: #f2f5f3;
-  --gt-ink-muted: #a3aea8;
-  --gt-ink-subtle: #6d7873;
-  --gt-line: #2a332f;
-  --gt-line-strong: #3d4843;
+  --gt-surface: #121814;
+  --gt-surface-muted: #0c100e;
+  --gt-surface-elevated: #1a231d;
+  --gt-surface-sunken: #232d26;
+  --gt-ink: #edeae1;
+  --gt-ink-muted: #a9b3aa;
+  --gt-ink-subtle: #77827a;
+  --gt-line: #28322b;
+  --gt-line-strong: #3c473f;
 
-  --gt-success: #34d399;
-  --gt-success-soft: #0f2a1c;
-  --gt-warning: #fbbf24;
-  --gt-warning-soft: #2a2108;
-  --gt-danger: #f87171;
-  --gt-danger-soft: #2a1212;
-  --gt-info: #60a5fa;
-  --gt-info-soft: #0f1c2e;
+  --gt-success: #6ee7a0;
+  --gt-success-soft: #14291d;
+  --gt-warning: #ffc46b;
+  --gt-warning-soft: #2a2010;
+  --gt-danger: #ff8a7a;
+  --gt-danger-soft: #2c1410;
+  --gt-info: #7fb1ff;
+  --gt-info-soft: #131f30;
 
-  --gt-overlay: rgb(0 0 0 / 0.6);
-  --gt-nav: #151a18;
-  --gt-nav-border: #2a332f;
+  --gt-overlay: rgb(0 0 0 / 0.62);
+  --gt-nav: #121814;
+  --gt-nav-border: #28322b;
 
-  --shadow-card: 0 1px 0 rgb(255 255 255 / 0.04), 0 8px 24px rgb(0 0 0 / 0.35);
-  --shadow-nav: 0 -1px 0 rgb(255 255 255 / 0.06);
-  --shadow-float: 0 12px 40px rgb(0 0 0 / 0.45);
+  --shadow-card:
+    0 1px 0 rgb(255 255 255 / 0.04),
+    0 10px 28px rgb(0 0 0 / 0.38);
+  --shadow-nav:
+    0 1px 0 rgb(255 255 255 / 0.05),
+    0 12px 32px rgb(0 0 0 / 0.5);
+  --shadow-float: 0 12px 40px rgb(0 0 0 / 0.5);
 }
 
 @theme inline {
@@ -218,6 +236,7 @@
   overflow: visible;
   clip: auto;
   white-space: normal;
+  border-width: 0;
 }
 
 @utility pb-safe {
@@ -226,6 +245,17 @@
 
 @utility pt-safe {
   padding-top: env(safe-area-inset-top, 0px);
+}
+
+/*
+ * Money numerals are display moments, not table cells.
+ * Pair with a size class when the default clamp doesn't fit.
+ */
+@utility money-display {
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  line-height: 1.05;
+  font-variant-numeric: tabular-nums;
 }
 
 @keyframes fade-in-up {
@@ -239,12 +269,44 @@
   }
 }
 
+@keyframes pop-in {
+  from {
+    opacity: 0;
+    transform: scale(0.94);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes slide-up-spring {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
 @utility animate-page {
-  animation: fade-in-up 0.2s ease-out both;
+  animation: fade-in-up 0.22s var(--ease-out-quart) both;
+}
+
+@utility animate-pop {
+  animation: pop-in 0.26s var(--ease-spring) both;
+}
+
+@utility animate-slide-up {
+  animation: slide-up-spring 0.3s var(--ease-out-quart) both;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .animate-page {
+  .animate-page,
+  .animate-pop,
+  .animate-slide-up {
     animation: none;
   }
 }

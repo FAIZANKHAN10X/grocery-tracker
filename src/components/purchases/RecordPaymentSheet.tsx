@@ -113,8 +113,9 @@ function RecordPaymentSheetForm({
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
-        className="relative z-10 w-full max-w-lg rounded-t-[1.25rem] bg-surface p-4 shadow-xl sm:rounded-[var(--radius-xl)] sm:p-5 pb-[max(1rem,env(safe-area-inset-bottom))]"
+        className="animate-slide-up relative z-10 w-full max-w-lg rounded-t-[var(--radius-2xl)] bg-surface p-4 shadow-[var(--shadow-float)] sm:rounded-[var(--radius-xl)] sm:p-5 pb-[max(1rem,env(safe-area-inset-bottom))]"
       >
+        <div aria-hidden className="mx-auto mb-3 h-1 w-10 rounded-full bg-line-strong" />
         <div className="mb-3 flex items-start justify-between gap-3">
           <div>
             <h2 id={titleId} className="text-lg font-semibold text-ink">

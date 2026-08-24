@@ -41,7 +41,7 @@ export function applyThemeClass(resolved: "light" | "dark"): void {
   if (meta) {
     meta.setAttribute(
       "content",
-      resolved === "dark" ? "#0c100f" : "#0f766e",
+      resolved === "dark" ? "#0c100e" : "#195a41",
     );
   }
 }

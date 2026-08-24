@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { CheckCircle2, Database } from "lucide-react";
+import { CheckCircle2, Database, HardDrive, Info, KeyRound } from "lucide-react";
 import { SettingsRow } from "@/components/settings/SettingsRow";
 import { useAuth } from "@/contexts/AuthProvider";
 import {
@@ -21,11 +21,11 @@ function statusText(state: Probe, okLabel: string) {
     case "checking":
       return "Checking…";
     default:
-      return "—";
+      return okLabel;
   }
 }
 
-function StatusText({
+function StatusPill({
   state,
   label,
 }: {
@@ -36,13 +36,17 @@ function StatusText({
   const isOk = state === "ok";
   return (
     <span
-      className={`flex shrink-0 items-center gap-1.5 text-xs font-medium ${
-        isFail ? "text-danger" : isOk ? "text-success" : "text-ink-subtle"
+      className={`inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-bold tracking-wide ${
+        isFail
+          ? "bg-danger-soft text-danger"
+          : isOk
+            ? "bg-success-soft text-success"
+            : "bg-surface-sunken text-ink-muted"
       }`}
     >
       <span
         aria-hidden
-        className={`size-2 rounded-full bg-current ${
+        className={`size-1.5 rounded-full bg-current opacity-70 ${
           state === "checking" ? "animate-pulse" : ""
         }`}
       />
@@ -133,42 +137,57 @@ export function SupabaseStatusSection() {
 
       <SettingsRow
         divider
-        icon={undefined}
+        icon={KeyRound}
         label="Authentication"
         description={user?.email ?? "Google sign-in"}
         right={
           user ? (
-            <StatusText state="ok" label="Active" />
+            <StatusPill state="ok" label="Active" />
           ) : (
-            <StatusText state={authProbe} label="Ready" />
+            <StatusPill state={authProbe} label="Ready" />
           )
         }
       />
       <SettingsRow
         divider
-        icon={undefined}
+        icon={Database}
         label="Database"
         description="Row Level Security · own-data policies"
-        right={<StatusText state={dbProbe} label="Connected" />}
+        right={<StatusPill state={dbProbe} label="Connected" />}
       />
       <SettingsRow
-        icon={undefined}
+        icon={HardDrive}
         label="Storage"
         description="Receipts stay out of the cloud"
-        right={<StatusText state="idle" label="Not used" />}
+        right={<StatusPill state="idle" label="Not used" />}
       />
 
-      <p className="border-t border-line bg-surface-muted px-4 py-2.5 text-xs leading-5 text-ink-subtle">
-        Read-only view. This app connects through{" "}
-        <code className="font-mono text-[11px] text-ink-muted">
-          NEXT_PUBLIC_SUPABASE_URL
-        </code>{" "}
-        and{" "}
-        <code className="font-mono text-[11px] text-ink-muted">
-          NEXT_PUBLIC_SUPABASE_ANON_KEY
-        </code>{" "}
-        set at deploy time.
-      </p>
+      <div className="border-t border-line bg-surface-muted px-4 py-3">
+        <div className="flex items-start gap-2.5">
+          <Info className="mt-0.5 size-3.5 shrink-0 text-brand-600" aria-hidden />
+          <div className="min-w-0">
+            <p className="text-[11px] font-semibold uppercase tracking-wider text-ink-subtle">
+              Configuration
+            </p>
+            <p className="mt-1 text-xs leading-5 text-ink-muted">
+              Read-only view. Connection comes from environment variables set
+              at deploy time.
+            </p>
+            <div className="mt-2 flex flex-wrap gap-1.5">
+              {["NEXT_PUBLIC_SUPABASE_URL", "NEXT_PUBLIC_SUPABASE_ANON_KEY"].map(
+                (name) => (
+                  <code
+                    key={name}
+                    className="rounded-md border border-line bg-surface-elevated px-1.5 py-0.5 font-mono text-[10px] text-ink-muted"
+                  >
+                    {name}
+                  </code>
+                ),
+              )}
+            </div>
+          </div>
+        </div>
+      </div>
     </div>
   );
 }

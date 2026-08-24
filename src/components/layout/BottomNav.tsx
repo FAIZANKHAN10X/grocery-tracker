@@ -12,7 +12,7 @@ import {
 import { cn } from "@/utils/cn";
 
 /**
- * Sticky footers should sit above the floating pill.
+ * Sticky footers should sit above the floating dock.
  * Matches --bottom-nav-clearance in index.css.
  */
 export const BOTTOM_NAV_STICKY_OFFSET = "bottom-[var(--bottom-nav-clearance)]";
@@ -42,7 +42,7 @@ function isActivePath(pathname: string, href: string, end?: boolean): boolean {
 }
 
 /**
- * Floating pill bottom navigation.
+ * Floating squircle dock with a tonal pill highlight for the active tab.
  * Geometry (keep in sync with --bottom-nav-clearance in index.css):
  *   bottom-4 (1rem) + h-[68px] + pb-safe + air gap
  */
@@ -54,9 +54,8 @@ export function BottomNav() {
       <nav
         aria-label="Primary"
         className={cn(
-          "pointer-events-auto flex h-[68px] w-full max-w-[420px] items-center rounded-[2rem] px-2",
-          // ~half the previous blur/opacity so content shows through more
-          "border border-line bg-nav/50 shadow-[var(--shadow-float)] backdrop-blur-[4px]",
+          "pointer-events-auto flex h-[68px] w-full max-w-[420px] items-center rounded-[var(--radius-xl)] border-0 bg-nav/45 px-2 backdrop-blur-[20px] backdrop-saturate-150",
+          "shadow-[var(--shadow-nav)]",
         )}
       >
         <ul className="flex h-full w-full items-center justify-between">
@@ -77,8 +76,8 @@ export function BottomNav() {
                   aria-current={isActive ? "page" : undefined}
                   className={cn(
                     "group flex h-14 w-14 flex-col items-center justify-center gap-0.5 rounded-full sm:w-16",
-                    "transition-transform duration-200 ease-out active:scale-[0.92]",
-                    "active:bg-surface-sunken",
+                    "transition-all duration-200 ease-out active:scale-[0.92]",
+                    isActive ? "bg-brand-50" : "active:bg-surface-sunken",
                   )}
                 >
                   <span
@@ -98,10 +97,10 @@ export function BottomNav() {
 
                   <span
                     className={cn(
-                      "max-w-full truncate text-[10px] tracking-wide transition-colors duration-200 sm:text-[11px]",
+                      "max-w-full truncate text-[11px] tracking-wide transition-colors duration-200",
                       isActive
                         ? "font-bold text-brand-700"
-                        : "font-medium text-ink-subtle group-hover:text-ink-muted",
+                        : "font-medium text-ink-muted group-hover:text-ink",
                     )}
                   >
                     <span className="sm:hidden">{shortLabel}</span>

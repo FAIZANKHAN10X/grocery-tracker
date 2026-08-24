@@ -408,7 +408,7 @@ export function AddPurchasePage() {
               <p className="text-xs font-medium text-ink-muted">
                 Running total
               </p>
-              <p className="text-2xl font-semibold tracking-tight text-ink">
+              <p className="money-display mt-1 text-3xl text-ink sm:text-4xl">
                 {formatCurrency(totalAmount)}
               </p>
               <p className="mt-0.5 text-xs text-ink-subtle">

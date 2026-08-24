@@ -39,11 +39,11 @@ export function PageHeader({
       )}
     >
       <div className="min-w-0">
-        <h1 className="text-lg font-semibold tracking-tight text-ink sm:text-xl md:text-2xl">
+        <h1 className="text-[1.65rem] font-extrabold tracking-tight text-ink sm:text-[1.9rem]">
           {title}
         </h1>
         {subtitle ? (
-          <p className="mt-1 text-sm text-ink-muted leading-snug">{subtitle}</p>
+          <p className="mt-1 text-sm leading-snug text-ink-muted">{subtitle}</p>
         ) : null}
       </div>
       {action ? <div className="shrink-0">{action}</div> : null}

@@ -170,7 +170,7 @@ export function CreditLedgerPage() {
       ) : null}
 
       {rows.length > 0 && !selecting ? (
-        <p className="mb-3 rounded-[var(--radius-md)] border border-amber-200 bg-amber-50/60 px-3 py-2 text-sm text-ink">
+        <p className="mb-3 rounded-[var(--radius-md)] border border-warning/20 bg-warning-soft/70 px-3 py-2 text-sm text-ink">
           Still owing{" "}
           <span className="font-semibold text-warning">
             {formatCurrency(totalOwing)}
@@ -254,7 +254,7 @@ export function CreditLedgerPage() {
         title={`Clear ${selectedCount} ${selectedCount === 1 ? "trip" : "trips"}?`}
         description={`Record ${formatCurrency(totalDue)} across ${selectedCount} ${
           selectedCount === 1 ? "trip" : "trips"
-        }, dated ${payDate ? formatDate(payDate) : "—"} — one payment per trip.`}
+        } dated ${payDate ? formatDate(payDate) : "today"}. One payment per trip.`}
         confirmLabel="Record payments"
         busy={clearing}
         onConfirm={() => void handleConfirmClear()}

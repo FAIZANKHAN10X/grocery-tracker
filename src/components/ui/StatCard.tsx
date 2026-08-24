@@ -17,21 +17,30 @@ export function StatCard({
   tone?: "default" | "brand" | "warning" | "success" | "danger";
   className?: string;
 }) {
-  const toneBorder = {
-    default: "border-line",
-    brand: "border-brand-200 bg-brand-50/70",
-    warning: "border-warning/25 bg-warning-soft/80",
-    success: "border-success/25 bg-success-soft/80",
-    danger: "border-danger/25 bg-danger-soft/80",
+  /* Filled tonal blocks — color is the container, not a border accent. */
+  const toneFill = {
+    default: "",
+    brand: "border-transparent bg-brand-50",
+    warning: "border-transparent bg-warning-soft",
+    success: "border-transparent bg-success-soft",
+    danger: "border-transparent bg-danger-soft",
+  } as const;
+
+  const toneInk = {
+    default: "text-ink",
+    brand: "text-brand-800",
+    warning: "text-warning",
+    success: "text-success",
+    danger: "text-danger",
   } as const;
 
   return (
     <Card
       padding="sm"
-      className={cn("min-w-0 text-left", toneBorder[tone], className)}
+      className={cn("min-w-0 text-left", toneFill[tone], className)}
     >
       <div className="flex items-start justify-between gap-1.5">
-        <p className="truncate text-[11px] font-medium text-ink-muted sm:text-xs">
+        <p className="truncate text-[11px] font-semibold uppercase tracking-wider text-ink-muted">
           {label}
         </p>
         {icon ? (
@@ -40,7 +49,12 @@ export function StatCard({
           </span>
         ) : null}
       </div>
-      <p className="mt-1 truncate text-base font-semibold tracking-tight text-ink tabular-nums sm:mt-1.5 sm:text-lg">
+      <p
+        className={cn(
+          "money-display mt-1 truncate text-xl sm:mt-1.5 sm:text-2xl",
+          toneInk[tone],
+        )}
+      >
         {value}
       </p>
       {hint ? (
