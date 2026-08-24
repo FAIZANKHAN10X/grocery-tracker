@@ -21,10 +21,16 @@ import { createPurchase, getStores } from "@/services";
 import type { PaymentMode } from "@/types";
 import { formatCurrency } from "@/utils/format";
 import { deriveStatus, roundMoney, sumItemPrices } from "@/utils/money";
+import { formatQty, qtyUnitLabel } from "@/utils/purchase";
 
 type DraftItem = {
   localId: string;
   name: string;
+  /** Units bought — decimals allowed (e.g. 0.5 kg). */
+  quantity: number;
+  /** ₹ per unit. */
+  unitPrice: number;
+  /** Line total = quantity × unitPrice. */
   price: number;
 };
 
@@ -59,7 +65,8 @@ export function AddPurchasePage() {
   const [items, setItems] = useState<DraftItem[]>([]);
 
   const [draftName, setDraftName] = useState("");
-  const [draftPrice, setDraftPrice] = useState("");
+  const [draftQty, setDraftQty] = useState("1");
+  const [draftUnitPrice, setDraftUnitPrice] = useState("");
   const [editingId, setEditingId] = useState<string | null>(null);
 
   const [paymentMode, setPaymentMode] = useState<PaymentMode>("paid");
@@ -70,6 +77,12 @@ export function AddPurchasePage() {
   const [itemError, setItemError] = useState<string | null>(null);
 
   const totalAmount = useMemo(() => sumItemPrices(items), [items]);
+
+  const draftLineTotal = useMemo(() => {
+    const qty = Number(draftQty);
+    const unit = Number(draftUnitPrice);
+    return qty > 0 && unit > 0 ? roundMoney(qty * unit) : null;
+  }, [draftQty, draftUnitPrice]);
 
   const amountPaidPreview = useMemo(() => {
     if (paymentMode === "paid") return totalAmount;
@@ -90,7 +103,8 @@ export function AddPurchasePage() {
 
   function resetItemDraft() {
     setDraftName("");
-    setDraftPrice("");
+    setDraftQty("1");
+    setDraftUnitPrice("");
     setEditingId(null);
     setItemError(null);
   }
@@ -98,29 +112,38 @@ export function AddPurchasePage() {
   function handleAddOrUpdateItem() {
     setItemError(null);
     const name = draftName.trim();
-    const price = Number(draftPrice);
+    const qty = Number(draftQty);
+    const unit = Number(draftUnitPrice);
+
     if (!name) {
       setItemError("Enter an item name.");
       return;
     }
-    if (!(price > 0)) {
-      setItemError("Enter a price greater than zero.");
+    if (!Number.isFinite(qty) || qty <= 0) {
+      setItemError("Quantity must be greater than zero.");
+      return;
+    }
+    if (!(unit > 0)) {
+      setItemError("Enter a unit price greater than zero.");
       return;
     }
 
+    const item: DraftItem = {
+      localId: editingId ?? newLocalId(),
+      name,
+      quantity: qty,
+      unitPrice: roundMoney(unit),
+      price: roundMoney(qty * unit),
+    };
+
     if (editingId) {
       setItems((prev) =>
-        prev.map((item) =>
-          item.localId === editingId
-            ? { ...item, name, price: roundMoney(price) }
-            : item,
+        prev.map((existing) =>
+          existing.localId === editingId ? item : existing,
         ),
       );
     } else {
-      setItems((prev) => [
-        ...prev,
-        { localId: newLocalId(), name, price: roundMoney(price) },
-      ]);
+      setItems((prev) => [...prev, item]);
     }
     resetItemDraft();
   }
@@ -128,7 +151,8 @@ export function AddPurchasePage() {
   function startEditItem(item: DraftItem) {
     setEditingId(item.localId);
     setDraftName(item.name);
-    setDraftPrice(String(item.price));
+    setDraftQty(formatQty(item.quantity));
+    setDraftUnitPrice(String(item.unitPrice));
     setItemError(null);
   }
 
@@ -166,7 +190,12 @@ export function AddPurchasePage() {
           : undefined,
       newStoreName:
         storeChoice === NEW_STORE_VALUE ? newStoreName.trim() : undefined,
-      items: items.map((i) => ({ name: i.name, price: i.price })),
+      items: items.map((i) => ({
+        name: i.name,
+        price: i.price,
+        quantity: i.quantity,
+        unitPrice: i.unitPrice,
+      })),
       paymentMode,
       amountPaid: paymentMode === "partial" ? Number(partialPaid) : undefined,
       notes: notes || undefined,
@@ -268,10 +297,15 @@ export function AddPurchasePage() {
                       <p className="truncate text-sm font-medium text-ink">
                         {item.name}
                       </p>
-                      <p className="text-xs text-ink-muted">
-                        {formatCurrency(item.price)}
-                      </p>
+                      {item.quantity !== 1 ? (
+                        <p className="text-xs text-ink-muted">
+                          {qtyUnitLabel(item.quantity, item.unitPrice)}
+                        </p>
+                      ) : null}
                     </div>
+                    <p className="shrink-0 text-sm font-medium tabular-nums text-ink">
+                      {formatCurrency(item.price)}
+                    </p>
                     <button
                       type="button"
                       className="flex size-9 items-center justify-center rounded-lg text-ink-muted hover:bg-surface-sunken hover:text-ink"
@@ -300,22 +334,44 @@ export function AddPurchasePage() {
               <Input
                 label="Item name"
                 name="draftName"
-                placeholder="e.g. Basmati rice 10kg"
+                placeholder="e.g. Basmati rice"
                 value={draftName}
                 onChange={(e) => setDraftName(e.target.value)}
                 autoComplete="off"
               />
-              <Input
-                label="Price (₹)"
-                name="draftPrice"
-                type="number"
-                inputMode="decimal"
-                min="0"
-                step="0.01"
-                placeholder="0.00"
-                value={draftPrice}
-                onChange={(e) => setDraftPrice(e.target.value)}
-              />
+              <div className="grid grid-cols-2 gap-2">
+                <Input
+                  label="Quantity"
+                  name="draftQty"
+                  type="number"
+                  inputMode="decimal"
+                  min="0"
+                  step="any"
+                  placeholder="1"
+                  value={draftQty}
+                  onChange={(e) => setDraftQty(e.target.value)}
+                  hint="Decimals OK — 0.5 kg"
+                />
+                <Input
+                  label="Unit price (₹)"
+                  name="draftUnitPrice"
+                  type="number"
+                  inputMode="decimal"
+                  min="0"
+                  step="0.01"
+                  placeholder="0.00"
+                  value={draftUnitPrice}
+                  onChange={(e) => setDraftUnitPrice(e.target.value)}
+                />
+              </div>
+              {draftLineTotal ? (
+                <p className="text-xs text-ink-muted">
+                  Line total{" "}
+                  <span className="font-semibold tabular-nums text-ink">
+                    {formatCurrency(draftLineTotal)}
+                  </span>
+                </p>
+              ) : null}
               {itemError ? (
                 <p className="text-xs text-danger" role="alert">
                   {itemError}

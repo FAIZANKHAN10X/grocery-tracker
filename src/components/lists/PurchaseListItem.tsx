@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Check } from "lucide-react";
 import type { Purchase, PurchaseWithStore } from "@/types";
 import { StatusBadge } from "@/components/ui";
 import { formatCurrency, formatShortDate } from "@/utils/format";
@@ -26,17 +27,25 @@ function metaLine(purchase: PurchaseRow): string {
 /**
  * Receipt-style summary for a purchase session (not a single grocery line).
  * Pass `to` to make the row navigate (e.g. purchase detail).
+ * Pass `selectable` + `onToggleSelect` for multi-select mode (ledger bulk
+ * clear): the row becomes a toggle and navigation is suspended.
  */
 export function PurchaseListItem({
   purchase,
   variant = "default",
   className,
   to,
+  selectable = false,
+  selected = false,
+  onToggleSelect,
 }: {
   purchase: PurchaseRow;
   variant?: "default" | "ledger" | "detail";
   className?: string;
   to?: string;
+  selectable?: boolean;
+  selected?: boolean;
+  onToggleSelect?: () => void;
 }) {
   const title = purchaseLabel(purchase);
 
@@ -119,6 +128,37 @@ export function PurchaseListItem({
     );
 
   const pad = "px-3 py-3 text-left sm:px-4";
+
+  if (selectable && onToggleSelect) {
+    return (
+      <li className={className}>
+        <button
+          type="button"
+          aria-pressed={selected}
+          onClick={onToggleSelect}
+          className={cn(
+            "flex w-full items-start gap-3 transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand-600 hover:bg-surface-muted active:bg-surface-sunken",
+            pad,
+          )}
+        >
+          <span
+            aria-hidden
+            className={cn(
+              "mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-full border",
+              selected
+                ? "border-brand-600 bg-brand-600 text-white"
+                : "border-line-strong bg-surface",
+            )}
+          >
+            {selected ? (
+              <Check className="size-3.5" strokeWidth={3} />
+            ) : null}
+          </span>
+          {body}
+        </button>
+      </li>
+    );
+  }
 
   if (to) {
     return (
