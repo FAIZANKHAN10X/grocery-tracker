@@ -49,18 +49,6 @@ export function DashboardPage() {
       <PageHeader
         title={greeting()}
         subtitle="Your grocery spend and credit at a glance"
-        action={
-          <Button
-            size="sm"
-            variant="secondary"
-            className="bg-brand-50 text-brand-700 hover:bg-brand-100 active:bg-brand-100 dark:text-brand-700"
-            onClick={() => router.push("/purchases/new")}
-            aria-label="New purchase"
-          >
-            <Plus className="size-4" aria-hidden />
-            Add
-          </Button>
-        }
       />
 
       {dashboard.isLoading ? (
@@ -107,7 +95,7 @@ export function DashboardPage() {
               </p>
               <p className="mt-2 text-sm text-ink-muted">
                 {dashboard.data.openCount === 0
-                  ? "You’re all clear — nothing on credit."
+                  ? "You’re all clear, nothing on credit."
                   : `Across ${dashboard.data.openCount} open trip${dashboard.data.openCount === 1 ? "" : "s"}`}
               </p>
               <div className="mt-4 flex flex-wrap gap-2">
@@ -122,10 +110,12 @@ export function DashboardPage() {
                 ) : null}
                 <Button
                   size="sm"
-                  variant={dashboard.data.openTotal > 0 ? "ghost" : "primary"}
+                  variant="secondary"
+                  className="bg-brand-50 text-brand-700 hover:bg-brand-100 active:bg-brand-100 dark:bg-brand-50 dark:text-brand-700 dark:hover:bg-brand-100"
                   onClick={() => router.push("/purchases/new")}
                 >
-                  New purchase
+                  <Plus className="size-4" aria-hidden />
+                  Add
                 </Button>
               </div>
             </Card>
@@ -200,7 +190,7 @@ export function DashboardPage() {
               <EmptyState
                 title="No trips in this period"
                 description="Log a shopping trip to start tracking spend and credit."
-                actionLabel="New purchase"
+                actionLabel="Add purchase"
                 onAction={() => router.push("/purchases/new")}
               />
             ) : (

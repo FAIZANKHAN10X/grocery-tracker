@@ -53,7 +53,7 @@ export function LoginForm() {
               Grocery Tracker
             </h1>
             <p className="mt-1.5 text-sm text-ink-muted">
-              Track purchases, credit, and payments — signed in securely with
+              Track purchases, credit, and payments. Signed in securely with
               Google.
             </p>
           </div>

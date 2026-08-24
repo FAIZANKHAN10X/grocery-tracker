@@ -21,11 +21,11 @@ function statusText(state: Probe, okLabel: string) {
     case "checking":
       return "Checking…";
     default:
-      return "—";
+      return okLabel;
   }
 }
 
-function StatusText({
+function StatusPill({
   state,
   label,
 }: {
@@ -36,13 +36,17 @@ function StatusText({
   const isOk = state === "ok";
   return (
     <span
-      className={`flex shrink-0 items-center gap-1.5 text-xs font-medium ${
-        isFail ? "text-danger" : isOk ? "text-success" : "text-ink-subtle"
+      className={`inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-bold tracking-wide ${
+        isFail
+          ? "bg-danger-soft text-danger"
+          : isOk
+            ? "bg-success-soft text-success"
+            : "bg-surface-sunken text-ink-muted"
       }`}
     >
       <span
         aria-hidden
-        className={`size-2 rounded-full bg-current ${
+        className={`size-1.5 rounded-full bg-current opacity-70 ${
           state === "checking" ? "animate-pulse" : ""
         }`}
       />
@@ -138,9 +142,9 @@ export function SupabaseStatusSection() {
         description={user?.email ?? "Google sign-in"}
         right={
           user ? (
-            <StatusText state="ok" label="Active" />
+            <StatusPill state="ok" label="Active" />
           ) : (
-            <StatusText state={authProbe} label="Ready" />
+            <StatusPill state={authProbe} label="Ready" />
           )
         }
       />
@@ -149,13 +153,13 @@ export function SupabaseStatusSection() {
         icon={undefined}
         label="Database"
         description="Row Level Security · own-data policies"
-        right={<StatusText state={dbProbe} label="Connected" />}
+        right={<StatusPill state={dbProbe} label="Connected" />}
       />
       <SettingsRow
         icon={undefined}
         label="Storage"
         description="Receipts stay out of the cloud"
-        right={<StatusText state="idle" label="Not used" />}
+        right={<StatusPill state="idle" label="Not used" />}
       />
 
       <p className="border-t border-line bg-surface-muted px-4 py-2.5 text-xs leading-5 text-ink-subtle">

@@ -146,7 +146,7 @@ export function PurchaseDetailPage() {
               <Section>
                 <Card className="space-y-3 text-left">
                   <div className="grid grid-cols-2 gap-3 text-sm">
-                    <Meta label="Store" value={purchase.storeName ?? "—"} />
+                    <Meta label="Store" value={purchase.storeName ?? "Not set"} />
                     <Meta label="Date" value={formatDate(purchase.date)} />
                     <Meta
                       label="Total"

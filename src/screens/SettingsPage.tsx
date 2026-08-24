@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import {
+  ArrowUpRight,
   BarChart3,
   CreditCard,
   LogOut,
@@ -18,6 +19,24 @@ import { useAuth } from "@/contexts/AuthProvider";
 import { useDocumentTitle } from "@/hooks/useDocumentTitle";
 
 const WHATSAPP_URL = "https://wa.me/917895984207";
+const INSTAGRAM_HANDLE = "fznmco";
+const INSTAGRAM_URL = `https://www.instagram.com/${INSTAGRAM_HANDLE}`;
+
+/**
+ * Open the Instagram profile, preferring the installed app.
+ * The scheme attempt is fire-and-forget; if nothing handles it the web
+ * profile opens after a short delay. Pagehide/blur cancels that fallback
+ * when the app takes over.
+ */
+function openInstagramProfile() {
+  const fallback = window.setTimeout(() => {
+    window.open(INSTAGRAM_URL, "_blank", "noopener,noreferrer");
+  }, 1200);
+  const cancel = () => window.clearTimeout(fallback);
+  window.addEventListener("pagehide", cancel, { once: true });
+  window.addEventListener("blur", cancel, { once: true });
+  window.location.href = `instagram://user?username=${INSTAGRAM_HANDLE}`;
+}
 
 /** Quiet danger row — sign-out lives at the bottom, per convention. */
 function SignOutRow() {
@@ -90,7 +109,7 @@ export function SettingsPage() {
         <SettingsRow
           icon={MessageCircle}
           label="Request a Feature"
-          description="Ideas and improvements — message on WhatsApp"
+          description="Ideas and improvements? Message on WhatsApp"
           externalHref={WHATSAPP_URL}
         />
       </SettingsGroup>
@@ -99,10 +118,17 @@ export function SettingsPage() {
         <SignOutRow />
       </SettingsGroup>
 
-      <footer className="space-y-1 px-1 pb-2">
-        <p className="text-xs leading-5 text-ink-subtle">
-          Private by design — your ledger is visible only to your Google
-          account.
+      <footer className="space-y-2 px-1 pb-2">
+        <p className="text-[11px] font-semibold uppercase tracking-wider text-ink-subtle">
+          App by{" "}
+          <button
+            type="button"
+            onClick={openInstagramProfile}
+            className="inline-flex items-center gap-0.5 font-bold text-brand-700 transition-colors hover:text-brand-600 dark:hover:text-brand-700"
+          >
+            FZNMCO
+            <ArrowUpRight className="size-3" aria-hidden />
+          </button>
         </p>
         <p className="text-[11px] font-medium tabular-nums text-ink-subtle">
           Grocery Tracker · v2.4.0

@@ -254,7 +254,7 @@ export function CreditLedgerPage() {
         title={`Clear ${selectedCount} ${selectedCount === 1 ? "trip" : "trips"}?`}
         description={`Record ${formatCurrency(totalDue)} across ${selectedCount} ${
           selectedCount === 1 ? "trip" : "trips"
-        }, dated ${payDate ? formatDate(payDate) : "—"} — one payment per trip.`}
+        } dated ${payDate ? formatDate(payDate) : "today"}. One payment per trip.`}
         confirmLabel="Record payments"
         busy={clearing}
         onConfirm={() => void handleConfirmClear()}
