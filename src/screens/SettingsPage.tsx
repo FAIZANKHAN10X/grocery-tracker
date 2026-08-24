@@ -143,7 +143,7 @@ export function SettingsPage() {
           </button>
         </p>
         <p className="text-[11px] font-medium tabular-nums text-ink-subtle">
-          Grocery Tracker · v2.5.0
+          Grocery Tracker · v2.6.0
         </p>
       </footer>
     </Page>

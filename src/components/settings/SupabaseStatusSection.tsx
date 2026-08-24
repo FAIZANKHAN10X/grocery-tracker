@@ -103,11 +103,11 @@ export function SupabaseStatusSection() {
   return (
     <div className="overflow-hidden rounded-[var(--radius-xl)] border border-line bg-surface shadow-[var(--shadow-card)]">
       <div className="flex items-start justify-between gap-3 px-4 pt-4 pb-3">
-        <div className="flex items-start gap-3">
+        <div className="flex min-w-0 flex-1 items-start gap-3">
           <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-surface-sunken text-ink-muted">
             <Database className="size-4" aria-hidden />
           </span>
-          <div>
+          <div className="min-w-0">
             <p className="text-sm font-medium text-ink">Supabase</p>
             <p className="mt-0.5 truncate text-xs text-ink-muted">
               {host ?? "Project not configured"}
@@ -117,7 +117,7 @@ export function SupabaseStatusSection() {
 
         {allClear ? (
           <span
-            className="flex items-center gap-1.5 rounded-full bg-success-soft px-2.5 py-1 text-xs font-medium text-success"
+            className="flex shrink-0 items-center gap-1.5 rounded-full bg-success-soft px-2.5 py-1 text-xs font-medium text-success"
             role="status"
           >
             <CheckCircle2 className="size-3.5" aria-hidden />
@@ -128,7 +128,7 @@ export function SupabaseStatusSection() {
             type="button"
             onClick={recheck}
             disabled={authProbe === "checking" || dbProbe === "checking"}
-            className="rounded-full border border-line px-2.5 py-1 text-xs font-medium text-ink-muted transition-colors hover:bg-surface-muted disabled:opacity-50"
+            className="shrink-0 rounded-full border border-line px-2.5 py-1 text-xs font-medium text-ink-muted transition-colors hover:bg-surface-muted disabled:opacity-50"
           >
             Recheck
           </button>

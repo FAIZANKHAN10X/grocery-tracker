@@ -24,7 +24,7 @@ export default function OfflinePage() {
         </p>
         <Link
           href="/"
-          className="inline-flex min-h-11 items-center justify-center rounded-[var(--radius-md)] bg-brand-700 px-4 text-sm font-medium text-white"
+          className="inline-flex min-h-11 items-center justify-center rounded-[var(--radius-md)] bg-brand-700 px-4 text-sm font-medium text-on-brand"
         >
           Try home
         </Link>
