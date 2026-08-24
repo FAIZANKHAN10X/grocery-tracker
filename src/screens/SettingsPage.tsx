@@ -23,19 +23,31 @@ const INSTAGRAM_HANDLE = "fznmco";
 const INSTAGRAM_URL = `https://www.instagram.com/${INSTAGRAM_HANDLE}`;
 
 /**
- * Open the Instagram profile, preferring the installed app.
- * The scheme attempt is fire-and-forget; if nothing handles it the web
- * profile opens after a short delay. Pagehide/blur cancels that fallback
- * when the app takes over.
+ * Open the Instagram profile using each platform's native mechanism:
+ * Android gets an intent (app when installed, browser_fallback_url
+ * otherwise), iOS a universal link (same behavior), desktop the web.
  */
 function openInstagramProfile() {
-  const fallback = window.setTimeout(() => {
-    window.open(INSTAGRAM_URL, "_blank", "noopener,noreferrer");
-  }, 1200);
-  const cancel = () => window.clearTimeout(fallback);
-  window.addEventListener("pagehide", cancel, { once: true });
-  window.addEventListener("blur", cancel, { once: true });
-  window.location.href = `instagram://user?username=${INSTAGRAM_HANDLE}`;
+  const ua = navigator.userAgent;
+  const isAndroid = /android/i.test(ua);
+  const isIOS =
+    /iPad|iPhone|iPod/.test(ua) ||
+    (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+
+  if (isAndroid) {
+    window.location.href =
+      `intent://www.instagram.com/${INSTAGRAM_HANDLE}#Intent;` +
+      "package=com.instagram.android;scheme=https;" +
+      `S.browser_fallback_url=${encodeURIComponent(INSTAGRAM_URL)};end`;
+    return;
+  }
+
+  if (isIOS) {
+    window.location.href = INSTAGRAM_URL;
+    return;
+  }
+
+  window.open(INSTAGRAM_URL, "_blank", "noopener,noreferrer");
 }
 
 /** Quiet danger row — sign-out lives at the bottom, per convention. */

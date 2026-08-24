@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { CheckCircle2, Database } from "lucide-react";
+import { CheckCircle2, Database, HardDrive, KeyRound } from "lucide-react";
 import { SettingsRow } from "@/components/settings/SettingsRow";
 import { useAuth } from "@/contexts/AuthProvider";
 import {
@@ -137,7 +137,7 @@ export function SupabaseStatusSection() {
 
       <SettingsRow
         divider
-        icon={undefined}
+        icon={KeyRound}
         label="Authentication"
         description={user?.email ?? "Google sign-in"}
         right={
@@ -150,13 +150,13 @@ export function SupabaseStatusSection() {
       />
       <SettingsRow
         divider
-        icon={undefined}
+        icon={Database}
         label="Database"
         description="Row Level Security · own-data policies"
         right={<StatusPill state={dbProbe} label="Connected" />}
       />
       <SettingsRow
-        icon={undefined}
+        icon={HardDrive}
         label="Storage"
         description="Receipts stay out of the cloud"
         right={<StatusPill state="idle" label="Not used" />}
