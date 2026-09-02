@@ -5,7 +5,7 @@ import type {
   StoreDetail,
 } from "@/types";
 import { supabase } from "@/lib/supabase";
-import { matchesDateRange } from "@/utils/dateRange";
+import { getDateRangeBounds } from "@/utils/dateRange";
 import { roundMoney } from "@/utils/money";
 import { purchaseLabel } from "@/utils/purchase";
 import { err, ok, type ServiceResult } from "../result";
@@ -77,26 +77,22 @@ export async function getStores(
   filters: ListFilters = {},
 ): Promise<ServiceResult<Store[]>> {
   try {
-    const { data, error } = await supabase
-      .from("stores")
-      .select("*")
-      .order("name", { ascending: true });
+    let query = supabase.from("stores").select("*").order("name", { ascending: true });
+    const search = filters.search?.trim();
+    if (search) {
+      const escaped = search.replace(/[%_\\]/g, "\\$&");
+      // PostgREST OR filter across name and notes (case-insensitive).
+      query = query.or(`name.ilike.%${escaped}%,notes.ilike.%${escaped}%`);
+    }
+
+    const { data, error } = await query;
 
     if (error) return err(error.message);
 
     const totals = await loadStoreTotals();
-    let list = (data as DbStore[]).map((row) =>
+    const list = (data as DbStore[]).map((row) =>
       mapStore(row, totals.get(row.id)),
     );
-
-    if (filters.search?.trim()) {
-      const q = filters.search.trim().toLowerCase();
-      list = list.filter(
-        (s) =>
-          s.name.toLowerCase().includes(q) ||
-          s.notes?.toLowerCase().includes(q),
-      );
-    }
 
     return ok(list);
   } catch (e) {
@@ -133,23 +129,26 @@ export async function getStoreDetail(
     if (!storeResult.ok) return storeResult;
     if (!storeResult.data) return ok(null);
 
-    const { data: purchaseRows, error: pErr } = await supabase
+    let purchaseQuery = supabase
       .from("purchases")
       .select("*, purchase_items(*)")
-      .eq("store_id", id)
-      .order("purchase_date", { ascending: false });
+      .eq("store_id", id);
+
+    if (filters.range && filters.range !== "all") {
+      const bounds = getDateRangeBounds(filters.range);
+      if (bounds) {
+        purchaseQuery = purchaseQuery.gte("purchase_date", bounds.start).lte("purchase_date", bounds.end);
+      }
+    }
+    purchaseQuery = purchaseQuery.order("purchase_date", { ascending: false });
+
+    const { data: purchaseRows, error: pErr } = await purchaseQuery;
 
     if (pErr) return err(pErr.message);
 
-    let purchases = (purchaseRows as DbPurchase[]).map((row) =>
+    const purchases = (purchaseRows as DbPurchase[]).map((row) =>
       mapPurchase(row),
     );
-
-    if (filters.range && filters.range !== "all") {
-      purchases = purchases.filter((p) =>
-        matchesDateRange(p.date, filters.range),
-      );
-    }
 
     const purchaseIds = purchases.map((p) => p.id);
     let payments: StoreDetail["payments"] = [];

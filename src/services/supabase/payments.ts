@@ -6,7 +6,7 @@ import type {
   UpdatePaymentInput,
 } from "@/types";
 import { supabase } from "@/lib/supabase";
-import { matchesDateRange } from "@/utils/dateRange";
+import { getDateRangeBounds } from "@/utils/dateRange";
 import { roundMoney } from "@/utils/money";
 import { purchaseLabel } from "@/utils/purchase";
 import { err, ok, type ServiceResult } from "../result";
@@ -17,30 +17,77 @@ import {
   type DbPurchase,
 } from "./mappers";
 
+export const PAYMENT_PAGE_SIZE = 20;
+
+export type PaginatedPayments = {
+  items: PaymentWithDetails[];
+  count: number | null;
+  hasMore: boolean;
+  page: number;
+  pageSize: number;
+};
+
+const PAYMENT_SELECT_WITH_PURCHASE = `
+  *,
+  purchases (
+    id,
+    store_id,
+    purchase_date,
+    total_amount,
+    amount_paid,
+    balance_remaining,
+    notes,
+    created_at,
+    purchase_items ( id, name ),
+    stores ( id, name )
+  )
+`;
+
+const PAYMENT_SELECT_WITH_PURCHASE_INNER = `
+  *,
+  purchases!inner (
+    id,
+    store_id,
+    purchase_date,
+    total_amount,
+    amount_paid,
+    balance_remaining,
+    notes,
+    created_at,
+    purchase_items ( id, name ),
+    stores ( id, name )
+  )
+`;
+
+function applyPaymentClientSearch(list: PaymentWithDetails[], search?: string): PaymentWithDetails[] {
+  const q = search?.trim().toLowerCase();
+  if (!q) return list;
+  return list.filter(
+    (p) =>
+      p.purchaseLabel.toLowerCase().includes(q) ||
+      p.storeName?.toLowerCase().includes(q) ||
+      p.note?.toLowerCase().includes(q),
+  );
+}
+
 export async function getPayments(
   filters: ListFilters = {},
 ): Promise<ServiceResult<PaymentWithDetails[]>> {
   try {
-    const { data, error } = await supabase
-      .from("payments")
-      .select(
-        `
-        *,
-        purchases (
-          id,
-          store_id,
-          purchase_date,
-          total_amount,
-          amount_paid,
-          balance_remaining,
-          notes,
-          created_at,
-          purchase_items ( id, name ),
-          stores ( id, name )
-        )
-      `,
-      )
-      .order("payment_date", { ascending: false });
+    const useInner = Boolean(filters.storeId);
+    const select = useInner ? PAYMENT_SELECT_WITH_PURCHASE_INNER : PAYMENT_SELECT_WITH_PURCHASE;
+    let query = supabase.from("payments").select(select);
+
+    if (filters.storeId) {
+      query = query.eq("purchases.store_id", filters.storeId);
+    }
+    if (filters.range && filters.range !== "all") {
+      const bounds = getDateRangeBounds(filters.range);
+      if (bounds) query = query.gte("payment_date", bounds.start).lte("payment_date", bounds.end);
+    }
+    query = query.order("payment_date", { ascending: false }).order("created_at", { ascending: false });
+
+    const { data, error } = await query;
 
     if (error) return err(error.message);
 
@@ -59,30 +106,54 @@ export async function getPayments(
       };
     });
 
-    if (filters.storeId) {
-      const { data: purchaseIds, error: pe } = await supabase
-        .from("purchases")
-        .select("id")
-        .eq("store_id", filters.storeId);
-      if (pe) return err(pe.message);
-      const ids = new Set((purchaseIds ?? []).map((p) => p.id as string));
-      list = list.filter((p) => ids.has(p.purchaseId));
-    }
-
-    if (filters.range && filters.range !== "all") {
-      list = list.filter((p) => matchesDateRange(p.date, filters.range));
-    }
-    if (filters.search?.trim()) {
-      const q = filters.search.trim().toLowerCase();
-      list = list.filter(
-        (p) =>
-          p.purchaseLabel.toLowerCase().includes(q) ||
-          p.storeName?.toLowerCase().includes(q) ||
-          p.note?.toLowerCase().includes(q),
-      );
-    }
+    list = applyPaymentClientSearch(list, filters.search);
 
     return ok(list);
+  } catch (e) {
+    return err(e instanceof Error ? e.message : "Failed to load payments.");
+  }
+}
+
+export async function getPaymentsPage(
+  filters: ListFilters = {},
+  pagination: { page?: number; pageSize?: number } = {},
+): Promise<ServiceResult<PaginatedPayments>> {
+  try {
+    const page = Math.max(0, pagination.page ?? 0);
+    const pageSize = pagination.pageSize ?? PAYMENT_PAGE_SIZE;
+    const from = page * pageSize;
+    const to = from + pageSize - 1;
+
+    const useInner = Boolean(filters.storeId);
+    const select = useInner ? PAYMENT_SELECT_WITH_PURCHASE_INNER : PAYMENT_SELECT_WITH_PURCHASE;
+    let query = supabase.from("payments").select(select, { count: "exact" });
+
+    if (filters.storeId) {
+      query = query.eq("purchases.store_id", filters.storeId);
+    }
+    if (filters.range && filters.range !== "all") {
+      const bounds = getDateRangeBounds(filters.range);
+      if (bounds) query = query.gte("payment_date", bounds.start).lte("payment_date", bounds.end);
+    }
+    query = query.order("payment_date", { ascending: false }).order("created_at", { ascending: false }).range(from, to);
+
+    const { data, error, count } = await query;
+    if (error) return err(error.message);
+
+    let items: PaymentWithDetails[] = (data ?? []).map((row) => {
+      const payment = mapPayment(row as DbPayment);
+      const purchaseRow = row.purchases as DbPurchase | null;
+      const purchase = purchaseRow ? mapPurchaseWithStore(purchaseRow) : null;
+      return {
+        ...payment,
+        purchaseLabel: purchase ? purchaseLabel(purchase) : "Unknown purchase",
+        storeName: purchase?.storeName,
+      };
+    });
+    items = applyPaymentClientSearch(items, filters.search);
+
+    const hasMore = count != null ? from + pageSize < count : (data as unknown[]).length === pageSize;
+    return ok({ items, count: count ?? null, hasMore, page, pageSize });
   } catch (e) {
     return err(e instanceof Error ? e.message : "Failed to load payments.");
   }

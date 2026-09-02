@@ -16,6 +16,7 @@ export {
   updateStore,
   deleteStore,
   getPurchases,
+  getPurchasesPage,
   getPurchaseById,
   getPurchaseDetail,
   createPurchase,
@@ -25,6 +26,7 @@ export {
   updatePurchaseItem,
   deletePurchaseItem,
   getPayments,
+  getPaymentsPage,
   createPayment,
   updatePayment,
   deletePayment,
@@ -32,9 +34,15 @@ export {
   getDashboardData,
   getReportData,
   settlePurchases,
+  PURCHASE_PAGE_SIZE,
+  PAYMENT_PAGE_SIZE,
 } from "./supabase";
 
-export type { SettlePurchasesResult } from "./supabase";
+export type {
+  SettlePurchasesResult,
+  PaginatedPurchases,
+  PaginatedPayments,
+} from "./supabase";
 
 export {
   hasUnownedData,

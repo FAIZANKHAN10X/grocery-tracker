@@ -13,6 +13,7 @@ export {
 
 export {
   getPurchases,
+  getPurchasesPage,
   getPurchaseById,
   getPurchaseDetail,
   createPurchase,
@@ -21,13 +22,18 @@ export {
   createPurchaseItem,
   updatePurchaseItem,
   deletePurchaseItem,
+  PURCHASE_PAGE_SIZE,
+  type PaginatedPurchases,
 } from "./purchases";
 
 export {
   getPayments,
+  getPaymentsPage,
   createPayment,
   updatePayment,
   deletePayment,
+  PAYMENT_PAGE_SIZE,
+  type PaginatedPayments,
 } from "./payments";
 
 export {

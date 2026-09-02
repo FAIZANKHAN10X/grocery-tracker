@@ -8,7 +8,7 @@ import type {
   StoreSpendRow,
 } from "@/types";
 import { supabase } from "@/lib/supabase";
-import { matchesDateRange } from "@/utils/dateRange";
+import { getDateRangeBounds } from "@/utils/dateRange";
 import { roundMoney } from "@/utils/money";
 import { err, ok, type ServiceResult } from "../result";
 import { mapPurchaseWithStore, type DbPurchase } from "./mappers";
@@ -19,16 +19,6 @@ const PURCHASE_SELECT = `
   stores ( id, name )
 `;
 
-async function fetchAllPurchases(): Promise<ServiceResult<PurchaseWithStore[]>> {
-  const { data, error } = await supabase
-    .from("purchases")
-    .select(PURCHASE_SELECT)
-    .order("purchase_date", { ascending: false });
-
-  if (error) return err(error.message);
-  return ok((data as DbPurchase[]).map(mapPurchaseWithStore));
-}
-
 async function storeCount(): Promise<number> {
   const { count, error } = await supabase
     .from("stores")
@@ -37,16 +27,55 @@ async function storeCount(): Promise<number> {
   return count ?? 0;
 }
 
-function buildSummary(
-  all: PurchaseWithStore[],
+/**
+ * Narrow fetch: apply server-side purchase_date bounds so only the requested
+ * window transfers. Used by summary/report/dashboard aggregations — avoids
+ * fetching entire history when the user views "week" or "month".
+ */
+async function fetchPurchasesForRange(
   range: DateRangePreset,
+): Promise<ServiceResult<PurchaseWithStore[]>> {
+  let query = supabase.from("purchases").select(PURCHASE_SELECT);
+  if (range !== "all") {
+    const bounds = getDateRangeBounds(range);
+    if (bounds) query = query.gte("purchase_date", bounds.start).lte("purchase_date", bounds.end);
+  }
+  query = query.order("purchase_date", { ascending: false });
+  const { data, error } = await query;
+  if (error) return err(error.message);
+  return ok((data as DbPurchase[]).map(mapPurchaseWithStore));
+}
+
+async function fetchOpenPurchases(
+  limit?: number,
+): Promise<ServiceResult<PurchaseWithStore[]>> {
+  let query = supabase
+    .from("purchases")
+    .select(PURCHASE_SELECT)
+    .gt("balance_remaining", 0)
+    .order("balance_remaining", { ascending: false });
+  if (limit) query = query.limit(limit);
+  const { data, error } = await query;
+  if (error) return err(error.message);
+  return ok((data as DbPurchase[]).map(mapPurchaseWithStore));
+}
+
+async function fetchOpenTotal(): Promise<number> {
+  // Single-column aggregate fetch avoids pulling full purchase rows just for a sum.
+  // For small open sets, the row set is small; for correctness we fetch amounts only.
+  const { data, error } = await supabase
+    .from("purchases")
+    .select("balance_remaining")
+    .gt("balance_remaining", 0);
+  if (error) return 0;
+  return roundMoney((data ?? []).reduce((s: number, r: { balance_remaining: number | string }) => s + (Number(r.balance_remaining) || 0), 0));
+}
+
+function buildSummary(
+  inRange: PurchaseWithStore[],
+  openTotal: number,
   storesCount: number,
 ): LedgerSummary {
-  const inRange = all.filter((p) => matchesDateRange(p.date, range));
-  const openTotal = roundMoney(
-    all.reduce((s, p) => s + p.balanceRemaining, 0),
-  );
-
   return {
     totalSpent: roundMoney(inRange.reduce((s, p) => s + p.totalAmount, 0)),
     totalPaid: roundMoney(inRange.reduce((s, p) => s + p.amountPaid, 0)),
@@ -60,22 +89,10 @@ function buildSummary(
   };
 }
 
-function openPurchasesSorted(
-  all: PurchaseWithStore[],
-  limit?: number,
-): PurchaseWithStore[] {
-  const list = all
-    .filter((p) => p.balanceRemaining > 0)
-    .sort((a, b) => b.balanceRemaining - a.balanceRemaining);
-  return limit ? list.slice(0, limit) : list;
-}
-
 function topStoresBySpend(
-  all: PurchaseWithStore[],
-  range: DateRangePreset,
+  inRange: PurchaseWithStore[],
   limit = 5,
 ): StoreSpendRow[] {
-  const inRange = all.filter((p) => matchesDateRange(p.date, range));
   const byStore = new Map<
     string,
     { name: string; spent: number; credit: number; count: number }
@@ -112,11 +129,14 @@ export async function getLedgerSummary(
   filters: Pick<ListFilters, "range"> = {},
 ): Promise<ServiceResult<LedgerSummary>> {
   try {
-    const allResult = await fetchAllPurchases();
-    if (!allResult.ok) return allResult;
     const range: DateRangePreset = filters.range ?? "all";
-    const nStores = await storeCount();
-    return ok(buildSummary(allResult.data, range, nStores));
+    const [rangeResult, openTotal, nStores] = await Promise.all([
+      fetchPurchasesForRange(range),
+      fetchOpenTotal(),
+      storeCount(),
+    ]);
+    if (!rangeResult.ok) return rangeResult;
+    return ok(buildSummary(rangeResult.data, openTotal, nStores));
   } catch (e) {
     return err(e instanceof Error ? e.message : "Failed to load summary.");
   }
@@ -127,26 +147,27 @@ export async function getDashboardData(
   recentLimit = 5,
 ): Promise<ServiceResult<DashboardData>> {
   try {
-    const allResult = await fetchAllPurchases();
-    if (!allResult.ok) return allResult;
-    const all = allResult.data;
     const range: DateRangePreset = filters.range ?? "all";
-    const nStores = await storeCount();
-    const open = openPurchasesSorted(all);
-    const openTotal = roundMoney(
-      open.reduce((s, p) => s + p.balanceRemaining, 0),
-    );
+    const [rangeResult, openResult, nStores] = await Promise.all([
+      fetchPurchasesForRange(range),
+      fetchOpenPurchases(),
+      storeCount(),
+    ]);
+    if (!rangeResult.ok) return rangeResult;
+    if (!openResult.ok) return openResult;
 
-    const recent = all
-      .filter((p) => matchesDateRange(p.date, range))
-      .sort((a, b) => b.date.localeCompare(a.date))
-      .slice(0, recentLimit);
+    const inRange = rangeResult.data;
+    const openAll = openResult.data;
+    const openTotal = roundMoney(openAll.reduce((s, p) => s + p.balanceRemaining, 0));
+
+    // Recent = most recent in window (already filtered server-side by range).
+    const recent = [...inRange].sort((a, b) => b.date.localeCompare(a.date)).slice(0, recentLimit);
 
     return ok({
-      summary: buildSummary(all, range, nStores),
+      summary: buildSummary(inRange, openTotal, nStores),
       openTotal,
-      openCount: open.length,
-      needsAttention: open.slice(0, 3),
+      openCount: openAll.length,
+      needsAttention: openAll.slice(0, 3),
       recentPurchases: recent,
     });
   } catch (e) {
@@ -158,16 +179,22 @@ export async function getReportData(
   filters: Pick<ListFilters, "range"> = {},
 ): Promise<ServiceResult<ReportData>> {
   try {
-    const allResult = await fetchAllPurchases();
-    if (!allResult.ok) return allResult;
-    const all = allResult.data;
     const range: DateRangePreset = filters.range ?? "all";
-    const nStores = await storeCount();
+    const [rangeResult, openResult, nStores] = await Promise.all([
+      fetchPurchasesForRange(range),
+      fetchOpenPurchases(5),
+      storeCount(),
+    ]);
+    if (!rangeResult.ok) return rangeResult;
+    if (!openResult.ok) return openResult;
+
+    const inRange = rangeResult.data;
+    const openTotal = await fetchOpenTotal();
 
     return ok({
-      summary: buildSummary(all, range, nStores),
-      topStores: topStoresBySpend(all, range),
-      openPurchases: openPurchasesSorted(all, 5),
+      summary: buildSummary(inRange, openTotal, nStores),
+      topStores: topStoresBySpend(inRange, 5),
+      openPurchases: openResult.data,
     });
   } catch (e) {
     return err(e instanceof Error ? e.message : "Failed to load report.");

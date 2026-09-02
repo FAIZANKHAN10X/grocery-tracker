@@ -9,7 +9,7 @@ import type {
   UpdatePurchaseInput,
 } from "@/types";
 import { supabase } from "@/lib/supabase";
-import { matchesDateRange } from "@/utils/dateRange";
+import { getDateRangeBounds } from "@/utils/dateRange";
 import {
   normalizePurchaseItem,
   roundMoney,
@@ -23,6 +23,23 @@ import {
   type DbPayment,
   type DbPurchase,
 } from "./mappers";
+
+/**
+ * Pagination for purchase lists. Offset pagination is used because ordering
+ * is by `purchase_date` (non-unique) plus stable `id` tiebreaker; it is
+ * simple, deterministic, and sufficient for a single-writer personal ledger
+ * expected to stay well under ~5k rows. Page size is explicit so callers
+ * and empty-state handling remain predictable.
+ */
+export const PURCHASE_PAGE_SIZE = 20;
+
+export type PaginatedPurchases = {
+  items: PurchaseWithStore[];
+  count: number | null;
+  hasMore: boolean;
+  page: number;
+  pageSize: number;
+};
 
 const PURCHASE_SELECT = `
   *,
@@ -154,52 +171,120 @@ async function ensureStoreId(
   return ok(created.id as string);
 }
 
-function applyPurchaseFilters(
+/**
+ * Search covers notes, store names, and item names — the latter two require
+ * joins (`stores`, `purchase_items`). Because PostgREST filtering across
+ * nested collections for free-form text cannot be done efficiently without a
+ * dedicated FTS view, search remains a client-side filter *after* the
+ * server-filtered page is fetched. When pagination is used, search is scoped
+ * to the fetched page; for a full-history text search omit pagination or
+ * increase pageSize.
+ */
+function applyClientSearch(
   list: PurchaseWithStore[],
-  filters: ListFilters,
+  search?: string,
 ): PurchaseWithStore[] {
-  let next = list;
+  const q = search?.trim().toLowerCase();
+  if (!q) return list;
+  return list.filter(
+    (p) =>
+      purchaseLabel(p).toLowerCase().includes(q) ||
+      p.items.some((i) => i.name.toLowerCase().includes(q)) ||
+      p.storeName?.toLowerCase().includes(q) ||
+      p.notes?.toLowerCase().includes(q),
+  );
+}
+
+function applyServerPurchaseFilters(
+  query: ReturnType<ReturnType<typeof supabase.from>["select"]>,
+  filters: ListFilters,
+): ReturnType<ReturnType<typeof supabase.from>["select"]> {
+  let q = query;
   if (filters.storeId) {
-    next = next.filter((p) => p.storeId === filters.storeId);
-  }
-  if (filters.status && filters.status !== "all") {
-    next = next.filter((p) => p.status === filters.status);
-  }
-  if (filters.range && filters.range !== "all") {
-    next = next.filter((p) => matchesDateRange(p.date, filters.range));
+    q = q.eq("store_id", filters.storeId);
   }
   if (filters.openOnly) {
-    next = next.filter((p) => p.balanceRemaining > 0);
+    q = q.gt("balance_remaining", 0);
   }
-  if (filters.search?.trim()) {
-    const q = filters.search.trim().toLowerCase();
-    next = next.filter(
-      (p) =>
-        purchaseLabel(p).toLowerCase().includes(q) ||
-        p.items.some((i) => i.name.toLowerCase().includes(q)) ||
-        p.storeName?.toLowerCase().includes(q) ||
-        p.notes?.toLowerCase().includes(q),
-    );
+  if (filters.status && filters.status !== "all") {
+    if (filters.status === "paid") q = q.eq("balance_remaining", 0);
+    else if (filters.status === "credit") q = q.eq("amount_paid", 0);
+    else if (filters.status === "partial")
+      q = q.gt("balance_remaining", 0).gt("amount_paid", 0);
   }
-  // Credit ledger sorts by urgency (largest balance first), not by date.
-  return filters.openOnly
-    ? next.sort((a, b) => b.balanceRemaining - a.balanceRemaining)
-    : next.sort((a, b) => b.date.localeCompare(a.date));
+  if (filters.range && filters.range !== "all") {
+    const bounds = getDateRangeBounds(filters.range);
+    if (bounds) q = q.gte("purchase_date", bounds.start).lte("purchase_date", bounds.end);
+  }
+  return q;
 }
 
 export async function getPurchases(
   filters: ListFilters = {},
 ): Promise<ServiceResult<PurchaseWithStore[]>> {
   try {
-    const { data, error } = await supabase
+    const orderByBalance = Boolean(filters.openOnly);
+    let query: ReturnType<ReturnType<typeof supabase.from>["select"]> = supabase
       .from("purchases")
-      .select(PURCHASE_SELECT_LITE)
-      .order("purchase_date", { ascending: false });
+      .select(PURCHASE_SELECT_LITE) as unknown as ReturnType<ReturnType<typeof supabase.from>["select"]>;
+    query = applyServerPurchaseFilters(query, filters);
+    if (orderByBalance) {
+      query = query.order("balance_remaining", { ascending: false }).order("purchase_date", { ascending: false });
+    } else {
+      query = query.order("purchase_date", { ascending: false }).order("created_at", { ascending: false });
+    }
+
+    const { data, error } = await query;
 
     if (error) return err(error.message);
 
-    const list = (data as DbPurchase[]).map(mapPurchaseWithStore);
-    return ok(applyPurchaseFilters(list, filters));
+    let list = (data as DbPurchase[]).map(mapPurchaseWithStore);
+    list = applyClientSearch(list, filters.search);
+    // Re-apply deterministic sort after client search (search may have filtered
+    // but order is already server-sorted; only needed when search trims the list).
+    if (orderByBalance) {
+      list.sort((a, b) => b.balanceRemaining - a.balanceRemaining);
+    } else {
+      list.sort((a, b) => b.date.localeCompare(a.date));
+    }
+    return ok(list);
+  } catch (e) {
+    return err(e instanceof Error ? e.message : "Failed to load purchases.");
+  }
+}
+
+export async function getPurchasesPage(
+  filters: ListFilters = {},
+  pagination: { page?: number; pageSize?: number } = {},
+): Promise<ServiceResult<PaginatedPurchases>> {
+  try {
+    const page = Math.max(0, pagination.page ?? 0);
+    const pageSize = pagination.pageSize ?? PURCHASE_PAGE_SIZE;
+    const from = page * pageSize;
+    const to = from + pageSize - 1;
+    const orderByBalance = Boolean(filters.openOnly);
+
+    let query: ReturnType<ReturnType<typeof supabase.from>["select"]> = supabase
+      .from("purchases")
+      .select(PURCHASE_SELECT_LITE, { count: "exact" }) as unknown as ReturnType<ReturnType<typeof supabase.from>["select"]>;
+    query = applyServerPurchaseFilters(query, filters);
+    if (orderByBalance) {
+      query = query.order("balance_remaining", { ascending: false }).order("purchase_date", { ascending: false });
+    } else {
+      query = query.order("purchase_date", { ascending: false }).order("created_at", { ascending: false });
+    }
+    query = query.range(from, to);
+
+    const { data, error, count } = await query;
+    if (error) return err(error.message);
+
+    let items = (data as DbPurchase[]).map(mapPurchaseWithStore);
+    items = applyClientSearch(items, filters.search);
+    // Client search within page can only reduce the page — document that
+    // pagination + free-text search is page-scoped (see applyClientSearch comment).
+    const hasMore = count != null ? from + pageSize < count : (data as unknown[]).length === pageSize;
+
+    return ok({ items, count: count ?? null, hasMore, page, pageSize });
   } catch (e) {
     return err(e instanceof Error ? e.message : "Failed to load purchases.");
   }
