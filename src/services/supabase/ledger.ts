@@ -11,6 +11,7 @@ import { supabase } from "@/lib/supabase";
 import { getDateRangeBounds } from "@/utils/dateRange";
 import { roundMoney } from "@/utils/money";
 import { err, ok, type ServiceResult } from "../result";
+import type { SupabaseClient } from "@supabase/supabase-js";
 import { mapPurchaseWithStore, type DbPurchase } from "./mappers";
 
 const PURCHASE_SELECT = `
@@ -303,13 +304,15 @@ export type SettlePurchasesResult = {
 export async function settlePurchases(
   purchaseIds: string[],
   date: string,
+  client?: SupabaseClient,
 ): Promise<ServiceResult<SettlePurchasesResult>> {
   try {
+    const db = client ?? supabase;
     if (!purchaseIds.length) {
       return err("Select at least one trip to clear.");
     }
 
-    const { data, error } = await supabase.rpc("settle_purchases", {
+    const { data, error } = await db.rpc("settle_purchases", {
       p_purchase_ids: purchaseIds,
       p_payment_date: date,
     });

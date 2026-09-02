@@ -2,7 +2,7 @@ import { useEffect, useId, useState, type FormEvent } from "react";
 import { X } from "lucide-react";
 import { format } from "date-fns";
 import { Button, Input } from "@/components/ui";
-import { createPayment } from "@/services";
+import { createPaymentAction } from "@/app/actions/payments";
 import { formatCurrency } from "@/utils/format";
 
 /**
@@ -83,7 +83,7 @@ function RecordPaymentSheetForm({
 
     setSubmitting(true);
 
-    const result = await createPayment({
+    const result = await createPaymentAction({
       purchaseId,
       amount: Number(amount),
       date,

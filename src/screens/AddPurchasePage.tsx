@@ -17,7 +17,8 @@ import {
 } from "@/components/ui";
 import { useAsync } from "@/hooks/useAsync";
 import { useDocumentTitle } from "@/hooks/useDocumentTitle";
-import { createPurchase, getStores } from "@/services";
+import { getStores } from "@/services";
+import { createPurchaseAction } from "@/app/actions/purchases";
 import type { PaymentMode } from "@/types";
 import { formatCurrency } from "@/utils/format";
 import { deriveStatus, roundMoney, sumItemPrices } from "@/utils/money";
@@ -182,7 +183,7 @@ export function AddPurchasePage() {
 
     setSubmitting(true);
 
-    const result = await createPurchase({
+    const result = await createPurchaseAction({
       date,
       storeId:
         storeChoice && storeChoice !== NEW_STORE_VALUE

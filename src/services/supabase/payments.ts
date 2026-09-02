@@ -10,6 +10,7 @@ import { getDateRangeBounds } from "@/utils/dateRange";
 import { roundMoney } from "@/utils/money";
 import { purchaseLabel } from "@/utils/purchase";
 import { err, ok, type ServiceResult } from "../result";
+import type { SupabaseClient } from "@supabase/supabase-js";
 import {
   mapPayment,
   mapPurchaseWithStore,
@@ -220,15 +221,17 @@ export async function getPaymentsPage(
 
 export async function createPayment(
   input: CreatePaymentInput,
+  client?: SupabaseClient,
 ): Promise<ServiceResult<Payment>> {
   try {
+    const db = client ?? supabase;
     const amount = roundMoney(input.amount);
     if (!(amount > 0)) {
       return err("Payment amount must be greater than zero.");
     }
 
     // Atomic insert + settlement resync (row-locked server-side).
-    const { data, error } = await supabase
+    const { data, error } = await db
       .rpc("record_payment", {
         p_purchase_id: input.purchaseId,
         p_amount: amount,

@@ -16,6 +16,7 @@ import {
   sumItemPrices,
 } from "@/utils/money";
 import { err, ok, type ServiceResult } from "../result";
+import type { SupabaseClient } from "@supabase/supabase-js";
 import {
   mapPayment,
   mapPurchaseWithStore,
@@ -116,9 +117,11 @@ function toWire(items: PurchaseItem[]): ItemRowWire[] {
 
 async function ensureStoreId(
   input: Pick<CreatePurchaseInput, "storeId" | "newStoreName">,
+  client?: SupabaseClient,
 ): Promise<ServiceResult<string | undefined>> {
+  const db = client ?? supabase;
   if (input.storeId) {
-    const { data, error } = await supabase
+    const { data, error } = await db
       .from("stores")
       .select("id")
       .eq("id", input.storeId)
@@ -135,7 +138,7 @@ async function ensureStoreId(
   const pattern = newName.replace(/[\\%_]/g, "\\$&");
 
   // Case-insensitive match
-  const { data: existing, error: findErr } = await supabase
+  const { data: existing, error: findErr } = await db
     .from("stores")
     .select("id, name")
     .ilike("name", pattern);
@@ -146,7 +149,7 @@ async function ensureStoreId(
   );
   if (match) return ok(match.id as string);
 
-  const { data: created, error: createErr } = await supabase
+  const { data: created, error: createErr } = await db
     .from("stores")
     .insert({ name: newName })
     .select("id")
@@ -155,7 +158,7 @@ async function ensureStoreId(
   if (createErr) {
     if (createErr.code === "23505") {
       // race: unique violation — re-fetch
-      const { data: again } = await supabase
+      const { data: again } = await db
         .from("stores")
         .select("id, name")
         .ilike("name", pattern);
@@ -370,8 +373,10 @@ export async function getPurchaseDetail(
 
 export async function createPurchase(
   input: CreatePurchaseInput,
+  client?: SupabaseClient,
 ): Promise<ServiceResult<Purchase>> {
   try {
+    const db = client ?? supabase;
     const itemsResult = parseItems(input.items);
     if (!itemsResult.ok) return itemsResult;
     const items = itemsResult.data;
@@ -381,7 +386,7 @@ export async function createPurchase(
       return err("Purchase total must be greater than zero.");
     }
 
-    const storeResult = await ensureStoreId(input);
+    const storeResult = await ensureStoreId(input, db);
     if (!storeResult.ok) return storeResult;
 
     const paidResult = resolveAmountPaid(
@@ -392,7 +397,7 @@ export async function createPurchase(
     if (!paidResult.ok) return paidResult;
 
     // Atomic: purchase + items + initial payment in one transaction.
-    const { data: purchaseId, error: rpcErr } = await supabase.rpc(
+    const { data: purchaseId, error: rpcErr } = await db.rpc(
       "create_purchase_with_items",
       {
         p_store_id: storeResult.data ?? null,
@@ -405,10 +410,15 @@ export async function createPurchase(
 
     if (rpcErr) return err(rpcErr.message);
 
-    const full = await getPurchaseById(purchaseId as string);
-    if (!full.ok) return full;
-    if (!full.data) return err("Failed to reload purchase.");
-    return ok(full.data);
+    // Reload via same client to respect RLS
+    const { data, error } = await db
+      .from("purchases")
+      .select(PURCHASE_SELECT)
+      .eq("id", purchaseId as string)
+      .maybeSingle();
+    if (error) return err(error.message);
+    if (!data) return err("Failed to reload purchase.");
+    return ok(mapPurchaseWithStore(data as DbPurchase));
   } catch (e) {
     return err(e instanceof Error ? e.message : "Failed to create purchase.");
   }

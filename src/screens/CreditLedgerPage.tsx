@@ -18,7 +18,8 @@ import { PurchaseListItem } from "@/components/lists/PurchaseListItem";
 import { DATE_RANGE_OPTIONS } from "@/constants/filters";
 import { useAsync } from "@/hooks/useAsync";
 import { useDocumentTitle } from "@/hooks/useDocumentTitle";
-import { getPurchases, settlePurchases } from "@/services";
+import { getPurchases } from "@/services";
+import { settlePurchasesAction } from "@/app/actions/ledger";
 import type { DateRangePreset, PurchaseWithStore } from "@/types";
 import { formatCurrency, formatDate } from "@/utils/format";
 import { roundMoney } from "@/utils/money";
@@ -81,7 +82,7 @@ export function CreditLedgerPage() {
     const ids = rows
       .filter((r) => selectedIds.has(r.id))
       .map((r) => r.id);
-    const result = await settlePurchases(ids, payDate);
+    const result = await settlePurchasesAction(ids, payDate);
     setClearing(false);
 
     if (!result.ok) {
