@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Search } from "lucide-react";
 import {
@@ -36,28 +36,16 @@ export function PurchasesPage() {
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- page reset on filter change
     setPage(0);
-  }, [range, status]);
+  }, [range, status, search]);
 
   const purchasesPage = useAsync(
-    () => getPurchasesPage({ range, status }, { page, pageSize: PURCHASE_PAGE_SIZE }),
-    [range, status, page],
+    () => getPurchasesPage({ range, status, search: search.trim() || undefined }, { page, pageSize: PURCHASE_PAGE_SIZE }),
+    [range, status, page, search],
     { isEmpty: (data) => data.items.length === 0 },
   );
 
-  // Free-text search over notes/store/items remains client-side within the
-  // fetched page (see purchases.ts:applyClientSearch). For a full-history text
-  // search, increase pageSize or omit pagination.
-  const filtered = useMemo(() => {
-    const list = purchasesPage.data?.items ?? [];
-    const q = search.trim().toLowerCase();
-    if (!q) return list;
-    return list.filter(
-      (p) =>
-        p.items.some((i) => i.name.toLowerCase().includes(q)) ||
-        p.storeName?.toLowerCase().includes(q) ||
-        p.notes?.toLowerCase().includes(q),
-    );
-  }, [purchasesPage.data, search]);
+  // Dataset-level search is now database-backed (search_purchases RPC)
+  const filtered = purchasesPage.data?.items ?? [];
 
   const hasActiveFilters =
     range !== "all" || status !== "all" || search.trim().length > 0;
@@ -66,10 +54,7 @@ export function PurchasesPage() {
   const totalCount = pageData?.count ?? null;
   const hasMore = pageData?.hasMore ?? false;
   const canPrev = page > 0;
-  // When search is active, count/hasMore reflect the unfiltered server page
-  // and would be misleading. Hide total and derive Next from visible items.
-  const isSearching = search.trim().length > 0;
-  const canNext = isSearching ? filtered.length === PURCHASE_PAGE_SIZE && hasMore : hasMore;
+  const canNext = hasMore;
 
   return (
     <Page>
@@ -136,11 +121,10 @@ export function PurchasesPage() {
                 </Card>
                 <div className="mt-3 flex items-center justify-between gap-2">
                   <span className="text-xs text-ink-muted">
-                    {!isSearching && totalCount != null ? (
+                    {totalCount != null ? (
                       <>{Math.min((page + 1) * PURCHASE_PAGE_SIZE, totalCount)} of {totalCount} · </>
                     ) : null}
                     Page {page + 1} · {PURCHASE_PAGE_SIZE}/page
-                    {isSearching ? <span> · filtered</span> : null}
                   </span>
                   <div className="flex gap-1">
                     <Button size="sm" variant="secondary" disabled={!canPrev} onClick={() => setPage((p) => Math.max(0, p - 1))}>

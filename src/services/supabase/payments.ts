@@ -59,21 +59,52 @@ const PAYMENT_SELECT_WITH_PURCHASE_INNER = `
   )
 `;
 
-function applyPaymentClientSearch(list: PaymentWithDetails[], search?: string): PaymentWithDetails[] {
-  const q = search?.trim().toLowerCase();
-  if (!q) return list;
-  return list.filter(
-    (p) =>
-      p.purchaseLabel.toLowerCase().includes(q) ||
-      p.storeName?.toLowerCase().includes(q) ||
-      p.note?.toLowerCase().includes(q),
-  );
+async function fetchPaymentsByIds(ids: string[]): Promise<DbPayment[]> {
+  if (ids.length === 0) return [];
+  // Use the non-inner select; ids are already filtered by store via RPC
+  const { data, error } = await supabase
+    .from("payments")
+    .select(PAYMENT_SELECT_WITH_PURCHASE)
+    .in("id", ids);
+  if (error) throw error;
+  // Preserve RPC order (payment_date desc) by ordering client-side via ids
+  const byId = new Map((data as (DbPayment & { purchases: DbPurchase | null })[]).map((r) => [r.id as string, r]));
+  return ids.map((id) => byId.get(id)).filter(Boolean) as unknown as DbPayment[];
 }
 
 export async function getPayments(
   filters: ListFilters = {},
 ): Promise<ServiceResult<PaymentWithDetails[]>> {
   try {
+    const search = filters.search?.trim();
+    if (search) {
+      const bounds = filters.range && filters.range !== "all" ? getDateRangeBounds(filters.range) : null;
+      const { data, error } = await supabase.rpc("search_payments", {
+        p_search: search,
+        p_store_id: filters.storeId ?? null,
+        p_start: bounds?.start ?? null,
+        p_end: bounds?.end ?? null,
+        p_page: 0,
+        p_page_size: 1000,
+      });
+      if (error) return err(error.message);
+      const row = data as { ids: string[]; total: number };
+      const ids = (row.ids ?? []) as string[];
+      const dbRows = await fetchPaymentsByIds(ids) as unknown as (DbPayment & { purchases: DbPurchase | null })[];
+      const list: PaymentWithDetails[] = dbRows.map((r) => {
+        const rowAny = r as unknown as DbPayment & { purchases: DbPurchase | null };
+        const payment = mapPayment(rowAny as DbPayment);
+        const purchaseRow = (rowAny as unknown as { purchases: DbPurchase | null }).purchases;
+        const purchase = purchaseRow ? mapPurchaseWithStore(purchaseRow) : null;
+        return {
+          ...payment,
+          purchaseLabel: purchase ? purchaseLabel(purchase) : "Unknown purchase",
+          storeName: purchase?.storeName,
+        };
+      });
+      return ok(list);
+    }
+
     const useInner = Boolean(filters.storeId);
     const select = useInner ? PAYMENT_SELECT_WITH_PURCHASE_INNER : PAYMENT_SELECT_WITH_PURCHASE;
     let query = supabase.from("payments").select(select);
@@ -91,7 +122,7 @@ export async function getPayments(
 
     if (error) return err(error.message);
 
-    let list: PaymentWithDetails[] = (data ?? []).map((row) => {
+    const list: PaymentWithDetails[] = (data ?? []).map((row) => {
       const payment = mapPayment(row as DbPayment);
       const purchaseRow = row.purchases as DbPurchase | null;
       const purchase = purchaseRow
@@ -106,8 +137,6 @@ export async function getPayments(
       };
     });
 
-    list = applyPaymentClientSearch(list, filters.search);
-
     return ok(list);
   } catch (e) {
     return err(e instanceof Error ? e.message : "Failed to load payments.");
@@ -121,6 +150,37 @@ export async function getPaymentsPage(
   try {
     const page = Math.max(0, pagination.page ?? 0);
     const pageSize = pagination.pageSize ?? PAYMENT_PAGE_SIZE;
+    const search = filters.search?.trim();
+    if (search) {
+      const bounds = filters.range && filters.range !== "all" ? getDateRangeBounds(filters.range) : null;
+      const { data, error } = await supabase.rpc("search_payments", {
+        p_search: search,
+        p_store_id: filters.storeId ?? null,
+        p_start: bounds?.start ?? null,
+        p_end: bounds?.end ?? null,
+        p_page: page,
+        p_page_size: pageSize,
+      });
+      if (error) return err(error.message);
+      const row = data as { ids: string[]; total: number };
+      const ids = (row.ids ?? []) as string[];
+      const total = Number(row.total ?? 0);
+      const dbRows = await fetchPaymentsByIds(ids) as unknown as (DbPayment & { purchases: DbPurchase | null })[];
+      const items: PaymentWithDetails[] = dbRows.map((r) => {
+        const rowAny = r as unknown as DbPayment & { purchases: DbPurchase | null };
+        const payment = mapPayment(rowAny as DbPayment);
+        const purchaseRow = (rowAny as unknown as { purchases: DbPurchase | null }).purchases;
+        const purchase = purchaseRow ? mapPurchaseWithStore(purchaseRow) : null;
+        return {
+          ...payment,
+          purchaseLabel: purchase ? purchaseLabel(purchase) : "Unknown purchase",
+          storeName: purchase?.storeName,
+        };
+      });
+      const hasMore = page * pageSize + ids.length < total;
+      return ok({ items, count: total, hasMore, page, pageSize });
+    }
+
     const from = page * pageSize;
     const to = from + pageSize - 1;
 
@@ -140,7 +200,7 @@ export async function getPaymentsPage(
     const { data, error, count } = await query;
     if (error) return err(error.message);
 
-    let items: PaymentWithDetails[] = (data ?? []).map((row) => {
+    const items: PaymentWithDetails[] = (data ?? []).map((row) => {
       const payment = mapPayment(row as DbPayment);
       const purchaseRow = row.purchases as DbPurchase | null;
       const purchase = purchaseRow ? mapPurchaseWithStore(purchaseRow) : null;
@@ -150,7 +210,6 @@ export async function getPaymentsPage(
         storeName: purchase?.storeName,
       };
     });
-    items = applyPaymentClientSearch(items, filters.search);
 
     const hasMore = count != null ? from + pageSize < count : (data as unknown[]).length === pageSize;
     return ok({ items, count: count ?? null, hasMore, page, pageSize });

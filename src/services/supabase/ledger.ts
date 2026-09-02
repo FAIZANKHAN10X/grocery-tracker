@@ -130,11 +130,38 @@ export async function getLedgerSummary(
 ): Promise<ServiceResult<LedgerSummary>> {
   try {
     const range: DateRangePreset = filters.range ?? "all";
-    const [rangeResult, openTotal, nStores] = await Promise.all([
-      fetchPurchasesForRange(range),
+    const bounds = range !== "all" ? getDateRangeBounds(range) : null;
+    const [rpcResult, openTotal, nStores] = await Promise.all([
+      supabase.rpc("get_ledger_summary", {
+        p_start: bounds?.start ?? null,
+        p_end: bounds?.end ?? null,
+      }),
       fetchOpenTotal(),
       storeCount(),
     ]);
+    if (!rpcResult.error && rpcResult.data) {
+      const row = rpcResult.data as {
+        totalSpent: number | string;
+        totalPaid: number | string;
+        purchaseCount: number | string;
+        paidCount: number | string;
+        partialCount: number | string;
+        creditCount: number | string;
+      };
+      return ok({
+        totalSpent: roundMoney(Number(row.totalSpent) || 0),
+        totalPaid: roundMoney(Number(row.totalPaid) || 0),
+        totalCredit: openTotal,
+        openBalances: openTotal,
+        purchaseCount: Number(row.purchaseCount) || 0,
+        storeCount: nStores,
+        paidCount: Number(row.paidCount) || 0,
+        partialCount: Number(row.partialCount) || 0,
+        creditCount: Number(row.creditCount) || 0,
+      });
+    }
+    // Fallback: windowed row fetch + JS
+    const rangeResult = await fetchPurchasesForRange(range);
     if (!rangeResult.ok) return rangeResult;
     return ok(buildSummary(rangeResult.data, openTotal, nStores));
   } catch (e) {
@@ -148,10 +175,15 @@ export async function getDashboardData(
 ): Promise<ServiceResult<DashboardData>> {
   try {
     const range: DateRangePreset = filters.range ?? "all";
-    const [rangeResult, openResult, nStores] = await Promise.all([
+    const bounds = range !== "all" ? getDateRangeBounds(range) : null;
+    const [rangeResult, openResult, nStores, rpcResult] = await Promise.all([
       fetchPurchasesForRange(range),
       fetchOpenPurchases(),
       storeCount(),
+      supabase.rpc("get_ledger_summary", {
+        p_start: bounds?.start ?? null,
+        p_end: bounds?.end ?? null,
+      }),
     ]);
     if (!rangeResult.ok) return rangeResult;
     if (!openResult.ok) return openResult;
@@ -160,11 +192,36 @@ export async function getDashboardData(
     const openAll = openResult.data;
     const openTotal = roundMoney(openAll.reduce((s, p) => s + p.balanceRemaining, 0));
 
+    let summary: LedgerSummary;
+    if (!rpcResult.error && rpcResult.data) {
+      const row = rpcResult.data as {
+        totalSpent: number | string;
+        totalPaid: number | string;
+        purchaseCount: number | string;
+        paidCount: number | string;
+        partialCount: number | string;
+        creditCount: number | string;
+      };
+      summary = {
+        totalSpent: roundMoney(Number(row.totalSpent) || 0),
+        totalPaid: roundMoney(Number(row.totalPaid) || 0),
+        totalCredit: openTotal,
+        openBalances: openTotal,
+        purchaseCount: Number(row.purchaseCount) || 0,
+        storeCount: nStores,
+        paidCount: Number(row.paidCount) || 0,
+        partialCount: Number(row.partialCount) || 0,
+        creditCount: Number(row.creditCount) || 0,
+      };
+    } else {
+      summary = buildSummary(inRange, openTotal, nStores);
+    }
+
     // Recent = most recent in window (already filtered server-side by range).
     const recent = [...inRange].sort((a, b) => b.date.localeCompare(a.date)).slice(0, recentLimit);
 
     return ok({
-      summary: buildSummary(inRange, openTotal, nStores),
+      summary,
       openTotal,
       openCount: openAll.length,
       needsAttention: openAll.slice(0, 3),
@@ -180,10 +237,15 @@ export async function getReportData(
 ): Promise<ServiceResult<ReportData>> {
   try {
     const range: DateRangePreset = filters.range ?? "all";
-    const [rangeResult, openAllResult, nStores] = await Promise.all([
+    const bounds = range !== "all" ? getDateRangeBounds(range) : null;
+    const [rangeResult, openAllResult, nStores, rpcResult] = await Promise.all([
       fetchPurchasesForRange(range),
       fetchOpenPurchases(),
       storeCount(),
+      supabase.rpc("get_ledger_summary", {
+        p_start: bounds?.start ?? null,
+        p_end: bounds?.end ?? null,
+      }),
     ]);
     if (!rangeResult.ok) return rangeResult;
     if (!openAllResult.ok) return openAllResult;
@@ -192,8 +254,33 @@ export async function getReportData(
     const openAll = openAllResult.data;
     const openTotal = roundMoney(openAll.reduce((s, p) => s + p.balanceRemaining, 0));
 
+    let summary: LedgerSummary;
+    if (!rpcResult.error && rpcResult.data) {
+      const row = rpcResult.data as {
+        totalSpent: number | string;
+        totalPaid: number | string;
+        purchaseCount: number | string;
+        paidCount: number | string;
+        partialCount: number | string;
+        creditCount: number | string;
+      };
+      summary = {
+        totalSpent: roundMoney(Number(row.totalSpent) || 0),
+        totalPaid: roundMoney(Number(row.totalPaid) || 0),
+        totalCredit: openTotal,
+        openBalances: openTotal,
+        purchaseCount: Number(row.purchaseCount) || 0,
+        storeCount: nStores,
+        paidCount: Number(row.paidCount) || 0,
+        partialCount: Number(row.partialCount) || 0,
+        creditCount: Number(row.creditCount) || 0,
+      };
+    } else {
+      summary = buildSummary(inRange, openTotal, nStores);
+    }
+
     return ok({
-      summary: buildSummary(inRange, openTotal, nStores),
+      summary,
       topStores: topStoresBySpend(inRange, 5),
       openPurchases: openAll.slice(0, 5),
     });

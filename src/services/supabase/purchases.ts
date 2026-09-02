@@ -15,7 +15,6 @@ import {
   roundMoney,
   sumItemPrices,
 } from "@/utils/money";
-import { purchaseLabel } from "@/utils/purchase";
 import { err, ok, type ServiceResult } from "../result";
 import {
   mapPayment,
@@ -171,28 +170,14 @@ async function ensureStoreId(
   return ok(created.id as string);
 }
 
-/**
- * Search covers notes, store names, and item names — the latter two require
- * joins (`stores`, `purchase_items`). Because PostgREST filtering across
- * nested collections for free-form text cannot be done efficiently without a
- * dedicated FTS view, search remains a client-side filter *after* the
- * server-filtered page is fetched. When pagination is used, search is scoped
- * to the fetched page; for a full-history text search omit pagination or
- * increase pageSize.
- */
-function applyClientSearch(
-  list: PurchaseWithStore[],
-  search?: string,
-): PurchaseWithStore[] {
-  const q = search?.trim().toLowerCase();
-  if (!q) return list;
-  return list.filter(
-    (p) =>
-      purchaseLabel(p).toLowerCase().includes(q) ||
-      p.items.some((i) => i.name.toLowerCase().includes(q)) ||
-      p.storeName?.toLowerCase().includes(q) ||
-      p.notes?.toLowerCase().includes(q),
-  );
+async function fetchPurchasesByIds(ids: string[]): Promise<DbPurchase[]> {
+  if (ids.length === 0) return [];
+  const { data, error } = await supabase
+    .from("purchases")
+    .select(PURCHASE_SELECT_LITE)
+    .in("id", ids);
+  if (error) throw error;
+  return data as DbPurchase[];
 }
 
 function applyServerPurchaseFilters<Q>(query: Q, filters: ListFilters): Q {
@@ -225,6 +210,31 @@ export async function getPurchases(
   filters: ListFilters = {},
 ): Promise<ServiceResult<PurchaseWithStore[]>> {
   try {
+    const search = filters.search?.trim();
+    if (search) {
+      // Dataset-level search via RPC — handles cross-table ILIKE correctly
+      const bounds = filters.range && filters.range !== "all" ? getDateRangeBounds(filters.range) : null;
+      const { data, error } = await supabase.rpc("search_purchases", {
+        p_search: search,
+        p_store_id: filters.storeId ?? null,
+        p_start: bounds?.start ?? null,
+        p_end: bounds?.end ?? null,
+        p_status: filters.status ?? null,
+        p_open_only: filters.openOnly ?? false,
+        p_page: 0,
+        p_page_size: 1000,
+      });
+      if (error) return err(error.message);
+      const row = data as { ids: string[]; total: number };
+      const ids = (row.ids ?? []) as string[];
+      const dbRows = await fetchPurchasesByIds(ids);
+      // Reorder to RPC order (ids are already ordered)
+      const byId = new Map(dbRows.map((r) => [r.id as string, r]));
+      const ordered = ids.map((id) => byId.get(id)).filter(Boolean) as DbPurchase[];
+      const list = ordered.map(mapPurchaseWithStore);
+      return ok(list);
+    }
+
     const orderByBalance = Boolean(filters.openOnly);
     let query = supabase.from("purchases").select(PURCHASE_SELECT_LITE);
     query = applyServerPurchaseFilters(query, filters);
@@ -238,15 +248,7 @@ export async function getPurchases(
 
     if (error) return err(error.message);
 
-    let list = (data as DbPurchase[]).map(mapPurchaseWithStore);
-    list = applyClientSearch(list, filters.search);
-    // Re-apply deterministic sort after client search (search may have filtered
-    // but order is already server-sorted; only needed when search trims the list).
-    if (orderByBalance) {
-      list.sort((a, b) => b.balanceRemaining - a.balanceRemaining);
-    } else {
-      list.sort((a, b) => b.date.localeCompare(a.date));
-    }
+    const list = (data as DbPurchase[]).map(mapPurchaseWithStore);
     return ok(list);
   } catch (e) {
     return err(e instanceof Error ? e.message : "Failed to load purchases.");
@@ -260,6 +262,32 @@ export async function getPurchasesPage(
   try {
     const page = Math.max(0, pagination.page ?? 0);
     const pageSize = pagination.pageSize ?? PURCHASE_PAGE_SIZE;
+    const search = filters.search?.trim();
+
+    if (search) {
+      const bounds = filters.range && filters.range !== "all" ? getDateRangeBounds(filters.range) : null;
+      const { data, error } = await supabase.rpc("search_purchases", {
+        p_search: search,
+        p_store_id: filters.storeId ?? null,
+        p_start: bounds?.start ?? null,
+        p_end: bounds?.end ?? null,
+        p_status: filters.status ?? null,
+        p_open_only: filters.openOnly ?? false,
+        p_page: page,
+        p_page_size: pageSize,
+      });
+      if (error) return err(error.message);
+      const row = data as { ids: string[]; total: number };
+      const ids = (row.ids ?? []) as string[];
+      const total = Number(row.total ?? 0);
+      const dbRows = await fetchPurchasesByIds(ids);
+      const byId = new Map(dbRows.map((r) => [r.id as string, r]));
+      const ordered = ids.map((id) => byId.get(id)).filter(Boolean) as DbPurchase[];
+      const items = ordered.map(mapPurchaseWithStore);
+      const hasMore = page * pageSize + ids.length < total;
+      return ok({ items, count: total, hasMore, page, pageSize });
+    }
+
     const from = page * pageSize;
     const to = from + pageSize - 1;
     const orderByBalance = Boolean(filters.openOnly);
@@ -278,10 +306,7 @@ export async function getPurchasesPage(
     const { data, error, count } = await query;
     if (error) return err(error.message);
 
-    let items = (data as DbPurchase[]).map(mapPurchaseWithStore);
-    items = applyClientSearch(items, filters.search);
-    // Client search within page can only reduce the page — document that
-    // pagination + free-text search is page-scoped (see applyClientSearch comment).
+    const items = (data as DbPurchase[]).map(mapPurchaseWithStore);
     const hasMore = count != null ? from + pageSize < count : (data as unknown[]).length === pageSize;
 
     return ok({ items, count: count ?? null, hasMore, page, pageSize });

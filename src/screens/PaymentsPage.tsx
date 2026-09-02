@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { Search } from "lucide-react";
 import {
   Button,
@@ -29,33 +29,22 @@ export function PaymentsPage() {
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- page reset on filter change
     setPage(0);
-  }, [range]);
+  }, [range, search]);
 
   const paymentsPage = useAsync(
-    () => getPaymentsPage({ range }, { page, pageSize: PAYMENT_PAGE_SIZE }),
-    [range, page],
+    () => getPaymentsPage({ range, search: search.trim() || undefined }, { page, pageSize: PAYMENT_PAGE_SIZE }),
+    [range, page, search],
     {
       isEmpty: (data) => data.items.length === 0,
     },
   );
 
-  const filtered = useMemo(() => {
-    const list = paymentsPage.data?.items ?? [];
-    const q = search.trim().toLowerCase();
-    if (!q) return list;
-    return list.filter(
-      (p) =>
-        p.purchaseLabel.toLowerCase().includes(q) ||
-        p.storeName?.toLowerCase().includes(q) ||
-        p.note?.toLowerCase().includes(q),
-    );
-  }, [paymentsPage.data, search]);
+  const filtered = paymentsPage.data?.items ?? [];
 
   const pageData = paymentsPage.data;
   const totalCount = pageData?.count ?? null;
   const hasMore = pageData?.hasMore ?? false;
-  const isSearching = search.trim().length > 0;
-  const canNext = isSearching ? filtered.length === PAYMENT_PAGE_SIZE && hasMore : hasMore;
+  const canNext = hasMore;
 
   return (
     <Page>
@@ -108,9 +97,8 @@ export function PaymentsPage() {
                 </Card>
                 <div className="mt-3 flex items-center justify-between gap-2">
                   <span className="text-xs text-ink-muted">
-                    {!isSearching && totalCount != null ? <>{Math.min((page + 1) * PAYMENT_PAGE_SIZE, totalCount)} of {totalCount} · </> : null}
+                    {totalCount != null ? <>{Math.min((page + 1) * PAYMENT_PAGE_SIZE, totalCount)} of {totalCount} · </> : null}
                     Page {page + 1} · {PAYMENT_PAGE_SIZE}/page
-                    {isSearching ? <span> · filtered</span> : null}
                   </span>
                   <div className="flex gap-1">
                     <Button size="sm" variant="secondary" disabled={page === 0} onClick={() => setPage((p) => Math.max(0, p - 1))}>

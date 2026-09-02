@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { Search, Store as StoreIcon } from "lucide-react";
 import {
   Card,
@@ -16,20 +16,17 @@ import { useAsync } from "@/hooks/useAsync";
 import { useDocumentTitle } from "@/hooks/useDocumentTitle";
 import { getStores } from "@/services";
 import { formatCurrency } from "@/utils/format";
-import { filterStoresByQuery, initials } from "@/utils/string";
+import { initials } from "@/utils/string";
 
 export function StoresPage() {
   useDocumentTitle("Stores");
   const [search, setSearch] = useState("");
 
-  const stores = useAsync(() => getStores(), [], {
+  const stores = useAsync(() => getStores(search.trim() ? { search } : {}), [search], {
     isEmpty: (data) => data.length === 0,
   });
 
-  const filtered = useMemo(
-    () => filterStoresByQuery(stores.data ?? [], search),
-    [stores.data, search],
-  );
+  const filtered = stores.data ?? [];
 
   return (
     <Page>

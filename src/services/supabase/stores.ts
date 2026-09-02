@@ -29,6 +29,35 @@ async function loadStoreTotals(): Promise<
     }
   >
 > {
+  // Prefer DB aggregation via RPC (single small result) — falls back to JS if RPC unavailable
+  const { data: rpcData, error: rpcError } = await supabase.rpc("get_store_totals");
+  if (!rpcError && Array.isArray(rpcData)) {
+    const map = new Map<
+      string,
+      {
+        totalSpent: number;
+        totalPaid: number;
+        totalCredit: number;
+        purchaseCount: number;
+      }
+    >();
+    for (const row of rpcData as {
+      store_id: string;
+      total_spent: number | string;
+      total_paid: number | string;
+      total_credit: number | string;
+      purchase_count: number | string;
+    }[]) {
+      map.set(row.store_id as string, {
+        totalSpent: roundMoney(Number(row.total_spent) || 0),
+        totalPaid: roundMoney(Number(row.total_paid) || 0),
+        totalCredit: roundMoney(Number(row.total_credit) || 0),
+        purchaseCount: Number(row.purchase_count) || 0,
+      });
+    }
+    return map;
+  }
+
   const { data, error } = await supabase
     .from("purchases")
     .select("store_id, total_amount, amount_paid, balance_remaining");
