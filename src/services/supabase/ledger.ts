@@ -180,21 +180,22 @@ export async function getReportData(
 ): Promise<ServiceResult<ReportData>> {
   try {
     const range: DateRangePreset = filters.range ?? "all";
-    const [rangeResult, openResult, nStores] = await Promise.all([
+    const [rangeResult, openAllResult, nStores] = await Promise.all([
       fetchPurchasesForRange(range),
-      fetchOpenPurchases(5),
+      fetchOpenPurchases(),
       storeCount(),
     ]);
     if (!rangeResult.ok) return rangeResult;
-    if (!openResult.ok) return openResult;
+    if (!openAllResult.ok) return openAllResult;
 
     const inRange = rangeResult.data;
-    const openTotal = await fetchOpenTotal();
+    const openAll = openAllResult.data;
+    const openTotal = roundMoney(openAll.reduce((s, p) => s + p.balanceRemaining, 0));
 
     return ok({
       summary: buildSummary(inRange, openTotal, nStores),
       topStores: topStoresBySpend(inRange, 5),
-      openPurchases: openResult.data,
+      openPurchases: openAll.slice(0, 5),
     });
   } catch (e) {
     return err(e instanceof Error ? e.message : "Failed to load report.");

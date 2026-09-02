@@ -195,11 +195,13 @@ function applyClientSearch(
   );
 }
 
-function applyServerPurchaseFilters(
-  query: ReturnType<ReturnType<typeof supabase.from>["select"]>,
-  filters: ListFilters,
-): ReturnType<ReturnType<typeof supabase.from>["select"]> {
-  let q = query;
+function applyServerPurchaseFilters<Q>(query: Q, filters: ListFilters): Q {
+  let q = query as unknown as {
+    eq: (column: string, value: unknown) => typeof q;
+    gt: (column: string, value: unknown) => typeof q;
+    gte: (column: string, value: unknown) => typeof q;
+    lte: (column: string, value: unknown) => typeof q;
+  };
   if (filters.storeId) {
     q = q.eq("store_id", filters.storeId);
   }
@@ -216,7 +218,7 @@ function applyServerPurchaseFilters(
     const bounds = getDateRangeBounds(filters.range);
     if (bounds) q = q.gte("purchase_date", bounds.start).lte("purchase_date", bounds.end);
   }
-  return q;
+  return q as unknown as Q;
 }
 
 export async function getPurchases(
@@ -224,9 +226,7 @@ export async function getPurchases(
 ): Promise<ServiceResult<PurchaseWithStore[]>> {
   try {
     const orderByBalance = Boolean(filters.openOnly);
-    let query: ReturnType<ReturnType<typeof supabase.from>["select"]> = supabase
-      .from("purchases")
-      .select(PURCHASE_SELECT_LITE) as unknown as ReturnType<ReturnType<typeof supabase.from>["select"]>;
+    let query = supabase.from("purchases").select(PURCHASE_SELECT_LITE);
     query = applyServerPurchaseFilters(query, filters);
     if (orderByBalance) {
       query = query.order("balance_remaining", { ascending: false }).order("purchase_date", { ascending: false });
@@ -264,9 +264,9 @@ export async function getPurchasesPage(
     const to = from + pageSize - 1;
     const orderByBalance = Boolean(filters.openOnly);
 
-    let query: ReturnType<ReturnType<typeof supabase.from>["select"]> = supabase
+    let query = supabase
       .from("purchases")
-      .select(PURCHASE_SELECT_LITE, { count: "exact" }) as unknown as ReturnType<ReturnType<typeof supabase.from>["select"]>;
+      .select(PURCHASE_SELECT_LITE, { count: "exact" });
     query = applyServerPurchaseFilters(query, filters);
     if (orderByBalance) {
       query = query.order("balance_remaining", { ascending: false }).order("purchase_date", { ascending: false });
