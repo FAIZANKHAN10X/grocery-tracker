@@ -18,13 +18,9 @@ import { EditPurchaseSheet } from "@/components/purchases/EditPurchaseSheet";
 import { RecordPaymentSheet } from "@/components/purchases/RecordPaymentSheet";
 import { useAsync } from "@/hooks/useAsync";
 import { useDocumentTitle } from "@/hooks/useDocumentTitle";
-import {
-  deletePayment,
-  deletePurchase,
-  getPurchaseDetail,
-  getStores,
-  ok,
-} from "@/services";
+import { getPurchaseDetail, getStores, ok } from "@/services";
+import { deletePurchaseAction } from "@/app/actions/purchases";
+import { deletePaymentAction } from "@/app/actions/payments";
 import type { Store } from "@/types";
 import { formatCurrency, formatDate, formatShortDate } from "@/utils/format";
 import { purchaseLabel, qtyUnitLabel } from "@/utils/purchase";
@@ -57,7 +53,7 @@ export function PurchaseDetailPage() {
   async function handleDeletePurchase() {
     setDeleting(true);
     setActionError(null);
-    const result = await deletePurchase(purchaseId);
+    const result = await deletePurchaseAction(purchaseId);
     setDeleting(false);
     if (!result.ok) {
       setActionError(result.error);
@@ -71,7 +67,7 @@ export function PurchaseDetailPage() {
     if (!paymentToDelete) return;
     setDeletingPay(true);
     setActionError(null);
-    const result = await deletePayment(paymentToDelete);
+    const result = await deletePaymentAction(paymentToDelete);
     setDeletingPay(false);
     setPaymentToDelete(null);
     if (!result.ok) {

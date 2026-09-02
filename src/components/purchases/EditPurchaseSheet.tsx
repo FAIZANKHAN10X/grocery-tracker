@@ -1,7 +1,7 @@
 import { useEffect, useId, useState, type FormEvent } from "react";
 import { X } from "lucide-react";
 import { Button, Input, Select } from "@/components/ui";
-import { updatePurchase } from "@/services";
+import { updatePurchaseAction } from "@/app/actions/purchases";
 import type { PurchaseWithStore, Store } from "@/types";
 
 /**
@@ -77,7 +77,7 @@ function EditPurchaseSheetForm({
 
     setSubmitting(true);
 
-    const result = await updatePurchase(purchase.id, {
+    const result = await updatePurchaseAction(purchase.id, {
       date,
       storeId: storeId === "" ? null : storeId,
       notes: notes.trim() === "" ? null : notes,

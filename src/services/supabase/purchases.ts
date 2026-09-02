@@ -427,8 +427,10 @@ export async function createPurchase(
 export async function updatePurchase(
   id: string,
   input: UpdatePurchaseInput,
+  client?: SupabaseClient,
 ): Promise<ServiceResult<Purchase>> {
   try {
+    const db = client ?? supabase;
     const existingResult = await getPurchaseById(id);
     if (!existingResult.ok) return existingResult;
     if (!existingResult.data) return err("Purchase not found.");
@@ -438,7 +440,7 @@ export async function updatePurchase(
     if (input.storeId === null) {
       storeId = undefined;
     } else if (input.storeId !== undefined) {
-      const { data: store, error } = await supabase
+      const { data: store, error } = await db
         .from("stores")
         .select("id")
         .eq("id", input.storeId)
@@ -453,7 +455,7 @@ export async function updatePurchase(
       const parsed = parseItems(input.items);
       if (!parsed.ok) return parsed;
 
-      const { error: rpcErr } = await supabase.rpc("replace_purchase_items", {
+      const { error: rpcErr } = await db.rpc("replace_purchase_items", {
         p_purchase_id: id,
         p_items: toWire(parsed.data),
       });
@@ -469,7 +471,7 @@ export async function updatePurchase(
 
     // Meta-only patch (single statement — no torn-write risk). Settlement
     // fields are owned by the RPCs, never by meta edits.
-    const { error: uErr } = await supabase
+    const { error: uErr } = await db
       .from("purchases")
       .update({
         store_id: storeId ?? null,
@@ -491,9 +493,11 @@ export async function updatePurchase(
 
 export async function deletePurchase(
   id: string,
+  client?: SupabaseClient,
 ): Promise<ServiceResult<{ id: string }>> {
   try {
-    const { error } = await supabase.from("purchases").delete().eq("id", id);
+    const db = client ?? supabase;
+    const { error } = await db.from("purchases").delete().eq("id", id);
     if (error) return err(error.message);
     return ok({ id });
   } catch (e) {

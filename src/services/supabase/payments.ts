@@ -251,8 +251,10 @@ export async function createPayment(
 export async function updatePayment(
   id: string,
   input: UpdatePaymentInput,
+  client?: SupabaseClient,
 ): Promise<ServiceResult<Payment>> {
   try {
+    const db = client ?? supabase;
     // Null params mean "leave unchanged"; note clearing is explicit.
     const nextAmount =
       input.amount !== undefined ? roundMoney(input.amount) : null;
@@ -260,7 +262,7 @@ export async function updatePayment(
       return err("Payment amount must be greater than zero.");
     }
 
-    const { data, error } = await supabase
+    const { data, error } = await db
       .rpc("update_payment_fields", {
         p_id: id,
         p_amount: nextAmount,
@@ -280,9 +282,11 @@ export async function updatePayment(
 
 export async function deletePayment(
   id: string,
+  client?: SupabaseClient,
 ): Promise<ServiceResult<{ id: string }>> {
   try {
-    const { data, error } = await supabase.rpc("delete_payment", { p_id: id });
+    const db = client ?? supabase;
+    const { data, error } = await db.rpc("delete_payment", { p_id: id });
     if (error) return err(error.message);
     return ok({ id: data as string });
   } catch (e) {

@@ -9,6 +9,9 @@ const { mockGetUser, mockSupabase } = vi.hoisted(() => {
 const { mockCreatePurchase } = vi.hoisted(() => ({ mockCreatePurchase: vi.fn() }));
 const { mockCreatePayment } = vi.hoisted(() => ({ mockCreatePayment: vi.fn() }));
 const { mockSettle } = vi.hoisted(() => ({ mockSettle: vi.fn() }));
+const { mockUpdatePurchase } = vi.hoisted(() => ({ mockUpdatePurchase: vi.fn() }));
+const { mockDeletePurchase } = vi.hoisted(() => ({ mockDeletePurchase: vi.fn() }));
+const { mockDeletePayment } = vi.hoisted(() => ({ mockDeletePayment: vi.fn() }));
 
 vi.mock("next/cache", () => ({
   revalidatePath: (...args: unknown[]) => mockRevalidate(...args),
@@ -20,19 +23,19 @@ vi.mock("@/lib/supabase/server", () => ({
 
 vi.mock("@/services/supabase/purchases", async (orig) => {
   const actual = (await orig()) as Record<string, unknown>;
-  return { ...actual, createPurchase: mockCreatePurchase };
+  return { ...actual, createPurchase: mockCreatePurchase, updatePurchase: mockUpdatePurchase, deletePurchase: mockDeletePurchase };
 });
 vi.mock("@/services/supabase/payments", async (orig) => {
   const actual = (await orig()) as Record<string, unknown>;
-  return { ...actual, createPayment: mockCreatePayment };
+  return { ...actual, createPayment: mockCreatePayment, deletePayment: mockDeletePayment };
 });
 vi.mock("@/services/supabase/ledger", async (orig) => {
   const actual = (await orig()) as Record<string, unknown>;
   return { ...actual, settlePurchases: mockSettle };
 });
 
-import { createPurchaseAction } from "./purchases";
-import { createPaymentAction } from "./payments";
+import { createPurchaseAction, deletePurchaseAction, updatePurchaseAction } from "./purchases";
+import { createPaymentAction, deletePaymentAction } from "./payments";
 import { settlePurchasesAction } from "./ledger";
 
 describe("Server Actions — Tier 1", () => {
@@ -42,6 +45,9 @@ describe("Server Actions — Tier 1", () => {
     mockCreatePurchase.mockReset();
     mockCreatePayment.mockReset();
     mockSettle.mockReset();
+    mockUpdatePurchase.mockReset();
+    mockDeletePurchase.mockReset();
+    mockDeletePayment.mockReset();
   });
 
   describe("auth guard", () => {
@@ -127,6 +133,79 @@ describe("Server Actions — Tier 1", () => {
       expect(result.ok).toBe(false);
       expect((result as { ok: false; error: string }).error).toBe("Payment exceeds remaining balance.");
       // Should not revalidate on failure
+      expect(mockRevalidate).not.toHaveBeenCalled();
+    });
+  });
+});
+
+describe("Server Actions — Tier 2", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mockGetUser.mockReset();
+    mockUpdatePurchase.mockReset();
+    mockDeletePurchase.mockReset();
+    mockDeletePayment.mockReset();
+  });
+
+  describe("auth guard", () => {
+    it("updatePurchase rejects unauthenticated", async () => {
+      mockGetUser.mockResolvedValue({ data: { user: null } });
+      const result = await updatePurchaseAction("p1", { notes: "hi" });
+      expect(result.ok).toBe(false);
+      expect(mockUpdatePurchase).not.toHaveBeenCalled();
+    });
+
+    it("deletePurchase rejects unauthenticated", async () => {
+      mockGetUser.mockResolvedValue({ data: { user: null } });
+      const result = await deletePurchaseAction("p1");
+      expect(result.ok).toBe(false);
+      expect(mockDeletePurchase).not.toHaveBeenCalled();
+    });
+
+    it("deletePayment rejects unauthenticated", async () => {
+      mockGetUser.mockResolvedValue({ data: { user: null } });
+      const result = await deletePaymentAction("pay1");
+      expect(result.ok).toBe(false);
+      expect(mockDeletePayment).not.toHaveBeenCalled();
+    });
+  });
+
+  describe("authenticated delegation", () => {
+    beforeEach(() => {
+      mockGetUser.mockResolvedValue({ data: { user: { id: "u1" } } });
+    });
+
+    it("updatePurchase delegates with server client and revalidates", async () => {
+      mockUpdatePurchase.mockResolvedValue({ ok: true, data: { id: "p1" } });
+      const result = await updatePurchaseAction("p1", { notes: "new" });
+      expect(result.ok).toBe(true);
+      expect(mockUpdatePurchase).toHaveBeenCalledWith("p1", { notes: "new" }, mockSupabase);
+      expect(mockRevalidate).toHaveBeenCalledWith("/purchases/p1");
+      expect(mockRevalidate).toHaveBeenCalledWith("/purchases");
+    });
+
+    it("deletePurchase delegates and revalidates", async () => {
+      mockDeletePurchase.mockResolvedValue({ ok: true, data: { id: "p1" } });
+      const result = await deletePurchaseAction("p1");
+      expect(result.ok).toBe(true);
+      expect(mockDeletePurchase).toHaveBeenCalledWith("p1", mockSupabase);
+      expect(mockRevalidate).toHaveBeenCalledWith("/purchases");
+      expect(mockRevalidate).toHaveBeenCalledWith("/");
+    });
+
+    it("deletePayment delegates and revalidates", async () => {
+      mockDeletePayment.mockResolvedValue({ ok: true, data: { id: "pay1" } });
+      const result = await deletePaymentAction("pay1");
+      expect(result.ok).toBe(true);
+      expect(mockDeletePayment).toHaveBeenCalledWith("pay1", mockSupabase);
+      expect(mockRevalidate).toHaveBeenCalledWith("/payments");
+      expect(mockRevalidate).toHaveBeenCalledWith("/ledger");
+    });
+
+    it("failed delete does not revalidate", async () => {
+      mockDeletePurchase.mockResolvedValue({ ok: false, error: "Purchase not found." });
+      const result = await deletePurchaseAction("missing");
+      expect(result.ok).toBe(false);
       expect(mockRevalidate).not.toHaveBeenCalled();
     });
   });
