@@ -20,8 +20,9 @@ const PURCHASE_SELECT = `
   stores ( id, name )
 `;
 
-async function storeCount(): Promise<number> {
-  const { count, error } = await supabase
+async function storeCount(client?: SupabaseClient): Promise<number> {
+  const db = client ?? supabase;
+  const { count, error } = await db
     .from("stores")
     .select("id", { count: "exact", head: true });
   if (error) return 0;
@@ -35,8 +36,10 @@ async function storeCount(): Promise<number> {
  */
 async function fetchPurchasesForRange(
   range: DateRangePreset,
+  client?: SupabaseClient,
 ): Promise<ServiceResult<PurchaseWithStore[]>> {
-  let query = supabase.from("purchases").select(PURCHASE_SELECT);
+  const db = client ?? supabase;
+  let query = db.from("purchases").select(PURCHASE_SELECT);
   if (range !== "all") {
     const bounds = getDateRangeBounds(range);
     if (bounds) query = query.gte("purchase_date", bounds.start).lte("purchase_date", bounds.end);
@@ -49,8 +52,10 @@ async function fetchPurchasesForRange(
 
 async function fetchOpenPurchases(
   limit?: number,
+  client?: SupabaseClient,
 ): Promise<ServiceResult<PurchaseWithStore[]>> {
-  let query = supabase
+  const db = client ?? supabase;
+  let query = db
     .from("purchases")
     .select(PURCHASE_SELECT)
     .gt("balance_remaining", 0)
@@ -61,10 +66,11 @@ async function fetchOpenPurchases(
   return ok((data as DbPurchase[]).map(mapPurchaseWithStore));
 }
 
-async function fetchOpenTotal(): Promise<number> {
+async function fetchOpenTotal(client?: SupabaseClient): Promise<number> {
   // Single-column aggregate fetch avoids pulling full purchase rows just for a sum.
   // For small open sets, the row set is small; for correctness we fetch amounts only.
-  const { data, error } = await supabase
+  const db = client ?? supabase;
+  const { data, error } = await db
     .from("purchases")
     .select("balance_remaining")
     .gt("balance_remaining", 0);
@@ -128,17 +134,19 @@ function topStoresBySpend(
 
 export async function getLedgerSummary(
   filters: Pick<ListFilters, "range"> = {},
+  client?: SupabaseClient,
 ): Promise<ServiceResult<LedgerSummary>> {
   try {
+    const db = client ?? supabase;
     const range: DateRangePreset = filters.range ?? "all";
     const bounds = range !== "all" ? getDateRangeBounds(range) : null;
     const [rpcResult, openTotal, nStores] = await Promise.all([
-      supabase.rpc("get_ledger_summary", {
+      db.rpc("get_ledger_summary", {
         p_start: bounds?.start ?? null,
         p_end: bounds?.end ?? null,
       }),
-      fetchOpenTotal(),
-      storeCount(),
+      fetchOpenTotal(db),
+      storeCount(db),
     ]);
     if (!rpcResult.error && rpcResult.data) {
       const row = rpcResult.data as {
@@ -162,7 +170,7 @@ export async function getLedgerSummary(
       });
     }
     // Fallback: windowed row fetch + JS
-    const rangeResult = await fetchPurchasesForRange(range);
+    const rangeResult = await fetchPurchasesForRange(range, db);
     if (!rangeResult.ok) return rangeResult;
     return ok(buildSummary(rangeResult.data, openTotal, nStores));
   } catch (e) {
@@ -173,15 +181,17 @@ export async function getLedgerSummary(
 export async function getDashboardData(
   filters: Pick<ListFilters, "range"> = {},
   recentLimit = 5,
+  client?: SupabaseClient,
 ): Promise<ServiceResult<DashboardData>> {
   try {
+    const db = client ?? supabase;
     const range: DateRangePreset = filters.range ?? "all";
     const bounds = range !== "all" ? getDateRangeBounds(range) : null;
     const [rangeResult, openResult, nStores, rpcResult] = await Promise.all([
-      fetchPurchasesForRange(range),
-      fetchOpenPurchases(),
-      storeCount(),
-      supabase.rpc("get_ledger_summary", {
+      fetchPurchasesForRange(range, db),
+      fetchOpenPurchases(undefined, db),
+      storeCount(db),
+      db.rpc("get_ledger_summary", {
         p_start: bounds?.start ?? null,
         p_end: bounds?.end ?? null,
       }),
@@ -235,15 +245,17 @@ export async function getDashboardData(
 
 export async function getReportData(
   filters: Pick<ListFilters, "range"> = {},
+  client?: SupabaseClient,
 ): Promise<ServiceResult<ReportData>> {
   try {
+    const db = client ?? supabase;
     const range: DateRangePreset = filters.range ?? "all";
     const bounds = range !== "all" ? getDateRangeBounds(range) : null;
     const [rangeResult, openAllResult, nStores, rpcResult] = await Promise.all([
-      fetchPurchasesForRange(range),
-      fetchOpenPurchases(),
-      storeCount(),
-      supabase.rpc("get_ledger_summary", {
+      fetchPurchasesForRange(range, db),
+      fetchOpenPurchases(undefined, db),
+      storeCount(db),
+      db.rpc("get_ledger_summary", {
         p_start: bounds?.start ?? null,
         p_end: bounds?.end ?? null,
       }),

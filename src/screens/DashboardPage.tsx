@@ -37,12 +37,28 @@ function greeting(): string {
   return "Good evening";
 }
 
-export function DashboardPage() {
+export function DashboardPage({
+  initialData,
+  initialRange = "month",
+}: {
+  initialData?: import("@/types").DashboardData;
+  initialRange?: DateRangePreset;
+} = {}) {
   useDocumentTitle("Home");
   const router = useRouter();
-  const [range, setRange] = useState<DateRangePreset>("month");
+  const [range, setRange] = useState<DateRangePreset>(initialRange);
 
-  const dashboard = useAsync(() => getDashboardData({ range }), [range]);
+  const dashboard = useAsync(
+    () => getDashboardData({ range }),
+    [range],
+    // When server provided initial data for the same range, keep it as initial display
+    // but still allow client refetch for subsequent range changes
+  );
+
+  // Use server initial data for first paint when range matches and no client data yet
+  const displayData = dashboard.data ?? (range === initialRange ? initialData : undefined);
+  const isInitialLoading = !displayData && dashboard.isLoading;
+  const displayError = dashboard.error && !displayData ? dashboard.error : null;
 
   return (
     <Page>
@@ -51,7 +67,7 @@ export function DashboardPage() {
         subtitle="Your grocery spend and credit at a glance"
       />
 
-      {dashboard.isLoading ? (
+      {isInitialLoading ? (
         <div className="mb-4 space-y-3">
           <SkeletonCard className="h-28" />
           <div className="grid grid-cols-2 gap-2">
@@ -61,11 +77,11 @@ export function DashboardPage() {
         </div>
       ) : null}
 
-      {dashboard.error && !dashboard.data ? (
-        <ErrorState message={dashboard.error} onRetry={dashboard.reload} />
+      {displayError ? (
+        <ErrorState message={displayError} onRetry={dashboard.reload} />
       ) : null}
 
-      {dashboard.data ? (
+      {displayData ? (
         <div
           className={
             dashboard.isRefreshing
@@ -78,7 +94,7 @@ export function DashboardPage() {
           <Section>
             <Card
               className={
-                dashboard.data.openTotal > 0
+                displayData.openTotal > 0
                   ? "border-warning/20 bg-warning-soft"
                   : "border-success/25 bg-success-soft"
               }
@@ -88,18 +104,18 @@ export function DashboardPage() {
               </p>
               <p
                 className={`money-display mt-2 text-[2.6rem] sm:text-5xl ${
-                  dashboard.data.openTotal > 0 ? "text-warning" : "text-success"
+                  displayData.openTotal > 0 ? "text-warning" : "text-success"
                 }`}
               >
-                {formatCurrency(dashboard.data.openTotal)}
+                {formatCurrency(displayData.openTotal)}
               </p>
               <p className="mt-2 text-sm text-ink-muted">
-                {dashboard.data.openCount === 0
+                {displayData.openCount === 0
                   ? "You’re all clear, nothing on credit."
-                  : `Across ${dashboard.data.openCount} open trip${dashboard.data.openCount === 1 ? "" : "s"}`}
+                  : `Across ${displayData.openCount} open trip${displayData.openCount === 1 ? "" : "s"}`}
               </p>
               <div className="mt-4 flex flex-wrap gap-2">
-                {dashboard.data.openTotal > 0 ? (
+                {displayData.openTotal > 0 ? (
                   <Button
                     size="sm"
                     variant="secondary"
@@ -133,14 +149,14 @@ export function DashboardPage() {
             <div className="grid grid-cols-2 gap-2 sm:gap-3">
               <StatCard
                 label="Spent"
-                value={formatCurrency(dashboard.data.summary.totalSpent)}
-                hint={`${dashboard.data.summary.purchaseCount} trips`}
+                value={formatCurrency(displayData.summary.totalSpent)}
+                hint={`${displayData.summary.purchaseCount} trips`}
                 icon={<Receipt />}
                 tone="brand"
               />
               <StatCard
                 label="Paid"
-                value={formatCurrency(dashboard.data.summary.totalPaid)}
+                value={formatCurrency(displayData.summary.totalPaid)}
                 hint="Toward groceries"
                 icon={<HandCoins />}
                 tone="success"
@@ -148,7 +164,7 @@ export function DashboardPage() {
             </div>
           </Section>
 
-          {dashboard.data.needsAttention.length > 0 ? (
+          {displayData.needsAttention.length > 0 ? (
             <Section
               title="Needs attention"
               action={
@@ -162,7 +178,7 @@ export function DashboardPage() {
             >
               <Card padding="none" className="overflow-hidden">
                 <ul className="divide-y divide-line">
-                  {dashboard.data.needsAttention.map((item) => (
+                  {displayData.needsAttention.map((item) => (
                     <PurchaseListItem
                       key={item.id}
                       purchase={item}
@@ -186,7 +202,7 @@ export function DashboardPage() {
               </Link>
             }
           >
-            {dashboard.data.recentPurchases.length === 0 ? (
+            {displayData.recentPurchases.length === 0 ? (
               <EmptyState
                 title="No trips in this period"
                 description="Log a shopping trip to start tracking spend and credit."
@@ -196,7 +212,7 @@ export function DashboardPage() {
             ) : (
               <Card padding="none" className="overflow-hidden">
                 <ul className="divide-y divide-line">
-                  {dashboard.data.recentPurchases.map((item) => (
+                  {displayData.recentPurchases.map((item) => (
                     <PurchaseListItem
                       key={item.id}
                       purchase={item}

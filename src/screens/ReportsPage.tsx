@@ -10,7 +10,8 @@ import {
   SegmentedControl,
   StatCard,
 } from "@/components/ui";
-import { AsyncContent } from "@/components/feedback/AsyncContent";
+import { ErrorState } from "@/components/layout/ErrorState";
+import { LoadingState } from "@/components/layout/LoadingState";
 import { PurchaseListItem } from "@/components/lists/PurchaseListItem";
 import { DATE_RANGE_OPTIONS } from "@/constants/filters";
 import { useAsync } from "@/hooks/useAsync";
@@ -19,10 +20,20 @@ import { getReportData } from "@/services";
 import type { DateRangePreset } from "@/types";
 import { formatCurrency } from "@/utils/format";
 
-export function ReportsPage() {
+export function ReportsPage({
+  initialData,
+  initialRange = "month",
+}: {
+  initialData?: import("@/types").ReportData;
+  initialRange?: DateRangePreset;
+} = {}) {
   useDocumentTitle("Reports");
-  const [range, setRange] = useState<DateRangePreset>("month");
+  const [range, setRange] = useState<DateRangePreset>(initialRange);
   const report = useAsync(() => getReportData({ range }), [range]);
+
+  const displayData = report.data ?? (range === initialRange ? initialData : undefined);
+  const isInitialLoading = !displayData && report.isLoading;
+  const displayError = report.error && !displayData ? report.error : null;
 
   return (
     <Page>
@@ -39,139 +50,121 @@ export function ReportsPage() {
         onChange={setRange}
       />
 
-      <AsyncContent
-        state={report}
-        loadingLabel="Building report…"
-        emptyTitle="No data yet"
-        emptyDescription="Add a few shopping trips to unlock spending insights."
-      >
-        {(data) => (
-          <>
-            <Section>
-              <div className="grid grid-cols-2 gap-2 sm:gap-3">
-                <StatCard
-                  label="Spent"
-                  value={formatCurrency(data.summary.totalSpent)}
-                  tone="brand"
-                  hint={`${data.summary.purchaseCount} trips`}
-                />
-                <StatCard
-                  label="Paid"
-                  value={formatCurrency(data.summary.totalPaid)}
-                  tone="success"
-                />
-                <StatCard
-                  label="Still owing"
-                  value={formatCurrency(data.summary.openBalances)}
-                  tone="warning"
-                  hint="All open credit"
-                />
-                <StatCard
-                  label="Avg trip"
-                  value={
-                    data.summary.purchaseCount > 0
-                      ? formatCurrency(
-                          data.summary.totalSpent / data.summary.purchaseCount,
-                        )
-                      : formatCurrency(0)
-                  }
-                />
-              </div>
-            </Section>
+      {isInitialLoading ? <LoadingState label="Building report…" /> : null}
+      {displayError ? <ErrorState message={displayError} onRetry={report.reload} /> : null}
+      {displayData ? (
+        <div
+          className={report.isRefreshing ? "opacity-70 transition-opacity" : undefined}
+          aria-busy={report.isRefreshing || undefined}
+        >
+          <Section>
+            <div className="grid grid-cols-2 gap-2 sm:gap-3">
+              <StatCard
+                label="Spent"
+                value={formatCurrency(displayData.summary.totalSpent)}
+                tone="brand"
+                hint={`${displayData.summary.purchaseCount} trips`}
+              />
+              <StatCard
+                label="Paid"
+                value={formatCurrency(displayData.summary.totalPaid)}
+                tone="success"
+              />
+              <StatCard
+                label="Still owing"
+                value={formatCurrency(displayData.summary.openBalances)}
+                tone="warning"
+                hint="All open credit"
+              />
+              <StatCard
+                label="Avg trip"
+                value={
+                  displayData.summary.purchaseCount > 0
+                    ? formatCurrency(displayData.summary.totalSpent / displayData.summary.purchaseCount)
+                    : formatCurrency(0)
+                }
+              />
+            </div>
+          </Section>
 
-            <Section title="Payment mix">
-              <Card className="space-y-3 text-left">
-                <StatusRow
-                  label="Paid"
-                  count={data.summary.paidCount}
-                  total={data.summary.purchaseCount}
-                  color="bg-success"
-                />
-                <StatusRow
-                  label="Partial"
-                  count={data.summary.partialCount}
-                  total={data.summary.purchaseCount}
-                  color="bg-warning"
-                />
-                <StatusRow
-                  label="Credit"
-                  count={data.summary.creditCount}
-                  total={data.summary.purchaseCount}
-                  color="bg-danger"
-                />
+          <Section title="Payment mix">
+            <Card className="space-y-3 text-left">
+              <StatusRow
+                label="Paid"
+                count={displayData.summary.paidCount}
+                total={displayData.summary.purchaseCount}
+                color="bg-success"
+              />
+              <StatusRow
+                label="Partial"
+                count={displayData.summary.partialCount}
+                total={displayData.summary.purchaseCount}
+                color="bg-warning"
+              />
+              <StatusRow
+                label="Credit"
+                count={displayData.summary.creditCount}
+                total={displayData.summary.purchaseCount}
+                color="bg-danger"
+              />
+            </Card>
+          </Section>
+
+          <Section title="Top stores by spend">
+            {displayData.topStores.length === 0 ? (
+              <Card>
+                <p className="text-sm text-ink-muted">
+                  No store-tagged trips in this period. Add a store when you log a purchase.
+                </p>
+              </Card>
+            ) : (
+              <Card padding="none" className="overflow-hidden">
+                <ul className="divide-y divide-line">
+                  {displayData.topStores.map((row, index) => (
+                    <li key={row.storeId} className="flex items-center gap-3 px-3 py-3 text-left sm:px-4">
+                      <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-brand-50 text-xs font-bold text-brand-800">
+                        {index + 1}
+                      </span>
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate text-sm font-medium text-ink">{row.storeName}</p>
+                        <p className="text-xs text-ink-muted">
+                          {row.purchaseCount} trip{row.purchaseCount === 1 ? "" : "s"}
+                          {row.totalCredit > 0 ? ` · owe ${formatCurrency(row.totalCredit)}` : ""}
+                        </p>
+                      </div>
+                      <p className="shrink-0 text-sm font-semibold text-ink">{formatCurrency(row.totalSpent)}</p>
+                    </li>
+                  ))}
+                </ul>
+              </Card>
+            )}
+          </Section>
+
+          {displayData.openPurchases.length > 0 ? (
+            <Section
+              title="Open credit"
+              action={
+                <Link href="/ledger" className="text-xs font-semibold text-brand-700">
+                  Full ledger
+                </Link>
+              }
+            >
+              <Card padding="none" className="overflow-hidden">
+                <ul className="divide-y divide-line">
+                  {displayData.openPurchases.map((p) => (
+                    <PurchaseListItem key={p.id} purchase={p} variant="ledger" to={`/purchases/${p.id}`} />
+                  ))}
+                </ul>
               </Card>
             </Section>
-
-            <Section title="Top stores by spend">
-              {data.topStores.length === 0 ? (
-                <Card>
-                  <p className="text-sm text-ink-muted">
-                    No store-tagged trips in this period. Add a store when you
-                    log a purchase.
-                  </p>
-                </Card>
-              ) : (
-                <Card padding="none" className="overflow-hidden">
-                  <ul className="divide-y divide-line">
-                    {data.topStores.map((row, index) => (
-                      <li
-                        key={row.storeId}
-                        className="flex items-center gap-3 px-3 py-3 text-left sm:px-4"
-                      >
-                        <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-brand-50 text-xs font-bold text-brand-800">
-                          {index + 1}
-                        </span>
-                        <div className="min-w-0 flex-1">
-                          <p className="truncate text-sm font-medium text-ink">
-                            {row.storeName}
-                          </p>
-                          <p className="text-xs text-ink-muted">
-                            {row.purchaseCount} trip
-                            {row.purchaseCount === 1 ? "" : "s"}
-                            {row.totalCredit > 0
-                              ? ` · owe ${formatCurrency(row.totalCredit)}`
-                              : ""}
-                          </p>
-                        </div>
-                        <p className="shrink-0 text-sm font-semibold text-ink">
-                          {formatCurrency(row.totalSpent)}
-                        </p>
-                      </li>
-                    ))}
-                  </ul>
-                </Card>
-              )}
-            </Section>
-
-            {data.openPurchases.length > 0 ? (
-              <Section
-                title="Open credit"
-                action={
-                  <Link
-                    href="/ledger"
-                    className="text-xs font-semibold text-brand-700"
-                  >
-                    Full ledger
-                  </Link>
-                }
-              >
-                <Card padding="none" className="overflow-hidden">
-                  <ul className="divide-y divide-line">
-                    {data.openPurchases.map((p) => (
-                      <PurchaseListItem
-                        key={p.id}
-                        purchase={p}
-                        variant="ledger"
-                        to={`/purchases/${p.id}`}
-                      />
-                    ))}
-                  </ul>
-                </Card>
-              </Section>
-            ) : null}
-          </>
-        )}
-      </AsyncContent>
+          ) : null}
+        </div>
+      ) : null}
+      {!displayData && !isInitialLoading && !displayError ? (
+        <Card>
+          <p className="text-sm text-ink-muted">No data yet. Add a few shopping trips to unlock insights.</p>
+        </Card>
+      ) : null}
     </Page>
   );
 }
