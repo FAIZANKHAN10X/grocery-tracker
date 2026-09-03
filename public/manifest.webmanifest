@@ -2,6 +2,7 @@
   "name": "Grocery Tracker",
   "short_name": "Groceries",
   "description": "Track grocery purchases, credit, and payments.",
+  "version": "3.0.0",
   "id": "/",
   "start_url": "/",
   "scope": "/",

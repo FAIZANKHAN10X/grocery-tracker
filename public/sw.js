@@ -2,7 +2,7 @@
  * Caches static app shell/assets only.
  * Never caches Supabase API, dynamic data, or local config.
  */
-const CACHE_VERSION = "gt-static-v1";
+const CACHE_VERSION = "gt-v3.0.0";
 const PRECACHE = [
   "/offline",
   "/manifest.webmanifest",

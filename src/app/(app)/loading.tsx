@@ -1,9 +1,12 @@
-import { LoadingState } from "@/components/layout/LoadingState";
+import { SkeletonCard, SkeletonHero, SkeletonList, SkeletonStats } from "@/components/layout/LoadingState";
 
 export default function AppLoading() {
   return (
-    <div className="flex min-h-[40dvh] items-center justify-center px-4 py-10">
-      <LoadingState label="Loading…" />
+    <div className="mx-auto max-w-lg animate-page space-y-3 px-4 py-4">
+      <SkeletonHero />
+      <SkeletonStats />
+      <SkeletonList rows={3} />
+      <SkeletonCard className="h-24" />
     </div>
   );
 }

@@ -7,14 +7,16 @@ import {
   BarChart3,
   CreditCard,
   LogOut,
-  MessageCircle,
+  Sparkles,
   Store,
 } from "lucide-react";
 import { Page, PageHeader } from "@/components/ui";
 import { AccountHeader } from "@/components/settings/AccountHeader";
+import { AIFunctionsPanel } from "@/components/settings/AIFunctionsPanel";
 import { AppearanceRow } from "@/components/settings/AppearanceRow";
 import { SettingsGroup, SettingsRow } from "@/components/settings/SettingsRow";
 import { SupabaseStatusSection } from "@/components/settings/SupabaseStatusSection";
+import { WhatsAppIcon } from "@/components/icons/WhatsAppIcon";
 import { useAuth } from "@/contexts/AuthProvider";
 import { useDocumentTitle } from "@/hooks/useDocumentTitle";
 
@@ -76,6 +78,7 @@ function SignOutRow() {
 
 export function SettingsPage() {
   useDocumentTitle("Settings");
+  const [aiOpen, setAiOpen] = useState(false);
 
   return (
     <Page>
@@ -119,12 +122,39 @@ export function SettingsPage() {
 
       <SettingsGroup label="Support">
         <SettingsRow
-          icon={MessageCircle}
+          icon={WhatsAppIcon}
+          iconBgClassName="bg-black text-white dark:bg-white dark:text-black"
+          iconClassName="size-5"
           label="Request a Feature"
-          description="Ideas and improvements? Message on WhatsApp"
+          description="message on whatsapp"
           externalHref={WHATSAPP_URL}
         />
+        <div className="pt-3">
+          <button
+            type="button"
+            onClick={() => setAiOpen(true)}
+            className="group relative flex w-full items-center gap-3 overflow-hidden rounded-[var(--radius-xl)] border border-brand-200/70 bg-gradient-to-br from-brand-50 via-surface to-brand-50/40 px-4 py-3.5 text-left shadow-[var(--shadow-card)] transition-all hover:border-brand-300 hover:shadow-md active:scale-[0.98]"
+          >
+            <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-ink text-surface shadow-sm transition-transform group-hover:scale-[1.03]">
+              <Sparkles className="size-4" aria-hidden />
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="flex items-center gap-2">
+                <span className="text-sm font-semibold tracking-tight text-ink">AI Functions</span>
+                <span className="rounded-full bg-brand-700 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-on-brand">
+                  New
+                </span>
+              </span>
+              <span className="mt-0.5 block text-xs text-ink-muted">Upcoming intelligence layer</span>
+            </span>
+            <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-surface-sunken text-ink-subtle transition-colors group-hover:bg-brand-50 group-hover:text-brand-700">
+              <ArrowUpRight className="size-3.5" aria-hidden />
+            </span>
+          </button>
+        </div>
       </SettingsGroup>
+
+      <AIFunctionsPanel open={aiOpen} onClose={() => setAiOpen(false)} />
 
       <SettingsGroup label="Account">
         <SignOutRow />
@@ -143,7 +173,7 @@ export function SettingsPage() {
           </button>
         </p>
         <p className="text-[11px] font-medium tabular-nums text-ink-subtle">
-          Grocery Tracker · v2.6.0
+          Grocery Tracker · v{process.env.NEXT_PUBLIC_APP_VERSION}
         </p>
       </footer>
     </Page>

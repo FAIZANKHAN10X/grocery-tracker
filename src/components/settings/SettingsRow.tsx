@@ -20,8 +20,10 @@ export function SettingsRow({
   href,
   externalHref,
   onClick,
+  iconBgClassName,
+  iconClassName,
 }: {
-  icon?: LucideIcon;
+  icon?: LucideIcon | React.ComponentType<{ className?: string }>;
   label: string;
   description?: ReactNode;
   /** Custom trailing content (status, control). Defaults to a chevron when actionable. */
@@ -33,6 +35,8 @@ export function SettingsRow({
   /** External URL — opens in a new tab with an external-link cue. */
   externalHref?: string;
   onClick?: () => void;
+  iconBgClassName?: string;
+  iconClassName?: string;
 }) {
   const actionable = Boolean(href ?? externalHref ?? onClick);
   const interactive = Boolean(href ?? externalHref ?? onClick);
@@ -53,10 +57,14 @@ export function SettingsRow({
         <span
           className={cn(
             "flex size-8 shrink-0 items-center justify-center rounded-lg",
-            danger ? "bg-danger-soft text-danger" : "bg-surface-sunken text-ink-muted",
+            iconBgClassName
+              ? iconBgClassName
+              : danger
+                ? "bg-danger-soft text-danger"
+                : "bg-surface-sunken text-ink-muted",
           )}
         >
-          <Icon className="size-4" aria-hidden />
+          <Icon className={cn("size-4", iconClassName)} aria-hidden />
         </span>
       ) : null}
 
