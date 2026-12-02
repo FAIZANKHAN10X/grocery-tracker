@@ -28,3 +28,6 @@ out
 *.sln
 *.sw?
 tsconfig.tsbuildinfo
+
+# Local knowledge graph — stays on disk for agent queries, never pushed
+graphify-out/
