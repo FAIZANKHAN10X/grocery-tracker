@@ -54,8 +54,12 @@ No real financial records, credentials, cookies, or tokens are recorded here.
 | Anon REST cannot read app tables | PASS | `stores`, `purchases`, `purchase_items`, `payments` all returned `[]`; `get_ledger_summary` returned `401 permission denied`. |
 | RLS policies scope by `auth.uid()` | PASS (static) | All four tables have per-operation `user_id = auth.uid()` policies. |
 | Two-account browser isolation | UNVERIFIED | Single-user allowlist; must not be modified for testing. |
-| Authenticated HTML is `private, no-store` | UNVERIFIED | Requires session; verify after Phase 6. |
+| Authenticated HTML is `private, no-store` | PASS (Phase 6) | Measured on all six data routes in an isolated throwaway copy with auth bypassed only there: `Cache-Control: private, no-cache, no-store, max-age=0, must-revalidate`, no `s-maxage`. The repository's auth was not modified. |
+| Four list routes are dynamic | PASS (Phase 6) | Build table: `/purchases`, `/ledger`, `/stores`, `/payments` are `ƒ`. |
+| No financial data in an unauthenticated response | PASS (Phase 6) | No cookie: all app routes return `307 → /login` with an empty body. |
+| List data visible with JavaScript disabled | UNVERIFIED | Requires a signed-in browser to load the server HTML. |
 | Vercel CDN does not `HIT` authenticated HTML | UNVERIFIED | Requires deployment/session; no deployment performed. |
+| Mutation then back navigation shows fresh totals | UNVERIFIED | Requires a signed-in browser. |
 | Back navigation after sign-out shows no data | UNVERIFIED | Requires browser; Chrome cookie-change bfcache eviction is the hypothesis to test. |
 | Sign-out clears local session before UI navigates | PASS (code inspection, Phase 3) | `signOut()` verifies via `getSession()` that no session remains; navigation happens only when `localCleared` is true. Runtime browser check: UNVERIFIED. |
 | Failed local sign-out is surfaced, not swallowed | PASS (code inspection, Phase 3) | Settings shows "Sign-out failed — try again" and stays put; blocked page shows the same state. Runtime check: UNVERIFIED. |

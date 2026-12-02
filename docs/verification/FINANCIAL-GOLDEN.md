@@ -81,7 +81,7 @@ Do not write real values into a committed file. Capture them into a local, git-i
 | 0 | Baseline | synthetic PASS; live UNVERIFIED |
 | 3 | Dependency update (Supabase numeric/query behaviour) | synthetic PASS; live UNVERIFIED |
 | 5 | Single initial fetch | synthetic PASS; live UNVERIFIED |
-| 6 | SSR data plumbing and filter defaults | pending |
+| 6 | SSR data plumbing and filter defaults | synthetic PASS; live UNVERIFIED |
 | 9 | Final release gate | pending |
 
 **Rule:** any mismatch stops the phase. Never "fix" a discrepancy by changing a test or a displayed value.

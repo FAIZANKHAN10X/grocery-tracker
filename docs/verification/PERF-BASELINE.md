@@ -80,10 +80,25 @@ The following require a signed-in browser session. The repository has no service
 
 Status: **UNVERIFIED**. Do not treat as PASS and do not promise percentage improvements.
 
+## Phase 6 route table (after SSR)
+
+`/`, `/reports`, `/purchases`, `/ledger`, `/stores`, `/payments` and
+`/purchases/[purchaseId]` are now dynamic (`ƒ`); `/login`, `/offline`,
+`/blocked`, `/settings` and `/purchases/new` remain static (`○`).
+
+Measured on the built app in an isolated throwaway copy with auth bypassed
+only there: all six data routes return
+`Cache-Control: private, no-cache, no-store, max-age=0, must-revalidate`.
+The unauthenticated shell was ~16.9 KB (no data, since the fake Supabase
+URL fails). This is not a performance measurement.
+
 ## Re-measurement points
 
 - After Phase 5 (single initial fetch): authenticated request count and LCP.
 - After Phase 6 (SSR lists): authenticated TTFB/LCP/JS for the four converted routes.
 - Phase 9: final comparison.
+
+All authenticated performance values remain **UNVERIFIED** until the owner
+captures them in a signed-in browser.
 
 Any performance claim in the final report must cite measured numbers from this file or its later revisions.
