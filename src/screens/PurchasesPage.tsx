@@ -21,14 +21,26 @@ import {
 } from "@/constants/filters";
 import { useAsync } from "@/hooks/useAsync";
 import { useDocumentTitle } from "@/hooks/useDocumentTitle";
-import { getPurchasesPage, PURCHASE_PAGE_SIZE } from "@/services";
+import {
+  getPurchasesPage,
+  PURCHASE_PAGE_SIZE,
+  type PaginatedPurchases,
+} from "@/services";
 import type { DateRangePreset, StatusFilter } from "@/types";
 
-export function PurchasesPage() {
+export function PurchasesPage({
+  initialData,
+  initialRange = "month",
+  initialStatus = "all",
+}: {
+  initialData?: PaginatedPurchases;
+  initialRange?: DateRangePreset;
+  initialStatus?: StatusFilter;
+} = {}) {
   useDocumentTitle("Purchases");
   const router = useRouter();
-  const [range, setRange] = useState<DateRangePreset>("month");
-  const [status, setStatus] = useState<StatusFilter>("all");
+  const [range, setRange] = useState<DateRangePreset>(initialRange);
+  const [status, setStatus] = useState<StatusFilter>(initialStatus);
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(0);
 
@@ -41,7 +53,13 @@ export function PurchasesPage() {
   const purchasesPage = useAsync(
     () => getPurchasesPage({ range, status, search: search.trim() || undefined }, { page, pageSize: PURCHASE_PAGE_SIZE }),
     [range, status, page, search],
-    { isEmpty: (data) => data.items.length === 0 },
+    {
+      isEmpty: (data) => data.items.length === 0,
+      initialData:
+        range === initialRange && status === initialStatus && !search
+          ? initialData
+          : undefined,
+    },
   );
 
   // Dataset-level search is now database-backed (search_purchases RPC)

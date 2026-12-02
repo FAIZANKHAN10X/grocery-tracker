@@ -17,12 +17,22 @@ import { PaymentListItem } from "@/components/lists/PaymentListItem";
 import { DATE_RANGE_OPTIONS } from "@/constants/filters";
 import { useAsync } from "@/hooks/useAsync";
 import { useDocumentTitle } from "@/hooks/useDocumentTitle";
-import { getPaymentsPage, PAYMENT_PAGE_SIZE } from "@/services";
+import {
+  getPaymentsPage,
+  PAYMENT_PAGE_SIZE,
+  type PaginatedPayments,
+} from "@/services";
 import type { DateRangePreset } from "@/types";
 
-export function PaymentsPage() {
+export function PaymentsPage({
+  initialData,
+  initialRange = "month",
+}: {
+  initialData?: PaginatedPayments;
+  initialRange?: DateRangePreset;
+} = {}) {
   useDocumentTitle("Payments");
-  const [range, setRange] = useState<DateRangePreset>("month");
+  const [range, setRange] = useState<DateRangePreset>(initialRange);
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(0);
 
@@ -36,6 +46,7 @@ export function PaymentsPage() {
     [range, page, search],
     {
       isEmpty: (data) => data.items.length === 0,
+      initialData: range === initialRange && !search ? initialData : undefined,
     },
   );
 

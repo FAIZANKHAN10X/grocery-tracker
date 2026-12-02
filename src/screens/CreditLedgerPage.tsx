@@ -34,16 +34,25 @@ function toggleId(ids: Set<string>, id: string): Set<string> {
   return next;
 }
 
-export function CreditLedgerPage() {
+export function CreditLedgerPage({
+  initialData,
+  initialRange = "all",
+}: {
+  initialData?: PurchaseWithStore[];
+  initialRange?: DateRangePreset;
+} = {}) {
   useDocumentTitle("Credit ledger");
   const router = useRouter();
-  const [range, setRange] = useState<DateRangePreset>("all");
+  const [range, setRange] = useState<DateRangePreset>(initialRange);
 
   // Only open balances (remaining > 0). Paid trips drop off automatically.
   const purchases = useAsync(
     () => getPurchases({ range, openOnly: true }),
     [range],
-    { isEmpty: (data) => data.length === 0 },
+    {
+      isEmpty: (data) => data.length === 0,
+      initialData: range === initialRange ? initialData : undefined,
+    },
   );
   const rows: PurchaseWithStore[] = useMemo(
     () => purchases.data ?? [],

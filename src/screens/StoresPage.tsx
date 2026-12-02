@@ -15,15 +15,21 @@ import { EmptyState } from "@/components/layout/EmptyState";
 import { useAsync } from "@/hooks/useAsync";
 import { useDocumentTitle } from "@/hooks/useDocumentTitle";
 import { getStores } from "@/services";
+import type { Store } from "@/types";
 import { formatCurrency } from "@/utils/format";
 import { initials } from "@/utils/string";
 
-export function StoresPage() {
+export function StoresPage({
+  initialData,
+}: {
+  initialData?: Store[];
+} = {}) {
   useDocumentTitle("Stores");
   const [search, setSearch] = useState("");
 
   const stores = useAsync(() => getStores(search.trim() ? { search } : {}), [search], {
     isEmpty: (data) => data.length === 0,
+    initialData: search ? undefined : initialData,
   });
 
   const filtered = stores.data ?? [];
