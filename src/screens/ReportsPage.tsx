@@ -29,9 +29,11 @@ export function ReportsPage({
 } = {}) {
   useDocumentTitle("Reports");
   const [range, setRange] = useState<DateRangePreset>(initialRange);
-  const report = useAsync(() => getReportData({ range }), [range]);
+  const report = useAsync(() => getReportData({ range }), [range], {
+    initialData: range === initialRange ? initialData : undefined,
+  });
 
-  const displayData = report.data ?? (range === initialRange ? initialData : undefined);
+  const displayData = report.data;
   const isInitialLoading = !displayData && report.isLoading;
   const displayError = report.error && !displayData ? report.error : null;
 

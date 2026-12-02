@@ -21,6 +21,12 @@ export interface UseAsyncOptions<T> {
    * Reduces layout thrash and unnecessary empty flashes.
    */
   keepPreviousData?: boolean;
+  /**
+   * Server-rendered first payload. When provided, the first client fetch is
+   * skipped (the data is already on screen); `reload()` and dependency
+   * changes still fetch normally.
+   */
+  initialData?: T | null;
 }
 
 /**
@@ -32,13 +38,23 @@ export function useAsync<T>(
   deps: readonly unknown[],
   options: UseAsyncOptions<T> = {},
 ): AsyncState<T> {
-  const { isEmpty: isEmptyFn, keepPreviousData = true } = options;
-  const [status, setStatus] = useState<AsyncStatus>("loading");
-  const [data, setData] = useState<T | null>(null);
+  const {
+    isEmpty: isEmptyFn,
+    keepPreviousData = true,
+    initialData,
+  } = options;
+  const hasInitialData = initialData !== undefined && initialData !== null;
+  const [status, setStatus] = useState<AsyncStatus>(
+    hasInitialData ? "success" : "loading",
+  );
+  const [data, setData] = useState<T | null>(initialData ?? null);
   const [error, setError] = useState<string | null>(null);
   const [tick, setTick] = useState(0);
   const requestId = useRef(0);
   const loaderRef = useRef(loader);
+  // One-shot: effects re-run on dependency changes and StrictMode remounts,
+  // so this must only suppress the very first load.
+  const skipFirstFetch = useRef(hasInitialData);
 
   // Keep loader current without forcing effect re-runs when callers inline lambdas.
   useEffect(() => {
@@ -50,14 +66,20 @@ export function useAsync<T>(
   }, []);
 
   useEffect(() => {
-    const id = ++requestId.current;
+    if (skipFirstFetch.current) {
+      skipFirstFetch.current = false;
+      return;
+    }
+
     // Data-fetch lifecycle: mark loading when deps change (intentional).
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- async load status machine
+    /* eslint-disable react-hooks/set-state-in-effect -- async load status machine */
+    const id = ++requestId.current;
     setStatus("loading");
     setError(null);
     if (!keepPreviousData) {
       setData(null);
     }
+    /* eslint-enable react-hooks/set-state-in-effect */
 
     void loaderRef
       .current()

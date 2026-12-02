@@ -51,12 +51,12 @@ export function DashboardPage({
   const dashboard = useAsync(
     () => getDashboardData({ range }),
     [range],
-    // When server provided initial data for the same range, keep it as initial display
-    // but still allow client refetch for subsequent range changes
+    // Server data for the initial range seeds state and skips the duplicate
+    // first fetch; later range changes and reload() still fetch.
+    { initialData: range === initialRange ? initialData : undefined },
   );
 
-  // Use server initial data for first paint when range matches and no client data yet
-  const displayData = dashboard.data ?? (range === initialRange ? initialData : undefined);
+  const displayData = dashboard.data;
   const isInitialLoading = !displayData && dashboard.isLoading;
   const displayError = dashboard.error && !displayData ? dashboard.error : null;
 
