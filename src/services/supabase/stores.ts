@@ -8,6 +8,7 @@ import { supabase } from "@/lib/supabase";
 import { getDateRangeBounds } from "@/utils/dateRange";
 import { roundMoney } from "@/utils/money";
 import { purchaseLabel } from "@/utils/purchase";
+import type { SupabaseClient } from "@supabase/supabase-js";
 import { err, ok, type ServiceResult } from "../result";
 import {
   mapPayment,
@@ -18,7 +19,9 @@ import {
   type DbStore,
 } from "./mappers";
 
-async function loadStoreTotals(): Promise<
+async function loadStoreTotals(
+  client?: SupabaseClient,
+): Promise<
   Map<
     string,
     {
@@ -29,8 +32,9 @@ async function loadStoreTotals(): Promise<
     }
   >
 > {
+  const db = client ?? supabase;
   // Prefer DB aggregation via RPC (single small result) — falls back to JS if RPC unavailable
-  const { data: rpcData, error: rpcError } = await supabase.rpc("get_store_totals");
+  const { data: rpcData, error: rpcError } = await db.rpc("get_store_totals");
   if (!rpcError && Array.isArray(rpcData)) {
     const map = new Map<
       string,
@@ -58,7 +62,7 @@ async function loadStoreTotals(): Promise<
     return map;
   }
 
-  const { data, error } = await supabase
+  const { data, error } = await db
     .from("purchases")
     .select("store_id, total_amount, amount_paid, balance_remaining");
 
@@ -104,9 +108,11 @@ async function loadStoreTotals(): Promise<
 
 export async function getStores(
   filters: ListFilters = {},
+  client?: SupabaseClient,
 ): Promise<ServiceResult<Store[]>> {
+  const db = client ?? supabase;
   try {
-    let query = supabase.from("stores").select("*").order("name", { ascending: true });
+    let query = db.from("stores").select("*").order("name", { ascending: true });
     const search = filters.search?.trim();
     if (search) {
       const escaped = search.replace(/[%_\\]/g, "\\$&");
@@ -118,7 +124,7 @@ export async function getStores(
 
     if (error) return err(error.message);
 
-    const totals = await loadStoreTotals();
+    const totals = await loadStoreTotals(db);
     const list = (data as DbStore[]).map((row) =>
       mapStore(row, totals.get(row.id)),
     );

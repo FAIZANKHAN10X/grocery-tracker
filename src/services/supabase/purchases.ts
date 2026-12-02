@@ -173,9 +173,13 @@ async function ensureStoreId(
   return ok(created.id as string);
 }
 
-async function fetchPurchasesByIds(ids: string[]): Promise<DbPurchase[]> {
+async function fetchPurchasesByIds(
+  ids: string[],
+  client?: SupabaseClient,
+): Promise<DbPurchase[]> {
   if (ids.length === 0) return [];
-  const { data, error } = await supabase
+  const db = client ?? supabase;
+  const { data, error } = await db
     .from("purchases")
     .select(PURCHASE_SELECT_LITE)
     .in("id", ids);
@@ -211,13 +215,15 @@ function applyServerPurchaseFilters<Q>(query: Q, filters: ListFilters): Q {
 
 export async function getPurchases(
   filters: ListFilters = {},
+  client?: SupabaseClient,
 ): Promise<ServiceResult<PurchaseWithStore[]>> {
+  const db = client ?? supabase;
   try {
     const search = filters.search?.trim();
     if (search) {
       // Dataset-level search via RPC — handles cross-table ILIKE correctly
       const bounds = filters.range && filters.range !== "all" ? getDateRangeBounds(filters.range) : null;
-      const { data, error } = await supabase.rpc("search_purchases", {
+      const { data, error } = await db.rpc("search_purchases", {
         p_search: search,
         p_store_id: filters.storeId ?? null,
         p_start: bounds?.start ?? null,
@@ -230,7 +236,7 @@ export async function getPurchases(
       if (error) return err(error.message);
       const row = data as { ids: string[]; total: number };
       const ids = (row.ids ?? []) as string[];
-      const dbRows = await fetchPurchasesByIds(ids);
+      const dbRows = await fetchPurchasesByIds(ids, db);
       // Reorder to RPC order (ids are already ordered)
       const byId = new Map(dbRows.map((r) => [r.id as string, r]));
       const ordered = ids.map((id) => byId.get(id)).filter(Boolean) as DbPurchase[];
@@ -239,7 +245,7 @@ export async function getPurchases(
     }
 
     const orderByBalance = Boolean(filters.openOnly);
-    let query = supabase.from("purchases").select(PURCHASE_SELECT_LITE);
+    let query = db.from("purchases").select(PURCHASE_SELECT_LITE);
     query = applyServerPurchaseFilters(query, filters);
     if (orderByBalance) {
       query = query.order("balance_remaining", { ascending: false }).order("purchase_date", { ascending: false });
@@ -261,7 +267,9 @@ export async function getPurchases(
 export async function getPurchasesPage(
   filters: ListFilters = {},
   pagination: { page?: number; pageSize?: number } = {},
+  client?: SupabaseClient,
 ): Promise<ServiceResult<PaginatedPurchases>> {
+  const db = client ?? supabase;
   try {
     const page = Math.max(0, pagination.page ?? 0);
     const pageSize = pagination.pageSize ?? PURCHASE_PAGE_SIZE;
@@ -269,7 +277,7 @@ export async function getPurchasesPage(
 
     if (search) {
       const bounds = filters.range && filters.range !== "all" ? getDateRangeBounds(filters.range) : null;
-      const { data, error } = await supabase.rpc("search_purchases", {
+      const { data, error } = await db.rpc("search_purchases", {
         p_search: search,
         p_store_id: filters.storeId ?? null,
         p_start: bounds?.start ?? null,
@@ -283,7 +291,7 @@ export async function getPurchasesPage(
       const row = data as { ids: string[]; total: number };
       const ids = (row.ids ?? []) as string[];
       const total = Number(row.total ?? 0);
-      const dbRows = await fetchPurchasesByIds(ids);
+      const dbRows = await fetchPurchasesByIds(ids, db);
       const byId = new Map(dbRows.map((r) => [r.id as string, r]));
       const ordered = ids.map((id) => byId.get(id)).filter(Boolean) as DbPurchase[];
       const items = ordered.map(mapPurchaseWithStore);
@@ -295,7 +303,7 @@ export async function getPurchasesPage(
     const to = from + pageSize - 1;
     const orderByBalance = Boolean(filters.openOnly);
 
-    let query = supabase
+    let query = db
       .from("purchases")
       .select(PURCHASE_SELECT_LITE, { count: "exact" });
     query = applyServerPurchaseFilters(query, filters);

@@ -60,10 +60,14 @@ const PAYMENT_SELECT_WITH_PURCHASE_INNER = `
   )
 `;
 
-async function fetchPaymentsByIds(ids: string[]): Promise<DbPayment[]> {
+async function fetchPaymentsByIds(
+  ids: string[],
+  client?: SupabaseClient,
+): Promise<DbPayment[]> {
   if (ids.length === 0) return [];
   // Use the non-inner select; ids are already filtered by store via RPC
-  const { data, error } = await supabase
+  const db = client ?? supabase;
+  const { data, error } = await db
     .from("payments")
     .select(PAYMENT_SELECT_WITH_PURCHASE)
     .in("id", ids);
@@ -147,14 +151,16 @@ export async function getPayments(
 export async function getPaymentsPage(
   filters: ListFilters = {},
   pagination: { page?: number; pageSize?: number } = {},
+  client?: SupabaseClient,
 ): Promise<ServiceResult<PaginatedPayments>> {
+  const db = client ?? supabase;
   try {
     const page = Math.max(0, pagination.page ?? 0);
     const pageSize = pagination.pageSize ?? PAYMENT_PAGE_SIZE;
     const search = filters.search?.trim();
     if (search) {
       const bounds = filters.range && filters.range !== "all" ? getDateRangeBounds(filters.range) : null;
-      const { data, error } = await supabase.rpc("search_payments", {
+      const { data, error } = await db.rpc("search_payments", {
         p_search: search,
         p_store_id: filters.storeId ?? null,
         p_start: bounds?.start ?? null,
@@ -166,7 +172,7 @@ export async function getPaymentsPage(
       const row = data as { ids: string[]; total: number };
       const ids = (row.ids ?? []) as string[];
       const total = Number(row.total ?? 0);
-      const dbRows = await fetchPaymentsByIds(ids) as unknown as (DbPayment & { purchases: DbPurchase | null })[];
+      const dbRows = await fetchPaymentsByIds(ids, db) as unknown as (DbPayment & { purchases: DbPurchase | null })[];
       const items: PaymentWithDetails[] = dbRows.map((r) => {
         const rowAny = r as unknown as DbPayment & { purchases: DbPurchase | null };
         const payment = mapPayment(rowAny as DbPayment);
@@ -187,7 +193,7 @@ export async function getPaymentsPage(
 
     const useInner = Boolean(filters.storeId);
     const select = useInner ? PAYMENT_SELECT_WITH_PURCHASE_INNER : PAYMENT_SELECT_WITH_PURCHASE;
-    let query = supabase.from("payments").select(select, { count: "exact" });
+    let query = db.from("payments").select(select, { count: "exact" });
 
     if (filters.storeId) {
       query = query.eq("purchases.store_id", filters.storeId);
