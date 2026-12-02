@@ -60,6 +60,8 @@ No real financial records, credentials, cookies, or tokens are recorded here.
 | List data visible with JavaScript disabled | UNVERIFIED | Requires a signed-in browser to load the server HTML. |
 | Per-route tab titles | PASS (Phase 7) | Server HTML titles verified for `/purchases`, `/purchases/new`, `/ledger`, `/stores`, `/payments`, `/reports`, `/settings`, matching the previous client titles. Client-navigation duplicate-title/hydration warnings: UNVERIFIED. |
 | Typed routes build | PASS (Phase 7) | `typedRoutes: true`; 3 prop types changed to `AppHref` (one alias, 0 casts); `next typegen && tsc` clean. |
+| Manifest parses and stays installable | PASS (Phase 8) | Served as `application/manifest+json`; name, short_name, start_url, display, 192/512 icons present; shortcuts `/purchases/new` and `/ledger`. |
+| Installed-app long-press shortcuts | UNVERIFIED | Requires a real Android install; no device available. |
 | Vercel CDN does not `HIT` authenticated HTML | UNVERIFIED | Requires deployment/session; no deployment performed. |
 | Mutation then back navigation shows fresh totals | UNVERIFIED | Requires a signed-in browser. |
 | Back navigation after sign-out shows no data | UNVERIFIED | Requires browser; Chrome cookie-change bfcache eviction is the hypothesis to test. |

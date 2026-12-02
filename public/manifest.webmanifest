@@ -7,12 +7,41 @@
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
+  "display_override": ["standalone"],
   "orientation": "portrait-primary",
   "background_color": "#f6f2ea",
   "theme_color": "#195a41",
   "lang": "en",
   "dir": "ltr",
   "categories": ["finance", "productivity", "utilities"],
+  "shortcuts": [
+    {
+      "name": "Add purchase",
+      "short_name": "Add",
+      "description": "Log a new shopping trip",
+      "url": "/purchases/new",
+      "icons": [
+        {
+          "src": "/icons/icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "Credit ledger",
+      "short_name": "Ledger",
+      "description": "Open balances and settle up",
+      "url": "/ledger",
+      "icons": [
+        {
+          "src": "/icons/icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    }
+  ],
   "icons": [
     {
       "src": "/icons/icon-192.png",
