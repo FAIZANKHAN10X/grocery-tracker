@@ -101,4 +101,12 @@ URL fails). This is not a performance measurement.
 All authenticated performance values remain **UNVERIFIED** until the owner
 captures them in a signed-in browser.
 
+## v3.1.0 final
+
+Final gate (2026-12-02, Node 24.16.0): lint, typegen, tsc, 88 tests and build
+pass. Route table: `/`, `/reports`, `/purchases`, `/ledger`, `/stores`,
+`/payments`, `/purchases/[purchaseId]` and `/auth/callback` dynamic; `/login`,
+`/offline`, `/blocked`, `/settings`, `/purchases/new` static. No authenticated
+performance numbers were captured; none are claimed.
+
 Any performance claim in the final report must cite measured numbers from this file or its later revisions.
