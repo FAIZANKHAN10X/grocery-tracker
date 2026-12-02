@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Database, HardDrive } from "lucide-react";
+import { Database } from "lucide-react";
 import { SettingsRow } from "@/components/settings/SettingsRow";
 import {
   checkSupabaseAuthHealth,
@@ -116,7 +116,7 @@ export function SupabaseStatusSection() {
         right={<StatusPill state={dbProbe} label={dbProbe === "ok" ? "Connected" : dbProbe === "fail" ? "Unreachable" : "Checking…"} />}
       />
       <SettingsRow
-        icon={HardDrive}
+        icon={Database}
         label="Storage"
         description="Receipts stay out of the cloud"
         right={<StatusPill state="idle" label="Not used" />}
