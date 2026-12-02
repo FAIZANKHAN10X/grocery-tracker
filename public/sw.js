@@ -1,8 +1,8 @@
 /* Grocery Tracker service worker
- * Caches static app shell/assets only.
- * Never caches Supabase API, dynamic data, or local config.
+ * Caches static assets and the data-free /offline page only.
+ * Never caches navigation HTML, Supabase API, dynamic data, or local config.
  */
-const CACHE_VERSION = "gt-v3.0.0";
+const CACHE_VERSION = "gt-v3.1.0";
 const PRECACHE = [
   "/offline",
   "/manifest.webmanifest",
@@ -83,29 +83,18 @@ self.addEventListener("fetch", (event) => {
   // Cross-origin (except we only cache same-origin static): network only
   if (url.origin !== self.location.origin) return;
 
-  // App shell navigations: network-first, caching the latest successful HTML.
-  // Offline falls back to the most recent cached page, then /offline — so a
-  // deploy never leaves a stale shell referencing dead hashed chunks.
+  // Navigations: network-only. Response HTML contains user data (server-
+  // rendered totals, balances, purchase rows), so it must never enter Cache
+  // Storage. Offline navigations fall back to the precached /offline page.
   if (request.mode === "navigate") {
     event.respondWith(
-      fetch(request)
-        .then((response) => {
-          if (response && response.ok && response.type === "basic") {
-            const copy = response.clone();
-            void caches.open(CACHE_VERSION).then((cache) => {
-              void cache.put(request, copy);
-            });
-          }
-          return response;
-        })
-        .catch(async () => {
-          const cache = await caches.open(CACHE_VERSION);
-          return (
-            (await cache.match(request)) ||
-            (await cache.match("/offline")) ||
-            new Response("You are offline.", { status: 503 })
-          );
-        }),
+      fetch(request).catch(async () => {
+        const cache = await caches.open(CACHE_VERSION);
+        return (
+          (await cache.match("/offline")) ||
+          new Response("You are offline.", { status: 503 })
+        );
+      }),
     );
     return;
   }

@@ -47,8 +47,8 @@ No real financial records, credentials, cookies, or tokens are recorded here.
 |---|---|---|
 | Public `/login` and `/offline` cache headers | PASS | `s-maxage=31536000`, data-free static pages. |
 | `/sw.js`, manifest revalidation headers | PASS | `public, max-age=0` observed locally; Vercel adds `must-revalidate`. |
-| SW Cache Storage contains no HTML | **FAIL (code inspection)** | `public/sw.js` caches every same-origin navigation response; `/` and `/reports` are already SSR with financial data. Phase 1 fixes this. Runtime Cache Storage inspection: UNVERIFIED. |
-| Old cache purged on SW upgrade | UNVERIFIED | Code has `activate` sweep; runtime upgrade not exercised. |
+| SW Cache Storage contains no HTML | PASS (code inspection, Phase 1) | Navigation responses are no longer written to Cache Storage; only `/offline` and static assets are cached. Runtime Cache Storage inspection: UNVERIFIED. |
+| Old cache purged on SW upgrade | UNVERIFIED | `CACHE_VERSION` bumped to `gt-v3.1.0`; `activate` deletes every other cache. Runtime upgrade not exercised. |
 | Supabase requests bypass SW | PASS (code inspection) | `isSupabaseRequest` returns early. |
 | Supabase REST not cached by CDN | PASS (live header check) | `cf-cache-status: DYNAMIC` on `/rest/v1/purchases`. |
 | Anon REST cannot read app tables | PASS | `stores`, `purchases`, `purchase_items`, `payments` all returned `[]`; `get_ledger_summary` returned `401 permission denied`. |
