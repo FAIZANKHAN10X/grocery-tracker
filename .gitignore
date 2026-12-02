@@ -31,3 +31,7 @@ tsconfig.tsbuildinfo
 
 # Local knowledge graph — stays on disk for agent queries, never pushed
 graphify-out/
+
+# Generated files
+next-env.d.ts
+supabase/.temp/
