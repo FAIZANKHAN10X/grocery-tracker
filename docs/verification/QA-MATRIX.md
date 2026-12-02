@@ -1,0 +1,68 @@
+# Browser and PWA QA Matrix — v3.0.0 baseline
+
+Captured: 2026-12-02  
+Commit: `3a978ce` (v3.0.0)
+
+Status values: **PASS**, **FAIL**, **UNVERIFIED**.  
+A flow is PASS only when it was actually exercised. Anything requiring a signed-in browser, a real device, or Cache Storage inspection is UNVERIFIED until the owner runs it.
+
+No real financial records, credentials, cookies, or tokens are recorded here.
+
+## Environment coverage
+
+| Environment | Status |
+|---|---|
+| Desktop Chrome 1440×900 | UNVERIFIED (signed-in flows) |
+| Chrome emulation Pixel 7 | UNVERIFIED |
+| Chrome emulation iPhone 14 Pro | UNVERIFIED |
+| 320px width stress | UNVERIFIED |
+| Real installed Android PWA | UNVERIFIED — required before production release |
+| iOS Safari / installed PWA | UNVERIFIED — required before production release |
+
+## Functional flows
+
+| # | Flow | Baseline status | Notes |
+|---|---|---|---|
+| 1 | Logged-out deep link → `/login` | PASS | `curl` to `/`, `/purchases`, `/ledger`, `/stores`, `/payments`, `/reports` all returned `307 → /login` with no cookie. |
+| 2 | Google login → intended page | UNVERIFIED | Requires interactive OAuth. |
+| 3 | Dashboard range switch, refresh, back/forward | UNVERIFIED | Requires session. |
+| 4 | Purchases range/status/search/pagination/back | UNVERIFIED | Requires session. |
+| 5 | Add purchase paid/partial/credit + validation | UNVERIFIED | Requires session. |
+| 6 | Detail: payment, edit, delete/confirm | UNVERIFIED | Requires session. |
+| 7 | Ledger open balances + settle | UNVERIFIED | Requires session. |
+| 8 | Stores list/search/detail | UNVERIFIED | Requires session. |
+| 9 | Payments list/search/pagination | UNVERIFIED | Requires session. |
+| 10 | Reports range switch | UNVERIFIED | Requires session. |
+| 11 | Settings theme toggle + sign out | UNVERIFIED | Requires session. |
+| 12 | Blocked user path | UNVERIFIED | Requires a blocked account; allowlist must not be changed for testing. |
+| 13 | Offline banner, navigation, `/offline` | UNVERIFIED | `/offline` returns 200; SW runtime not inspected. |
+| 14 | PWA install, launch, shortcut, upgrade | UNVERIFIED | Requires real device/browser. |
+| 15 | Sign out → Back; sign out → refresh; tab A → tab B | UNVERIFIED | Requires session and browser bfcache inspection. |
+| 16 | 320px overflow, keyboard focus in sheets | UNVERIFIED | Requires browser viewport testing. |
+| 17 | Supabase responses not served from disk/memory cache | UNVERIFIED | Requires signed-in DevTools Network panel. |
+
+## Cache and security checks
+
+| Check | Baseline status | Notes |
+|---|---|---|
+| Public `/login` and `/offline` cache headers | PASS | `s-maxage=31536000`, data-free static pages. |
+| `/sw.js`, manifest revalidation headers | PASS | `public, max-age=0` observed locally; Vercel adds `must-revalidate`. |
+| SW Cache Storage contains no HTML | **FAIL (code inspection)** | `public/sw.js` caches every same-origin navigation response; `/` and `/reports` are already SSR with financial data. Phase 1 fixes this. Runtime Cache Storage inspection: UNVERIFIED. |
+| Old cache purged on SW upgrade | UNVERIFIED | Code has `activate` sweep; runtime upgrade not exercised. |
+| Supabase requests bypass SW | PASS (code inspection) | `isSupabaseRequest` returns early. |
+| Supabase REST not cached by CDN | PASS (live header check) | `cf-cache-status: DYNAMIC` on `/rest/v1/purchases`. |
+| Anon REST cannot read app tables | PASS | `stores`, `purchases`, `purchase_items`, `payments` all returned `[]`; `get_ledger_summary` returned `401 permission denied`. |
+| RLS policies scope by `auth.uid()` | PASS (static) | All four tables have per-operation `user_id = auth.uid()` policies. |
+| Two-account browser isolation | UNVERIFIED | Single-user allowlist; must not be modified for testing. |
+| Authenticated HTML is `private, no-store` | UNVERIFIED | Requires session; verify after Phase 6. |
+| Vercel CDN does not `HIT` authenticated HTML | UNVERIFIED | Requires deployment/session; no deployment performed. |
+| Back navigation after sign-out shows no data | UNVERIFIED | Requires browser; Chrome cookie-change bfcache eviction is the hypothesis to test. |
+
+## Financial checks
+
+| Check | Baseline status | Notes |
+|---|---|---|
+| Synthetic fixture arithmetic | PASS | `src/services/financial-invariants.test.ts` (5 tests). |
+| Live UI totals vs golden record | UNVERIFIED | Requires owner signed-in capture. |
+| Payment history sum vs amountPaid | UNVERIFIED | Requires owner signed-in capture. |
+| Ledger open total vs sum of open balances | UNVERIFIED | Requires owner signed-in capture. |
