@@ -13,7 +13,6 @@ import { AsyncContent } from "@/components/feedback/AsyncContent";
 import { FilteredEmpty } from "@/components/feedback/FilteredEmpty";
 import { EmptyState } from "@/components/layout/EmptyState";
 import { useAsync } from "@/hooks/useAsync";
-import { useDocumentTitle } from "@/hooks/useDocumentTitle";
 import { getStores } from "@/services";
 import type { Store } from "@/types";
 import { formatCurrency } from "@/utils/format";
@@ -24,7 +23,6 @@ export function StoresPage({
 }: {
   initialData?: Store[];
 } = {}) {
-  useDocumentTitle("Stores");
   const [search, setSearch] = useState("");
 
   const stores = useAsync(() => getStores(search.trim() ? { search } : {}), [search], {

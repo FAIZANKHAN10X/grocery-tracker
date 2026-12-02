@@ -5,8 +5,13 @@ import {
   PAYMENT_PAGE_SIZE,
   type PaginatedPayments,
 } from "@/services";
+import type { Metadata } from "next";
 
 /** Payments list — server-rendered first page; filters stay client-side. */
+export const metadata: Metadata = {
+  title: "Payments",
+};
+
 export default async function PaymentsRoute() {
   let initialData: PaginatedPayments | undefined;
   try {

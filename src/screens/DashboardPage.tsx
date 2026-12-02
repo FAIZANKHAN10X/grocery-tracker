@@ -2,6 +2,7 @@
 
 import { useState, type ReactNode } from "react";
 import Link from "next/link";
+import type { AppHref } from "@/types/routes";
 import { useRouter } from "next/navigation";
 import {
   ArrowRight,
@@ -255,7 +256,7 @@ function QuickLink({
   label,
   icon,
 }: {
-  href: string;
+  href: AppHref;
   label: string;
   icon?: ReactNode;
 }) {

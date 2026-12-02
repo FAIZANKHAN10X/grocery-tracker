@@ -20,7 +20,6 @@ import {
   STATUS_FILTER_OPTIONS,
 } from "@/constants/filters";
 import { useAsync } from "@/hooks/useAsync";
-import { useDocumentTitle } from "@/hooks/useDocumentTitle";
 import {
   getPurchasesPage,
   PURCHASE_PAGE_SIZE,
@@ -37,7 +36,6 @@ export function PurchasesPage({
   initialRange?: DateRangePreset;
   initialStatus?: StatusFilter;
 } = {}) {
-  useDocumentTitle("Purchases");
   const router = useRouter();
   const [range, setRange] = useState<DateRangePreset>(initialRange);
   const [status, setStatus] = useState<StatusFilter>(initialStatus);

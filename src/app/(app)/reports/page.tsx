@@ -2,6 +2,11 @@ import { createClient } from "@/lib/supabase/server";
 import { ReportsPage } from "@/screens/ReportsPage";
 import { getReportData } from "@/services/supabase/ledger";
 import type { ReportData } from "@/types";
+import type { Metadata } from "next";
+
+export const metadata: Metadata = {
+  title: "Reports",
+};
 
 export default async function ReportsRoute() {
   let initialData: ReportData | undefined;

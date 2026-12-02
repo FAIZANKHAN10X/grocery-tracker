@@ -5,8 +5,13 @@ import {
   PURCHASE_PAGE_SIZE,
   type PaginatedPurchases,
 } from "@/services";
+import type { Metadata } from "next";
 
 /** Purchases list — server-rendered first page; filters stay client-side. */
+export const metadata: Metadata = {
+  title: "Purchases",
+};
+
 export default async function PurchasesRoute() {
   let initialData: PaginatedPurchases | undefined;
   try {

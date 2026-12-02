@@ -16,7 +16,6 @@ import {
   StatusBadge,
 } from "@/components/ui";
 import { useAsync } from "@/hooks/useAsync";
-import { useDocumentTitle } from "@/hooks/useDocumentTitle";
 import { getStores } from "@/services";
 import { createPurchaseAction } from "@/app/actions/purchases";
 import type { PaymentMode } from "@/types";
@@ -52,7 +51,6 @@ function newLocalId(): string {
  * Store list is optional context; an empty store list must never hide the form.
  */
 export function AddPurchasePage() {
-  useDocumentTitle("Add purchase");
   const router = useRouter();
 
   // Optional: populate store dropdown. Not required to show the form.

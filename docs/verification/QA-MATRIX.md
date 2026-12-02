@@ -58,6 +58,8 @@ No real financial records, credentials, cookies, or tokens are recorded here.
 | Four list routes are dynamic | PASS (Phase 6) | Build table: `/purchases`, `/ledger`, `/stores`, `/payments` are `ƒ`. |
 | No financial data in an unauthenticated response | PASS (Phase 6) | No cookie: all app routes return `307 → /login` with an empty body. |
 | List data visible with JavaScript disabled | UNVERIFIED | Requires a signed-in browser to load the server HTML. |
+| Per-route tab titles | PASS (Phase 7) | Server HTML titles verified for `/purchases`, `/purchases/new`, `/ledger`, `/stores`, `/payments`, `/reports`, `/settings`, matching the previous client titles. Client-navigation duplicate-title/hydration warnings: UNVERIFIED. |
+| Typed routes build | PASS (Phase 7) | `typedRoutes: true`; 3 prop types changed to `AppHref` (one alias, 0 casts); `next typegen && tsc` clean. |
 | Vercel CDN does not `HIT` authenticated HTML | UNVERIFIED | Requires deployment/session; no deployment performed. |
 | Mutation then back navigation shows fresh totals | UNVERIFIED | Requires a signed-in browser. |
 | Back navigation after sign-out shows no data | UNVERIFIED | Requires browser; Chrome cookie-change bfcache eviction is the hypothesis to test. |

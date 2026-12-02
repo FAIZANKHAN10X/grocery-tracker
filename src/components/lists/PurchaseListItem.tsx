@@ -1,4 +1,5 @@
 import Link from "next/link";
+import type { AppHref } from "@/types/routes";
 import { Check } from "lucide-react";
 import type { Purchase, PurchaseWithStore } from "@/types";
 import { StatusBadge } from "@/components/ui";
@@ -42,7 +43,7 @@ export function PurchaseListItem({
   purchase: PurchaseRow;
   variant?: "default" | "ledger" | "detail";
   className?: string;
-  to?: string;
+  to?: AppHref;
   selectable?: boolean;
   selected?: boolean;
   onToggleSelect?: () => void;

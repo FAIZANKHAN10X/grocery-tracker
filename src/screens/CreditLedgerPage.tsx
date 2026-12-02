@@ -17,7 +17,6 @@ import { ConfirmDialog } from "@/components/feedback/ConfirmDialog";
 import { PurchaseListItem } from "@/components/lists/PurchaseListItem";
 import { DATE_RANGE_OPTIONS } from "@/constants/filters";
 import { useAsync } from "@/hooks/useAsync";
-import { useDocumentTitle } from "@/hooks/useDocumentTitle";
 import { getPurchases } from "@/services";
 import { settlePurchasesAction } from "@/app/actions/ledger";
 import type { DateRangePreset, PurchaseWithStore } from "@/types";
@@ -41,7 +40,6 @@ export function CreditLedgerPage({
   initialData?: PurchaseWithStore[];
   initialRange?: DateRangePreset;
 } = {}) {
-  useDocumentTitle("Credit ledger");
   const router = useRouter();
   const [range, setRange] = useState<DateRangePreset>(initialRange);
 

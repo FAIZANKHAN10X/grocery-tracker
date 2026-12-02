@@ -15,7 +15,6 @@ import { LoadingState } from "@/components/layout/LoadingState";
 import { PurchaseListItem } from "@/components/lists/PurchaseListItem";
 import { DATE_RANGE_OPTIONS } from "@/constants/filters";
 import { useAsync } from "@/hooks/useAsync";
-import { useDocumentTitle } from "@/hooks/useDocumentTitle";
 import { getReportData } from "@/services";
 import type { DateRangePreset } from "@/types";
 import { formatCurrency } from "@/utils/format";
@@ -27,7 +26,6 @@ export function ReportsPage({
   initialData?: import("@/types").ReportData;
   initialRange?: DateRangePreset;
 } = {}) {
-  useDocumentTitle("Reports");
   const [range, setRange] = useState<DateRangePreset>(initialRange);
   const report = useAsync(() => getReportData({ range }), [range], {
     initialData: range === initialRange ? initialData : undefined,

@@ -16,7 +16,6 @@ import { FilteredEmpty } from "@/components/feedback/FilteredEmpty";
 import { PaymentListItem } from "@/components/lists/PaymentListItem";
 import { DATE_RANGE_OPTIONS } from "@/constants/filters";
 import { useAsync } from "@/hooks/useAsync";
-import { useDocumentTitle } from "@/hooks/useDocumentTitle";
 import {
   getPaymentsPage,
   PAYMENT_PAGE_SIZE,
@@ -31,7 +30,6 @@ export function PaymentsPage({
   initialData?: PaginatedPayments;
   initialRange?: DateRangePreset;
 } = {}) {
-  useDocumentTitle("Payments");
   const [range, setRange] = useState<DateRangePreset>(initialRange);
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(0);

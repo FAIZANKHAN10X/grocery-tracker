@@ -18,7 +18,6 @@ import { SettingsGroup, SettingsRow } from "@/components/settings/SettingsRow";
 import { SupabaseStatusSection } from "@/components/settings/SupabaseStatusSection";
 import { WhatsAppIcon } from "@/components/icons/WhatsAppIcon";
 import { useAuth } from "@/contexts/AuthProvider";
-import { useDocumentTitle } from "@/hooks/useDocumentTitle";
 
 const WHATSAPP_URL = "https://wa.me/917895984207";
 const INSTAGRAM_HANDLE = "fznmco";
@@ -97,7 +96,6 @@ function SignOutRow() {
 }
 
 export function SettingsPage() {
-  useDocumentTitle("Settings");
   const [aiOpen, setAiOpen] = useState(false);
 
   return (

@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
+import type { AppHref } from "@/types/routes";
 import { ArrowUpRight, ChevronRight, type LucideIcon } from "lucide-react";
 import { cn } from "@/utils/cn";
 
@@ -31,7 +32,7 @@ export function SettingsRow({
   divider?: boolean;
   danger?: boolean;
   /** Internal navigation (Next Link). */
-  href?: string;
+  href?: AppHref;
   /** External URL — opens in a new tab with an external-link cue. */
   externalHref?: string;
   onClick?: () => void;
