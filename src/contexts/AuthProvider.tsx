@@ -16,12 +16,23 @@ import {
   getAuthCallbackUrl,
 } from "@/lib/supabase";
 
+/**
+ * Sign-out outcome. `localCleared` means this device no longer holds a
+ * session (verified, not assumed); `remoteRevoked` means the server-side
+ * token revocation succeeded too. A device can be locally signed out while
+ * remote revocation fails (offline, 5xx) — that is not a failure to hide.
+ */
+export type SignOutResult = {
+  localCleared: boolean;
+  remoteRevoked: boolean;
+};
+
 type AuthContextValue = {
   session: Session | null;
   user: User | null;
   loading: boolean;
   signInWithGoogle: () => Promise<{ ok: true } | { ok: false; error: string }>;
-  signOut: () => Promise<void>;
+  signOut: () => Promise<SignOutResult>;
 };
 
 const AuthContext = createContext<AuthContextValue | null>(null);
@@ -80,10 +91,45 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return { ok: true as const };
   }, []);
 
-  const signOut = useCallback(async () => {
+  const signOut = useCallback(async (): Promise<SignOutResult> => {
     const supabase = createClient();
-    await supabase.auth.signOut();
-    setSession(null);
+
+    // Global sign-out revokes server-side and clears this device. Supabase
+    // 2.120 keeps the local session when that request fails, so a failure
+    // here must not be reported as success.
+    let remoteRevoked = false;
+    try {
+      const { error } = await supabase.auth.signOut();
+      remoteRevoked = !error;
+    } catch {
+      remoteRevoked = false;
+    }
+
+    if (!remoteRevoked) {
+      // Local scope removes this device's session before the revoke request,
+      // so it still works offline. Any error here surfaces via verification.
+      try {
+        await supabase.auth.signOut({ scope: "local" });
+      } catch {
+        // Handled by the verification step below.
+      }
+    }
+
+    // Verify instead of assuming: only treat sign-out as complete when the
+    // client can no longer see a session. Never clear React state on faith.
+    let localCleared = false;
+    try {
+      const { data } = await supabase.auth.getSession();
+      localCleared = data.session === null;
+    } catch {
+      localCleared = false;
+    }
+
+    if (localCleared) {
+      setSession(null);
+    }
+
+    return { localCleared, remoteRevoked };
   }, []);
 
   const value = useMemo<AuthContextValue>(

@@ -1,6 +1,6 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import {
   BarChart3,
@@ -196,20 +196,40 @@ export default function BlockedPage() {
 function SignOutLink() {
   const { signOut } = useAuth();
   const router = useRouter();
+  const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useState(false);
 
   async function handleSignOut() {
-    await signOut();
-    router.replace("/login");
+    if (busy) return;
+    setBusy(true);
+    setFailed(false);
+    try {
+      const { localCleared } = await signOut();
+      if (localCleared) {
+        router.replace("/login");
+        return;
+      }
+      setFailed(true);
+    } catch {
+      setFailed(true);
+    } finally {
+      setBusy(false);
+    }
   }
 
   return (
     <button
       type="button"
       onClick={() => void handleSignOut()}
-      className="mt-3 inline-flex items-center gap-1.5 text-xs font-semibold text-ink-muted transition-colors hover:text-danger"
+      disabled={busy}
+      className="mt-3 inline-flex items-center gap-1.5 text-xs font-semibold text-ink-muted transition-colors hover:text-danger disabled:opacity-60"
     >
       <LogOut className="size-3.5" aria-hidden />
-      Sign out and use another account
+      {busy
+        ? "Signing out…"
+        : failed
+          ? "Sign-out failed — try again"
+          : "Sign out and use another account"}
     </button>
   );
 }

@@ -57,12 +57,26 @@ function SignOutRow() {
   const { signOut } = useAuth();
   const router = useRouter();
   const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useState(false);
 
   async function handleSignOut() {
     if (busy) return;
     setBusy(true);
-    await signOut();
-    router.replace("/login");
+    setFailed(false);
+    try {
+      const { localCleared } = await signOut();
+      if (localCleared) {
+        router.replace("/login");
+        return;
+      }
+      // Cookies may still be present; navigating would bounce back to the
+      // app, so stay here and tell the user instead of faking success.
+      setFailed(true);
+    } catch {
+      setFailed(true);
+    } finally {
+      setBusy(false);
+    }
   }
 
   return (
@@ -70,7 +84,13 @@ function SignOutRow() {
       icon={LogOut}
       danger
       label={busy ? "Signing out…" : "Sign out"}
-      description={busy ? undefined : "End the session on this device"}
+      description={
+        failed
+          ? "Sign-out failed — try again"
+          : busy
+            ? undefined
+            : "End the session on this device"
+      }
       onClick={() => void handleSignOut()}
     />
   );

@@ -57,6 +57,9 @@ No real financial records, credentials, cookies, or tokens are recorded here.
 | Authenticated HTML is `private, no-store` | UNVERIFIED | Requires session; verify after Phase 6. |
 | Vercel CDN does not `HIT` authenticated HTML | UNVERIFIED | Requires deployment/session; no deployment performed. |
 | Back navigation after sign-out shows no data | UNVERIFIED | Requires browser; Chrome cookie-change bfcache eviction is the hypothesis to test. |
+| Sign-out clears local session before UI navigates | PASS (code inspection, Phase 3) | `signOut()` verifies via `getSession()` that no session remains; navigation happens only when `localCleared` is true. Runtime browser check: UNVERIFIED. |
+| Failed local sign-out is surfaced, not swallowed | PASS (code inspection, Phase 3) | Settings shows "Sign-out failed — try again" and stays put; blocked page shows the same state. Runtime check: UNVERIFIED. |
+| Production dependency audit | PASS (Phase 3) | `npm audit --omit=dev` reports 0 vulnerabilities. |
 
 ## Financial checks
 
