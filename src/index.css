@@ -285,6 +285,14 @@
  *
  * --dock-ind is intentionally not declared here: the indicator falls back to
  * its own --i-active so a deep link paints correctly before hydration.
+ * --dock-label-rise is measured from the rendered label row on mount, so the
+ * minimise offset follows real font metrics instead of a pixel guess.
+ *
+ * Four layers, kept independent on purpose:
+ *   material    .dock-material          scales with the capsule
+ *   selection   .dock-indicator(-pill)  travels/deforms on its own spring
+ *   content     .dock-visual/-stack     translate only; never scaled
+ *   interaction .dock-hit               empty, tracks the visual slot
  */
 .dock {
   --dock-sx: 1;
@@ -292,19 +300,24 @@
   --dock-shift: 0;
   --dock-label: 1;
   --dock-stretch: 1;
+  --dock-label-rise: 0px;
 }
 
+/* Material layer: the capsule itself. */
 .dock-material {
   transform: scale(var(--dock-sx), var(--dock-sy));
+  transform-origin: center;
   will-change: transform;
 }
 
 /*
- * Hit area and visual geometry are the same box: the tab is scaled with the
- * capsule, so targets stay contiguous (never overlapping) and keep the 44px
- * floor. The content counter-scales so icons and labels keep their size.
+ * Interaction layer: an empty box that tracks the contracted visual slot.
+ * Its centre matches the content and the pill at every frame, so taps always
+ * line up with what is drawn. useElasticNav clamps the shift so adjacent hit
+ * boxes share an edge and never overlap, and so the 44px floor holds even
+ * while the width spring overshoots.
  */
-.dock-tab {
+.dock-hit {
   transform: translateX(
       calc((var(--i) - var(--dock-mid)) * var(--dock-shift) * 100%)
     )
@@ -313,11 +326,30 @@
   will-change: transform;
 }
 
-.dock-tab-inner {
-  padding: 6px;
-  transform: scale(calc(1 / var(--dock-sx)), calc(1 / var(--dock-sy)));
+/*
+ * Content layer: translate only, never scaled. Icons and labels keep their
+ * proportions, spacing and alignment while the capsule deforms around them.
+ */
+.dock-visual {
+  transform: translateX(
+    calc((var(--i) - var(--dock-mid)) * var(--dock-shift) * 100%)
+  );
+  will-change: transform;
 }
 
+/*
+ * When the label fades out, drop the content block by half of the label row
+ * so the icon lands centred. --dock-label-rise is measured, not guessed.
+ */
+.dock-stack {
+  transform: translateY(calc(var(--dock-label-rise) * (1 - var(--dock-label))));
+}
+
+/*
+ * Selection layer: the pill travels on its own spring. It scales uniformly
+ * with the capsule width so its proportions stay intact; the only anisotropy
+ * is the velocity-driven horizontal stretch, which is deliberate.
+ */
 .dock-indicator {
   --ind-p: var(--dock-ind, var(--i-active, 0));
   /* Slot position, contracted by the same per-cell shift the tabs use. */
@@ -333,40 +365,37 @@
 }
 
 .dock-indicator-pill {
-  transform: scale(calc(var(--dock-sx) * var(--dock-stretch)), var(--dock-sy));
+  transform: scale(
+    calc(var(--dock-sx) * var(--dock-stretch)),
+    var(--dock-sx)
+  );
   transform-origin: center;
   will-change: transform;
 }
 
-.dock-icon {
-  transform: translateY(calc(var(--dock-label) * -6px));
-}
-
 .dock-label {
-  top: calc(50% + 13px);
   opacity: var(--dock-label);
-  transform: translate3d(0, calc((1 - var(--dock-label)) * 5px), 0);
 }
 
-/* The ring lives on the counter-scaled content, so it is never distorted. */
-.dock-tab:focus-visible {
+/* The ring lives on the unscaled content, so it is never distorted. */
+.dock-hit:focus-visible {
   outline: none;
 }
 
-.dock-tab:focus-visible .dock-tab-inner {
+.dock-cell:has(.dock-hit:focus-visible) .dock-stack {
   outline: 2px solid var(--color-brand-600);
-  outline-offset: 4px;
+  outline-offset: 6px;
   border-radius: var(--radius-full);
 }
 
 @media (prefers-reduced-motion: no-preference) {
   /* Press: fast compression, spring release. Composed on the `scale`
    * property so it never fights the driver's `transform`. */
-  .dock-tab-inner {
+  .dock-stack {
     transition: scale 340ms var(--ease-spring);
   }
 
-  .dock-tab:active .dock-tab-inner {
+  .dock-hit:active ~ .dock-visual .dock-stack {
     scale: 0.92;
     transition-duration: 90ms;
     transition-timing-function: var(--ease-out-quart);
@@ -383,9 +412,15 @@
       opacity 150ms var(--ease-out-quart);
   }
 
-  /* Both layers dip together so the pill never separates from the capsule. */
-  .dock:has(.dock-tab:active) .dock-material,
-  .dock:has(.dock-tab:active) .dock-indicator {
+  .dock-visual {
+    transition: translate 220ms var(--ease-spring);
+  }
+
+  /* Material, selection and content dip together so the pill never
+   * separates from the capsule or from the icon. */
+  .dock:has(.dock-hit:active) .dock-material,
+  .dock:has(.dock-hit:active) .dock-indicator,
+  .dock:has(.dock-hit:active) .dock-visual {
     translate: 0 1.5px;
   }
 }

@@ -151,13 +151,27 @@ export function useElasticNav({
 
     const { ratio, w, h, shift, label, ind } = channels.current;
 
-    const sx = 1 - w.value * (1 - ratio.value);
+    // The capsule must stay inside the measured range, even when the width
+    // spring overshoots at either end: never past the expanded width (or the
+    // cells would scale up while the shift is pinned at 0 and overlap) and
+    // never below the 44px-per-tab floor. Clamping the written value leaves
+    // the spring state untouched, so velocity is not clipped.
+    const sx = Math.min(
+      1,
+      Math.max(1 - w.value * (1 - ratio.value), ratio.value),
+    );
     const sy = 1 - h.value * (1 - NAV_MIN_HEIGHT / NAV_HEIGHT);
     const stretch = 1 + Math.min(Math.abs(ind.velocity) * 0.0075, 0.06);
 
+    // Contiguity invariant: adjacent hit boxes share an edge, never overlap.
+    // The shift spring can lead the width spring by a fraction of a pixel, so
+    // clamp it to the exact contraction for the current sx. The spring keeps
+    // running underneath; only the written value is bounded.
+    const shiftValue = Math.min(0, Math.max(shift.value, sx - 1));
+
     write(el, written.current, "--dock-sx", sx);
     write(el, written.current, "--dock-sy", sy);
-    write(el, written.current, "--dock-shift", shift.value);
+    write(el, written.current, "--dock-shift", shiftValue);
     write(el, written.current, "--dock-label", 1 - label.value);
     write(el, written.current, "--dock-ind", ind.value);
     write(el, written.current, "--dock-stretch", stretch);

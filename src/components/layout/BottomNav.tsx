@@ -2,7 +2,12 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useRef, type CSSProperties, type MouseEvent } from "react";
+import {
+  useEffect,
+  useRef,
+  type CSSProperties,
+  type MouseEvent,
+} from "react";
 import {
   BookOpen,
   Home,
@@ -45,14 +50,21 @@ function isActivePath(pathname: string, href: string): boolean {
  * Geometry contract (keep in sync with --bottom-nav-clearance in index.css):
  *   bottom-4 (1rem) + h-[68px] + pb-safe + air gap
  *
- * Motion model: the nav box never changes size. A material layer scales, each
- * tab translates inward and counter-scales its content, and one active pill
- * travels on its own spring. All of it is driven by --dock-* custom
- * properties written by useElasticNav; see that file for why.
+ * Four independent layers, so deformation never reaches the content:
+ *   material    .dock-material        scales with the capsule
+ *   selection   .dock-indicator(-pill) travels + deforms on its own spring
+ *   content     .dock-visual/-stack   translate only; icons/labels keep size
+ *   interaction .dock-hit             empty, tracks the visual slot, owns a11y
+ *
+ * Motion is driven by --dock-* custom properties written by useElasticNav;
+ * see that file for why a rAF driver is used.
  */
 export function BottomNav() {
   const pathname = usePathname() ?? "/";
   const navRef = useRef<HTMLElement>(null);
+  // One representative stack is enough: every tab has identical geometry.
+  const stackRef = useRef<HTMLSpanElement>(null);
+  const iconRef = useRef<HTMLSpanElement>(null);
   // -1 means the current route is not one of the dock destinations (for
   // example /reports or a purchase detail). The pill is hidden then, matching
   // the previous exact-match nav.
@@ -61,6 +73,41 @@ export function BottomNav() {
   );
 
   useElasticNav({ navRef, tabCount: TAB_COUNT, activeIndex, pathname });
+
+  /*
+   * Derive the minimise offset instead of hard-coding it.
+   *
+   * At rest the icon + gap + label block is centred as a unit. When the label
+   * fades, the icon must land in the centre of the cell, so the whole block
+   * drops by half of the label row (label line box + gap). That is exactly
+   * (stack height - icon height) / 2, measured from the rendered content, so
+   * it follows the real font metrics and the sm icon size automatically.
+   */
+  useEffect(() => {
+    const nav = navRef.current;
+    const stack = stackRef.current;
+    const icon = iconRef.current;
+    if (!nav || !stack || !icon) return;
+
+    const measureRise = () => {
+      const stackHeight = stack.getBoundingClientRect().height;
+      const iconHeight = icon.getBoundingClientRect().height;
+      if (stackHeight <= 0 || iconHeight <= 0) return;
+      const rise = Math.max(0, (stackHeight - iconHeight) / 2);
+      nav.style.setProperty("--dock-label-rise", `${rise.toFixed(2)}px`);
+    };
+
+    measureRise();
+    const observer = new ResizeObserver(measureRise);
+    observer.observe(stack);
+    observer.observe(icon);
+    // A late font swap changes the label line box, so re-measure once fonts
+    // settle as well as on any layout resize.
+    if (document.fonts) {
+      void document.fonts.ready.then(measureRise).catch(() => undefined);
+    }
+    return () => observer.disconnect();
+  }, []);
 
   const onTabClick = (
     event: MouseEvent<HTMLAnchorElement>,
@@ -110,19 +157,44 @@ export function BottomNav() {
             const shortLabel =
               "shortLabel" in item ? item.shortLabel : item.label;
             const isActive = index === activeIndex;
+            const isFirst = index === 0;
 
             return (
-              <li key={item.href} className="relative min-w-0 flex-1">
+              <li
+                key={item.href}
+                className="dock-cell group relative min-w-0 flex-1"
+              >
+                {/*
+                 * Interaction layer: an empty box that is translated and
+                 * scaled with the visual slot. It carries the accessible name
+                 * and click handling, so the content below can stay aria-hidden
+                 * without duplicate announcements.
+                 */}
                 <Link
                   href={item.href}
                   aria-label={item.label}
                   aria-current={isActive ? "page" : undefined}
                   onClick={(event) => onTabClick(event, isActive)}
-                  className="dock-tab group pointer-events-auto absolute inset-0 flex items-center justify-center rounded-full"
+                  className="dock-hit pointer-events-auto absolute inset-0 rounded-full"
+                  style={{ "--i": index } as CSSProperties}
+                />
+
+                {/*
+                 * Content layer: translate only. It never inherits the
+                 * material's scale, so icons keep their 22/24px size and the
+                 * label keeps its 11px type at every point in the morph.
+                 */}
+                <span
+                  aria-hidden
+                  className="dock-visual pointer-events-none absolute inset-0 flex items-center justify-center"
                   style={{ "--i": index } as CSSProperties}
                 >
-                  <span className="dock-tab-inner relative flex flex-col items-center">
+                  <span
+                    ref={isFirst ? stackRef : undefined}
+                    className="dock-stack flex flex-col items-center gap-0.5"
+                  >
                     <span
+                      ref={isFirst ? iconRef : undefined}
                       className={cn(
                         "flex items-center justify-center transition-colors duration-200",
                         isActive
@@ -138,9 +210,8 @@ export function BottomNav() {
                     </span>
 
                     <span
-                      aria-hidden
                       className={cn(
-                        "dock-label absolute left-1/2 max-w-[84px] -translate-x-1/2 truncate text-[11px] tracking-wide transition-colors duration-200",
+                        "dock-label max-w-[84px] truncate text-[11px] tracking-wide transition-colors duration-200",
                         isActive
                           ? "font-bold text-brand-700"
                           : "font-medium text-ink-muted group-hover:text-ink",
@@ -150,7 +221,7 @@ export function BottomNav() {
                       <span className="hidden sm:inline">{item.label}</span>
                     </span>
                   </span>
-                </Link>
+                </span>
               </li>
             );
           })}
