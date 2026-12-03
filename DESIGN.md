@@ -63,6 +63,41 @@ Spring physics only — no backdrop blur:
   elastic capsule requires. The driver never re-renders React per frame.
   `prefers-reduced-motion` snaps every channel and disables auto-minimise.
 
+### Elastic dock contract
+
+The dock's motion is defined in three parts, so a visual change cannot quietly
+break the geometry or accessibility guarantees:
+
+- **Interaction scale** (`--dock-sx/sy`) sizes the empty `.dock-hit` targets.
+  It is clamped to `[floor, 1]`: hit boxes never grow past their resting size
+  and never shrink below 44px. This is the layer the finger actually touches.
+- **Material scale** (`--dock-mx/my`) sizes the capsule, selection and content.
+  It shares the floor but may overshoot rest by at most 2% on release, which is
+  what makes the surface feel elastic. Width and height are separate springs,
+  so the capsule deforms (≈2–4% shorter, ≈1–2% wider on press) instead of
+  scaling uniformly. The material never scales below the interaction floor, so
+  the capsule can never become narrower than the targets it covers.
+- **Indicator** travels as two independent edge springs (`--dock-ind` is their
+  midpoint, `--dock-stretch` their damped separation). The leading edge is
+  stiffer than the trailing edge, so it pulls ahead and the trailing edge
+  catches up. Stretch is horizontal only, capped at 8%, and further reduced by
+  a capsule-fit clamp on narrow viewports. It never collapses, inverts, or
+  jumps in width, including across reversals and rapid switching.
+
+Press feedback is mostly material: the capsule compresses to `1.015 × 0.97`
+with a 1px dip over ~90–110ms and recovers on `--ease-spring`; content only
+scales to `0.975`. Because the driver owns `transform`, press uses the
+independent `scale`/`translate` properties, so a press and an in-flight morph
+compose instead of fighting. Settling targets: 250–400ms, 0–3% overshoot,
+6–10% indicator stretch. Geometry safety wins over those numbers on narrow
+viewports — elasticity is reduced, never inflated, to hit a target.
+
+Scroll minimisation is state-based, not scroll-position-linked: accumulated
+deltas cross `14px` down / `18px` up, direction changes clear the accumulator,
+and the larger reverse threshold provides hysteresis. The springs retarget at
+constant velocity, so a reversal decelerates through the current motion rather
+than snapping.
+
 ## Components
 
 - **Button**: pill; primary = brand fill; secondary = tonal brand tint, no border

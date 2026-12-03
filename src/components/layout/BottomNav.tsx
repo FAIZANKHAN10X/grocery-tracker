@@ -62,6 +62,9 @@ function isActivePath(pathname: string, href: string): boolean {
 export function BottomNav() {
   const pathname = usePathname() ?? "/";
   const navRef = useRef<HTMLElement>(null);
+  // The pill's layout width is the base for the indicator stretch; it changes
+  // between the mobile and sm breakpoints, so the driver measures it.
+  const pillRef = useRef<HTMLDivElement>(null);
   // One representative stack is enough: every tab has identical geometry.
   const stackRef = useRef<HTMLSpanElement>(null);
   const iconRef = useRef<HTMLSpanElement>(null);
@@ -72,7 +75,13 @@ export function BottomNav() {
     isActivePath(pathname, item.href),
   );
 
-  useElasticNav({ navRef, tabCount: TAB_COUNT, activeIndex, pathname });
+  useElasticNav({
+    navRef,
+    pillRef,
+    tabCount: TAB_COUNT,
+    activeIndex,
+    pathname,
+  });
 
   /*
    * Derive the minimise offset instead of hard-coding it.
@@ -148,7 +157,10 @@ export function BottomNav() {
             } as CSSProperties
           }
         >
-          <div className="dock-indicator-pill h-14 w-14 rounded-full bg-brand-50 sm:w-16" />
+          <div
+            ref={pillRef}
+            className="dock-indicator-pill h-14 w-14 rounded-full bg-brand-50 sm:w-16"
+          />
         </div>
 
         <ul className="absolute inset-0 flex">

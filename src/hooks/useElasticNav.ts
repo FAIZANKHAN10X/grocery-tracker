@@ -14,6 +14,11 @@ import {
   type SettleThreshold,
   type SpringConfig,
 } from "@/utils/spring";
+import {
+  deriveIndicatorFrame,
+  deriveScaleFrame,
+  resolveScroll,
+} from "@/utils/dockMotion";
 
 /**
  * Elastic bottom dock driver.
@@ -32,16 +37,16 @@ import {
  *
  * Everything the CSS needs is normalised, so nothing depends on absolute
  * pixels except the measured width ratio:
- *   --dock-sx/sy   current scale
+ *   --dock-sx/sy   interaction scale (hit targets; clamped)
+ *   --dock-mx/my   material scale (may overshoot on release)
  *   --dock-shift   per-cell inward offset, in cell widths
  *   --dock-label   1 = labels shown
- *   --dock-ind     active slot, in slot widths
- *   --dock-stretch velocity-derived pill stretch
+ *   --dock-ind     active pill centre, in slot widths
+ *   --dock-stretch horizontal pill stretch from the lead/trail springs
  *   --dock-mid     (tabCount - 1) / 2, published for the CSS slot maths
  */
 
-export const NAV_HEIGHT = 68;
-export const NAV_MIN_HEIGHT = 54;
+export { NAV_HEIGHT, NAV_MIN_HEIGHT } from "@/utils/dockMotion";
 
 /** Minimum touch target; also the floor for the minimised capsule width. */
 const MIN_HIT = 44;
@@ -49,17 +54,17 @@ const MIN_HIT = 44;
 const MIN_WIDTH_RATIO = 0.72;
 const MIN_WIDTH_CEIL = 320;
 
-/** Scroll accumulation thresholds (CSS px). */
-const SCROLL_UP = 12;
-const SCROLL_DOWN = 14;
-/** Below this scroll offset the dock always stays expanded. */
-const TOP_ZONE = 48;
 /** Ignore the minimise gesture on pages that barely scroll. */
 const MIN_SCROLLABLE = 120;
-/** Stale accumulation (e.g. a slow drift) resets after this idle time. */
-const SCROLL_IDLE_MS = 140;
 
-type ChannelKey = "ratio" | "w" | "h" | "shift" | "label" | "ind";
+type ChannelKey =
+  | "ratio"
+  | "w"
+  | "h"
+  | "shift"
+  | "label"
+  | "indLead"
+  | "indTrail";
 
 interface Channel {
   value: number;
@@ -73,21 +78,24 @@ interface Channel {
  * Tuning is intentionally on the subtle side: damping ratios land between
  * 0.78 and 1.0, so width leads height by a frame or two (the capsule
  * stretches), the indicator overshoots slightly, and labels never bounce.
- * These are starting values, not laws — visual review wins.
+ * The two indicator edges share a settle time but the leading edge is
+ * stiffer, so it pulls ahead and the trailing edge catches up.
  */
 const CONFIGS: Record<ChannelKey, SpringConfig> = {
   /** Measured minimised/expanded width ratio (no overshoot on resize). */
   ratio: { stiffness: 300, damping: 44 },
   /** Minimise progress for the width (0 expanded, 1 minimised). */
-  w: { stiffness: 300, damping: 27 },
-  /** Same progress for the height, stiffer so it trails the width. */
-  h: { stiffness: 380, damping: 36 },
+  w: { stiffness: 675, damping: 40.5 },
+  /** Same progress for the height, tuned to settle with the width. */
+  h: { stiffness: 541, damping: 41.6 },
   /** Per-cell inward offset, in units of one cell width (0..-0.28). */
-  shift: { stiffness: 320, damping: 29 },
+  shift: { stiffness: 500, damping: 36.3 },
   /** 0 = labels shown, 1 = labels hidden (no overshoot on text). */
-  label: { stiffness: 420, damping: 41 },
-  /** Active pill slot, spring-travelled on tab change. */
-  ind: { stiffness: 420, damping: 35 },
+  label: { stiffness: 1250, damping: 70.7 },
+  /** Leading indicator edge: stiffer, so it reaches the slot first. */
+  indLead: { stiffness: 1180, damping: 55.1 },
+  /** Trailing indicator edge: softer, so it catches up. */
+  indTrail: { stiffness: 860, damping: 53.9 },
 };
 
 const CHANNELS = Object.keys(CONFIGS) as ChannelKey[];
@@ -107,6 +115,8 @@ const useIsomorphicLayoutEffect =
 
 interface ElasticNavOptions {
   navRef: RefObject<HTMLElement | null>;
+  /** Optional pill element, measured for its responsive base width. */
+  pillRef?: RefObject<HTMLElement | null>;
   tabCount: number;
   activeIndex: number;
   pathname: string;
@@ -114,6 +124,7 @@ interface ElasticNavOptions {
 
 export function useElasticNav({
   navRef,
+  pillRef,
   tabCount,
   activeIndex,
   pathname,
@@ -124,7 +135,8 @@ export function useElasticNav({
     h: createChannel(CONFIGS.h, DEFAULT_SETTLE),
     shift: createChannel(CONFIGS.shift, IND_SETTLE),
     label: createChannel(CONFIGS.label, DEFAULT_SETTLE),
-    ind: createChannel(CONFIGS.ind, IND_SETTLE),
+    indLead: createChannel(CONFIGS.indLead, IND_SETTLE),
+    indTrail: createChannel(CONFIGS.indTrail, IND_SETTLE),
   });
 
   const raf = useRef(0);
@@ -135,6 +147,11 @@ export function useElasticNav({
   const activeRef = useRef(activeIndex);
   const tabCountRef = useRef(tabCount);
   const initialised = useRef(false);
+  /**
+   * Layout geometry is measured on resize, never per frame: apply() must not
+   * force a style/layout flush inside the animation loop.
+   */
+  const geometry = useRef({ navWidth: 0, slotWidth: 0, pillWidth: 56 });
 
   // Refs are synced after render, never during it.
   useEffect(() => {
@@ -149,32 +166,44 @@ export function useElasticNav({
     const el = navRef.current;
     if (!el) return;
 
-    const { ratio, w, h, shift, label, ind } = channels.current;
+    const { ratio, w, h, shift, label, indLead, indTrail } = channels.current;
 
-    // The capsule must stay inside the measured range, even when the width
-    // spring overshoots at either end: never past the expanded width (or the
-    // cells would scale up while the shift is pinned at 0 and overlap) and
-    // never below the 44px-per-tab floor. Clamping the written value leaves
-    // the spring state untouched, so velocity is not clipped.
-    const sx = Math.min(
-      1,
-      Math.max(1 - w.value * (1 - ratio.value), ratio.value),
-    );
-    const sy = 1 - h.value * (1 - NAV_MIN_HEIGHT / NAV_HEIGHT);
-    const stretch = 1 + Math.min(Math.abs(ind.velocity) * 0.0075, 0.06);
+    // Two independent geometry families:
+    // - sx/sy drive the interaction layer (hit targets); clamped so hit boxes
+    //   never grow past rest or shrink below the 44px floor.
+    // - mx/my drive the material and selection layers; allowed a small
+    //   upward overshoot so the capsule can feel elastic on release, but
+    //   never below the same floor.
+    const {
+      sx,
+      sy,
+      mx,
+      my,
+      shift: shiftValue,
+    } = deriveScaleFrame(w.value, h.value, ratio.value, shift.value);
 
-    // Contiguity invariant: adjacent hit boxes share an edge, never overlap.
-    // The shift spring can lead the width spring by a fraction of a pixel, so
-    // clamp it to the exact contraction for the current sx. The spring keeps
-    // running underneath; only the written value is bounded.
-    const shiftValue = Math.min(0, Math.max(shift.value, sx - 1));
+    const { navWidth, slotWidth, pillWidth } = geometry.current;
+    if (navWidth <= 0 || slotWidth <= 0) return;
+
+    const indicator = deriveIndicatorFrame({
+      lead: indLead.value,
+      trail: indTrail.value,
+      slotWidth,
+      pillWidth,
+      materialScaleX: mx,
+      navWidth,
+      shift: shiftValue,
+      mid: (Math.max(1, tabCountRef.current) - 1) / 2,
+    });
 
     write(el, written.current, "--dock-sx", sx);
     write(el, written.current, "--dock-sy", sy);
+    write(el, written.current, "--dock-mx", mx);
+    write(el, written.current, "--dock-my", my);
     write(el, written.current, "--dock-shift", shiftValue);
     write(el, written.current, "--dock-label", 1 - label.value);
-    write(el, written.current, "--dock-ind", ind.value);
-    write(el, written.current, "--dock-stretch", stretch);
+    write(el, written.current, "--dock-ind", indicator.ind);
+    write(el, written.current, "--dock-stretch", indicator.stretch);
   }, [navRef]);
 
   const stop = useCallback(() => {
@@ -213,7 +242,14 @@ export function useElasticNav({
         ? -(1 - ratio.value)
         : 0;
 
-      for (const key of ["w", "h", "shift", "label", "ind"] as const) {
+      for (const key of [
+        "w",
+        "h",
+        "shift",
+        "label",
+        "indLead",
+        "indTrail",
+      ] as const) {
         advance(channels.current[key]);
       }
 
@@ -278,6 +314,17 @@ export function useElasticNav({
       const width = el.clientWidth;
       if (width <= 0) return;
 
+      const pill = pillRef?.current;
+      const pillWidth =
+        pill && pill.offsetWidth > 0
+          ? pill.offsetWidth
+          : geometry.current.pillWidth;
+      geometry.current = {
+        navWidth: width,
+        slotWidth: width / Math.max(1, tabCountRef.current),
+        pillWidth,
+      };
+
       const minWidth = Math.max(
         MIN_HIT * tabCountRef.current,
         Math.min(MIN_WIDTH_CEIL, width * MIN_WIDTH_RATIO),
@@ -297,11 +344,13 @@ export function useElasticNav({
         shift.velocity = 0;
         shift.target = shift.value;
 
-        const ind = channels.current.ind;
         const pillIndex = Math.max(0, activeRef.current);
-        ind.value = pillIndex;
-        ind.velocity = 0;
-        ind.target = pillIndex;
+        for (const key of ["indLead", "indTrail"] as const) {
+          const edge = channels.current[key];
+          edge.value = pillIndex;
+          edge.velocity = 0;
+          edge.target = pillIndex;
+        }
 
         apply();
         return;
@@ -309,7 +358,7 @@ export function useElasticNav({
 
       setTarget("ratio", ratio);
     },
-    [apply, navRef, setTarget],
+    [apply, navRef, pillRef, setTarget],
   );
 
   // Initial geometry + indicator snap happen before paint, so a deep link
@@ -350,9 +399,12 @@ export function useElasticNav({
     setMinimised(false);
   }, [pathname, setMinimised]);
 
-  // Active tab moved: travel, don't jump.
+  // Active tab moved: both edges travel, don't jump. They share the target
+  // but keep separate stiffness so the leading edge can pull ahead.
   useEffect(() => {
-    setTarget("ind", Math.max(0, activeIndex));
+    const target = Math.max(0, activeIndex);
+    setTarget("indLead", target);
+    setTarget("indTrail", target);
   }, [activeIndex, setTarget]);
 
   useEffect(() => {
@@ -377,33 +429,18 @@ export function useElasticNav({
         const delta = y - lastY;
         lastY = y;
 
-        // Idle reset keeps a slow drift from accumulating into a gesture.
-        if (now - lastAt > SCROLL_IDLE_MS) accumulated = 0;
-        lastAt = now;
-
-        // Safari's top overscroll reports negative offsets.
-        if (y <= 0) {
-          accumulated = 0;
-          setMinimised(false);
-          return;
-        }
-        if (delta === 0) return;
-
-        // Accumulate small deltas so slow scrolling and 120Hz panels behave
-        // the same as a fast flick on a 60Hz one.
-        if (accumulated !== 0 && Math.sign(delta) !== Math.sign(accumulated)) {
-          accumulated = 0;
-        }
-        accumulated += delta;
-
-        // Positive delta = scrolling down (content moving up) = minimise.
-        if (accumulated >= SCROLL_DOWN && y > TOP_ZONE && scrollable()) {
-          accumulated = 0;
-          setMinimised(true);
-        } else if (accumulated <= -SCROLL_UP) {
-          accumulated = 0;
-          setMinimised(false);
-        }
+        const decision = resolveScroll({
+          y,
+          delta,
+          now,
+          lastAt,
+          accumulated,
+          minimised: minimised.current,
+          scrollable: scrollable(),
+        });
+        accumulated = decision.accumulated;
+        lastAt = decision.lastAt;
+        if (decision.changed) setMinimised(decision.minimised);
       });
     };
 

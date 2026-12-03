@@ -276,38 +276,43 @@
  *
  * The nav box is fixed in size; only transforms and opacity move. The driver
  * in useElasticNav.ts writes these properties from one spring loop:
- *   --dock-sx      material scale X (1 = expanded)
- *   --dock-sy      material scale Y (1 = expanded)
+ *   --dock-sx/sy   interaction scale (hit targets; clamped to rest/floor)
+ *   --dock-mx/my   material scale (may overshoot slightly on release)
  *   --dock-shift   per-cell inward offset, in cell widths (0..-0.28)
  *   --dock-label   1 = labels visible, 0 = hidden
- *   --dock-ind     active pill position, in slot widths
- *   --dock-stretch velocity-derived pill stretch (1 = at rest)
+ *   --dock-ind     active pill centre, in slot widths
+ *   --dock-stretch horizontal pill stretch from the lead/trail springs
  *
- * --dock-ind is intentionally not declared here: the indicator falls back to
- * its own --i-active so a deep link paints correctly before hydration.
- * --dock-label-rise is measured from the rendered label row on mount, so the
- * minimise offset follows real font metrics instead of a pixel guess.
+ * The interaction and material scales are separate on purpose: the capsule
+ * can bulge a couple of percent while its hit targets stay exactly where the
+ * finger expects them. --dock-ind is intentionally not declared here: the
+ * indicator falls back to its own --i-active so a deep link paints correctly
+ * before hydration. --dock-label-rise is measured from the rendered label row
+ * on mount, so the minimise offset follows real font metrics instead of a
+ * pixel guess.
  *
  * Four layers, kept independent on purpose:
  *   material    .dock-material          scales with the capsule
- *   selection   .dock-indicator(-pill)  travels/deforms on its own spring
+ *   selection   .dock-indicator(-pill)  travels/deforms on its own springs
  *   content     .dock-visual/-stack     translate only; never scaled
  *   interaction .dock-hit               empty, tracks the visual slot
  */
 .dock {
   --dock-sx: 1;
   --dock-sy: 1;
+  --dock-mx: 1;
+  --dock-my: 1;
   --dock-shift: 0;
   --dock-label: 1;
   --dock-stretch: 1;
   --dock-label-rise: 0px;
 }
 
-/* Material layer: the capsule itself. */
+/* Material layer: the capsule itself. It is allowed a small overshoot. */
 .dock-material {
-  transform: scale(var(--dock-sx), var(--dock-sy));
+  transform: scale(var(--dock-mx), var(--dock-my));
   transform-origin: center;
-  will-change: transform;
+  will-change: transform, scale;
 }
 
 /*
@@ -346,9 +351,10 @@
 }
 
 /*
- * Selection layer: the pill travels on its own spring. It scales uniformly
- * with the capsule width so its proportions stay intact; the only anisotropy
- * is the velocity-driven horizontal stretch, which is deliberate.
+ * Selection layer: the pill travels on its own pair of springs. It scales
+ * with the material (not the interaction layer) so it always sits inside the
+ * capsule, and the only anisotropy is the intentional horizontal stretch from
+ * the leading/trailing edge separation.
  */
 .dock-indicator {
   --ind-p: var(--dock-ind, var(--i-active, 0));
@@ -365,9 +371,12 @@
 }
 
 .dock-indicator-pill {
+  /* Scale both axes by the material *width* so the pill keeps its approved
+   * 56x56 / 64x56 proportions at every point in the morph. The material's
+   * independent height compression must not turn it into a tall ellipse. */
   transform: scale(
-    calc(var(--dock-sx) * var(--dock-stretch)),
-    var(--dock-sx)
+    calc(var(--dock-mx) * var(--dock-stretch)),
+    var(--dock-mx)
   );
   transform-origin: center;
   will-change: transform;
@@ -392,18 +401,22 @@
   /* Press: fast compression, spring release. Composed on the `scale`
    * property so it never fights the driver's `transform`. */
   .dock-stack {
-    transition: scale 340ms var(--ease-spring);
+    transition: scale 320ms var(--ease-spring);
   }
 
   .dock-hit:active ~ .dock-visual .dock-stack {
-    scale: 0.92;
+    scale: 0.975;
     transition-duration: 90ms;
     transition-timing-function: var(--ease-out-quart);
   }
 
-  /* The whole capsule gives a little under a press. */
+  /* The material carries most of the tactile feedback: a little wider and
+   * shorter, recovering on a spring. The interaction layer is untouched, so
+   * hit targets never grow with the material. */
   .dock-material {
-    transition: translate 220ms var(--ease-spring);
+    transition:
+      translate 220ms var(--ease-spring),
+      scale 340ms var(--ease-spring);
   }
 
   .dock-indicator {
@@ -416,12 +429,18 @@
     transition: translate 220ms var(--ease-spring);
   }
 
+  .dock:has(.dock-hit:active) .dock-material {
+    translate: 0 1px;
+    scale: 1.015 0.97;
+    transition-duration: 90ms, 110ms;
+    transition-timing-function: var(--ease-out-quart);
+  }
+
   /* Material, selection and content dip together so the pill never
    * separates from the capsule or from the icon. */
-  .dock:has(.dock-hit:active) .dock-material,
   .dock:has(.dock-hit:active) .dock-indicator,
   .dock:has(.dock-hit:active) .dock-visual {
-    translate: 0 1.5px;
+    translate: 0 1px;
   }
 }
 
