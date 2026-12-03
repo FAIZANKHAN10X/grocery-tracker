@@ -50,12 +50,18 @@ Radius is meaning, not decoration:
 
 ## Motion
 
-CSS springs only — no JS animation, no backdrop blur:
+Spring physics only — no backdrop blur:
 
 - `--ease-spring: cubic-bezier(.34,1.56,.64,1)` — pop-in, pressed release
 - Pressed state: `scale(.97)` on buttons/pills
 - Entrances ≤320ms, transform/opacity only
 - Everything honors `prefers-reduced-motion`
+- **BottomNav is the one impure exception.** A single `requestAnimationFrame`
+  driver (`useElasticNav`) integrates spring channels and writes `--dock-*`
+  custom properties. CSS transitions and WAAPI cannot inherit velocity across
+  an interruption (rapid tab taps, scroll reversals, resize), which the
+  elastic capsule requires. The driver never re-renders React per frame.
+  `prefers-reduced-motion` snaps every channel and disables auto-minimise.
 
 ## Components
 
@@ -66,5 +72,7 @@ CSS springs only — no JS animation, no backdrop blur:
 - **Input**: filled sunken field, transparent border until focus ring
 - **SegmentedControl**: pill track, raised active thumb
 - **BottomNav**: floating squircle dock, active pill highlight (geometry contract:
-  `--bottom-nav-clearance`)
+  `--bottom-nav-clearance`). The nav box never resizes — only transforms move,
+  so every tab stays a ≥44 × 44 hit target and adjacent cells never overlap,
+  at rest or mid-morph.
 - **Sheets**: `rounded-t-[var(--radius-2xl)]`, drag handle bar, slide-up spring
