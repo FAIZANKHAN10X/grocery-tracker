@@ -82,7 +82,10 @@ break the geometry or accessibility guarantees:
   stiffer than the trailing edge, so it pulls ahead and the trailing edge
   catches up. Stretch is horizontal only, capped at 8%, and further reduced by
   a capsule-fit clamp on narrow viewports. It never collapses, inverts, or
-  jumps in width, including across reversals and rapid switching.
+  jumps in width, including across reversals and rapid switching. Routes with
+  no dock destination hide the pill: the edges hold their position instead of
+  drifting to slot 0, and re-entry snaps them to the destination so the pill
+  never sweeps in from the first tab.
 
 Press feedback is mostly material: the capsule compresses to `1.015 × 0.97`
 with a 1px dip over ~90–110ms and recovers on `--ease-spring`; content only
@@ -97,6 +100,31 @@ deltas cross `14px` down / `18px` up, direction changes clear the accumulator,
 and the larger reverse threshold provides hysteresis. The springs retarget at
 constant velocity, so a reversal decelerates through the current motion rather
 than snapping.
+
+### Verification and limits
+
+The integrator substeps, so a slow or dropped frame cannot destabilise a
+spring. The regression suite exercises every interactive channel (`w`, `h`,
+`shift`, `label`, `indLead`, `indTrail`) at 30/60/90/120Hz, with irregular
+8–67ms intervals and a dropped 120ms frame. Bounds are 480ms at 30Hz and
+460ms at 60–120Hz, with ≤3% overshoot and finite state.
+
+Those ceilings are regression guards, not motion targets. The first proposal
+(400ms at 60–120Hz, 450ms at 30Hz) covered only the capsule and indicator
+channels. Adding `shift` (500/36.3), which moves the per-cell offset during
+minimise, exposed 422–448ms settles, so the ceilings were raised with margin.
+`shift` is the slowest channel under the velocity-at-rest test, but its
+positional error is already under 0.0005 at 400ms; the longer figure is the
+stricter velocity threshold, not a visible tail. `ratio` is excluded: it is
+static geometry, retargeted only on resize, and deliberately overdamped.
+
+Verified in headless Chromium: geometry, press/release timing, scroll, resize,
+orientation, safe-area insets, dynamic fonts, history, deep links,
+background/resume, reduced motion and the hidden-route rule. Not verifiable in
+this environment and still requiring hardware checks: real iOS/Android touch
+and CSS `:active`, Safari, ProMotion 120Hz panels, GPU composited-layer counts,
+and authenticated screens behind the auth proxy. The 120Hz result is a
+simulated frame interval, not a physical panel measurement.
 
 ## Components
 

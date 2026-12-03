@@ -17,6 +17,7 @@ import {
 import {
   deriveIndicatorFrame,
   deriveScaleFrame,
+  resolveIndicatorEntry,
   resolveScroll,
 } from "@/utils/dockMotion";
 
@@ -145,6 +146,8 @@ export function useElasticNav({
   const reduced = useRef(false);
   const minimised = useRef(false);
   const activeRef = useRef(activeIndex);
+  /** Last committed active tab; -1 means the route had no dock destination. */
+  const previousActive = useRef(activeIndex);
   const tabCountRef = useRef(tabCount);
   const initialised = useRef(false);
   /**
@@ -401,11 +404,34 @@ export function useElasticNav({
 
   // Active tab moved: both edges travel, don't jump. They share the target
   // but keep separate stiffness so the leading edge can pull ahead.
-  useEffect(() => {
-    const target = Math.max(0, activeIndex);
+  //
+  // Layout effect so a hidden-route snap lands before the pill's opacity
+  // transition can paint an intermediate frame.
+  useIsomorphicLayoutEffect(() => {
+    const previous = previousActive.current;
+    previousActive.current = activeIndex;
+
+    // The pill is hidden on routes with no dock destination. Leave the edges
+    // where they are instead of animating them to slot 0 out of sight.
+    if (activeIndex < 0) return;
+
+    const { target, snap } = resolveIndicatorEntry(previous, activeIndex);
+    if (snap) {
+      // There is no visible position to continue from, so appear at the
+      // destination with zero velocity rather than sweeping in from tab 0.
+      for (const key of ["indLead", "indTrail"] as const) {
+        const edge = channels.current[key];
+        edge.value = target;
+        edge.velocity = 0;
+        edge.target = target;
+      }
+      apply();
+      return;
+    }
+
     setTarget("indLead", target);
     setTarget("indTrail", target);
-  }, [activeIndex, setTarget]);
+  }, [activeIndex, apply, setTarget]);
 
   useEffect(() => {
     const el = navRef.current;

@@ -11,6 +11,7 @@ import {
   TOP_ZONE,
   deriveIndicatorFrame,
   deriveScaleFrame,
+  resolveIndicatorEntry,
   resolveScroll,
 } from "./dockMotion";
 
@@ -255,6 +256,33 @@ describe("deriveIndicatorFrame", () => {
       expect(Number.isFinite(value)).toBe(true);
     }
     expect(frame.stretch).toBeGreaterThanOrEqual(1);
+  });
+});
+
+describe("resolveIndicatorEntry", () => {
+  it("keeps spring travel between two dock destinations", () => {
+    expect(resolveIndicatorEntry(4, 3)).toEqual({ target: 3, snap: false });
+    expect(resolveIndicatorEntry(0, 4)).toEqual({ target: 4, snap: false });
+    expect(resolveIndicatorEntry(2, 2)).toEqual({ target: 2, snap: false });
+  });
+
+  it("snaps to every slot when returning from a route with no active tab", () => {
+    for (let slot = 0; slot < 5; slot += 1) {
+      expect(resolveIndicatorEntry(-1, slot)).toEqual({
+        target: slot,
+        snap: true,
+      });
+    }
+  });
+
+  it("does not snap while the route has no dock destination", () => {
+    expect(resolveIndicatorEntry(4, -1)).toEqual({ target: 0, snap: false });
+    expect(resolveIndicatorEntry(-1, -1)).toEqual({ target: 0, snap: false });
+  });
+
+  it("recovers from non-finite input instead of writing NaN", () => {
+    const entry = resolveIndicatorEntry(Number.NaN, Number.NaN);
+    expect(entry).toEqual({ target: 0, snap: false });
   });
 });
 

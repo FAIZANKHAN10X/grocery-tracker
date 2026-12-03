@@ -171,6 +171,33 @@ export function deriveIndicatorFrame(
   };
 }
 
+export interface IndicatorEntry {
+  /** Slot the edges should target. */
+  target: number;
+  /**
+   * True when the pill was hidden and must appear at the target instead of
+   * travelling there.
+   */
+  snap: boolean;
+}
+
+/**
+ * Resolve where the indicator edges go when the active tab changes.
+ *
+ * A negative active index means the route has no dock destination, so the pill
+ * is hidden. There is no visible position to continue from: retargeting to
+ * slot 0 would make the pill sweep in from the first tab when the user returns
+ * to a dock route. Snap to the destination instead.
+ */
+export function resolveIndicatorEntry(
+  previousActive: number,
+  activeIndex: number,
+): IndicatorEntry {
+  const target = Math.max(0, finite(activeIndex, 0));
+  const snap = previousActive < 0 && activeIndex >= 0;
+  return { target, snap };
+}
+
 export interface ScrollDecisionInput {
   y: number;
   delta: number;
