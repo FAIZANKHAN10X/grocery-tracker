@@ -21,8 +21,8 @@ import {
   StatCard,
 } from "@/components/ui";
 import { ErrorState } from "@/components/layout/ErrorState";
-import { SkeletonCard } from "@/components/layout/LoadingState";
 import { EmptyState } from "@/components/layout/EmptyState";
+import { HomeDataSkeleton } from "@/components/skeletons";
 import { PurchaseListItem } from "@/components/lists/PurchaseListItem";
 import { DATE_RANGE_OPTIONS_LONG } from "@/constants/filters";
 import { useAuth } from "@/contexts/AuthProvider";
@@ -73,15 +73,7 @@ export function DashboardPage({
         subtitle="Your grocery spend and credit at a glance"
       />
 
-      {isInitialLoading ? (
-        <div className="mb-4 space-y-3">
-          <SkeletonCard className="h-28" />
-          <div className="grid grid-cols-2 gap-2">
-            <SkeletonCard />
-            <SkeletonCard />
-          </div>
-        </div>
-      ) : null}
+      {isInitialLoading ? <HomeDataSkeleton /> : null}
 
       {displayError ? (
         <ErrorState message={displayError} onRetry={dashboard.reload} />

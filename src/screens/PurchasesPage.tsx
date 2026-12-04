@@ -14,6 +14,7 @@ import {
 } from "@/components/ui";
 import { AsyncContent } from "@/components/feedback/AsyncContent";
 import { FilteredEmpty } from "@/components/feedback/FilteredEmpty";
+import { PurchasesDataSkeleton } from "@/components/skeletons";
 import { PurchaseListItem } from "@/components/lists/PurchaseListItem";
 import {
   DATE_RANGE_OPTIONS,
@@ -109,6 +110,7 @@ export function PurchasesPage({
         <AsyncContent
           state={purchasesPage}
           loadingLabel="Loading purchases…"
+          loadingFallback={<PurchasesDataSkeleton />}
           emptyTitle={
             hasActiveFilters ? "No trips match" : "No purchases yet"
           }

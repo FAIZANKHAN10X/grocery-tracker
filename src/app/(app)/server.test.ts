@@ -21,7 +21,7 @@ vi.mock("@/services/supabase/ledger", async (orig) => {
   };
 });
 
-import HomePage from "./page";
+import HomePage from "./(home)/page";
 import ReportsRoute from "./reports/page";
 
 const allowed = { supabase: mockSupabase, user: { id: "u1" } };

@@ -11,7 +11,7 @@ import {
   StatCard,
 } from "@/components/ui";
 import { ErrorState } from "@/components/layout/ErrorState";
-import { LoadingState } from "@/components/layout/LoadingState";
+import { ReportsDataSkeleton } from "@/components/skeletons";
 import { PurchaseListItem } from "@/components/lists/PurchaseListItem";
 import { DATE_RANGE_OPTIONS } from "@/constants/filters";
 import { useAuth } from "@/contexts/AuthProvider";
@@ -53,7 +53,7 @@ export function ReportsPage({
         onChange={setRange}
       />
 
-      {isInitialLoading ? <LoadingState label="Building report…" /> : null}
+      {isInitialLoading ? <ReportsDataSkeleton /> : null}
       {displayError ? <ErrorState message={displayError} onRetry={report.reload} /> : null}
       {displayData ? (
         <div

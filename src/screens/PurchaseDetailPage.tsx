@@ -16,6 +16,7 @@ import { AsyncContent } from "@/components/feedback/AsyncContent";
 import { ConfirmDialog } from "@/components/feedback/ConfirmDialog";
 import { EditPurchaseSheet } from "@/components/purchases/EditPurchaseSheet";
 import { RecordPaymentSheet } from "@/components/purchases/RecordPaymentSheet";
+import { PurchaseDetailDataSkeleton } from "@/components/skeletons";
 import { useAuth } from "@/contexts/AuthProvider";
 import { useAsync } from "@/hooks/useAsync";
 import { useDocumentTitle } from "@/hooks/useDocumentTitle";
@@ -87,6 +88,7 @@ export function PurchaseDetailPage() {
       <AsyncContent
         state={detail}
         loadingLabel="Loading purchase…"
+        loadingFallback={<PurchaseDetailDataSkeleton />}
         emptyTitle="Purchase not found"
         emptyDescription="This trip may have been removed."
         emptyActionLabel="Back to purchases"

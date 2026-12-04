@@ -14,6 +14,7 @@ import {
 } from "@/components/ui";
 import { AsyncContent } from "@/components/feedback/AsyncContent";
 import { ConfirmDialog } from "@/components/feedback/ConfirmDialog";
+import { LedgerDataSkeleton } from "@/components/skeletons";
 import { PurchaseListItem } from "@/components/lists/PurchaseListItem";
 import { DATE_RANGE_OPTIONS } from "@/constants/filters";
 import { useAuth } from "@/contexts/AuthProvider";
@@ -193,6 +194,7 @@ export function CreditLedgerPage({
         <AsyncContent
           state={purchases}
           loadingLabel="Loading ledger…"
+          loadingFallback={<LedgerDataSkeleton />}
           emptyTitle="You're all clear"
           emptyDescription="No open credit right now. Paid trips leave this list automatically."
           emptyActionLabel="View purchases"

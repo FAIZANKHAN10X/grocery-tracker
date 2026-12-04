@@ -12,6 +12,7 @@ import { LoadingState } from "@/components/layout/LoadingState";
 export function AsyncContent<T>({
   state,
   loadingLabel = "Loading…",
+  loadingFallback,
   emptyTitle = "Nothing here yet",
   emptyDescription,
   emptyActionLabel,
@@ -20,6 +21,8 @@ export function AsyncContent<T>({
 }: {
   state: AsyncState<T>;
   loadingLabel?: string;
+  /** Page-specific skeleton. Falls back to the shared spinner. */
+  loadingFallback?: ReactNode;
   emptyTitle?: string;
   emptyDescription?: string;
   emptyActionLabel?: string;
@@ -27,7 +30,7 @@ export function AsyncContent<T>({
   children: (data: NonNullable<T>) => ReactNode;
 }) {
   if (state.isLoading) {
-    return <LoadingState label={loadingLabel} />;
+    return <>{loadingFallback ?? <LoadingState label={loadingLabel} />}</>;
   }
 
   if (state.error && state.data == null) {

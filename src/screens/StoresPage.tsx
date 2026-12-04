@@ -11,6 +11,7 @@ import {
 } from "@/components/ui";
 import { AsyncContent } from "@/components/feedback/AsyncContent";
 import { FilteredEmpty } from "@/components/feedback/FilteredEmpty";
+import { StoresDataSkeleton } from "@/components/skeletons";
 import { EmptyState } from "@/components/layout/EmptyState";
 import { useAuth } from "@/contexts/AuthProvider";
 import { useAsync } from "@/hooks/useAsync";
@@ -57,6 +58,7 @@ export function StoresPage({
         <AsyncContent
           state={stores}
           loadingLabel="Loading stores…"
+          loadingFallback={<StoresDataSkeleton />}
           emptyTitle="No stores yet"
           emptyDescription="Stores appear when you add a store name on a purchase."
         >

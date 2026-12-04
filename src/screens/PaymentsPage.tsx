@@ -13,6 +13,7 @@ import {
 } from "@/components/ui";
 import { AsyncContent } from "@/components/feedback/AsyncContent";
 import { FilteredEmpty } from "@/components/feedback/FilteredEmpty";
+import { PaymentsDataSkeleton } from "@/components/skeletons";
 import { PaymentListItem } from "@/components/lists/PaymentListItem";
 import { DATE_RANGE_OPTIONS } from "@/constants/filters";
 import { useAuth } from "@/contexts/AuthProvider";
@@ -86,6 +87,7 @@ export function PaymentsPage({
         <AsyncContent
           state={paymentsPage}
           loadingLabel="Loading payments…"
+          loadingFallback={<PaymentsDataSkeleton />}
           emptyTitle="No payments in this range"
           emptyDescription="When you pay down a credit purchase, it shows up here."
         >
