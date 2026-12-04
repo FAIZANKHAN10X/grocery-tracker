@@ -15,6 +15,7 @@ export function LoadingState({
       )}
       role="status"
       aria-live="polite"
+      data-perf-loading="true"
     >
       <div
         className="size-7 animate-spin rounded-full border-[2.5px] border-line-strong/30 border-t-brand-600"

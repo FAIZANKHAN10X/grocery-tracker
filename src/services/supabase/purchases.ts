@@ -9,6 +9,7 @@ import type {
   UpdatePurchaseInput,
 } from "@/types";
 import { supabase } from "@/lib/supabase";
+import { timed } from "@/lib/perf";
 import { getDateRangeBounds } from "@/utils/dateRange";
 import {
   normalizePurchaseItem,
@@ -179,10 +180,9 @@ async function fetchPurchasesByIds(
 ): Promise<DbPurchase[]> {
   if (ids.length === 0) return [];
   const db = client ?? supabase;
-  const { data, error } = await db
-    .from("purchases")
-    .select(PURCHASE_SELECT_LITE)
-    .in("id", ids);
+  const { data, error } = await timed("db.purchases.by_ids", () =>
+    db.from("purchases").select(PURCHASE_SELECT_LITE).in("id", ids),
+  );
   if (error) throw error;
   return data as DbPurchase[];
 }
@@ -223,16 +223,18 @@ export async function getPurchases(
     if (search) {
       // Dataset-level search via RPC — handles cross-table ILIKE correctly
       const bounds = filters.range && filters.range !== "all" ? getDateRangeBounds(filters.range) : null;
-      const { data, error } = await db.rpc("search_purchases", {
-        p_search: search,
-        p_store_id: filters.storeId ?? null,
-        p_start: bounds?.start ?? null,
-        p_end: bounds?.end ?? null,
-        p_status: filters.status ?? null,
-        p_open_only: filters.openOnly ?? false,
-        p_page: 0,
-        p_page_size: 1000,
-      });
+      const { data, error } = await timed("db.purchases.search_rpc", () =>
+        db.rpc("search_purchases", {
+          p_search: search,
+          p_store_id: filters.storeId ?? null,
+          p_start: bounds?.start ?? null,
+          p_end: bounds?.end ?? null,
+          p_status: filters.status ?? null,
+          p_open_only: filters.openOnly ?? false,
+          p_page: 0,
+          p_page_size: 1000,
+        }),
+      );
       if (error) return err(error.message);
       const row = data as { ids: string[]; total: number };
       const ids = (row.ids ?? []) as string[];
@@ -253,7 +255,7 @@ export async function getPurchases(
       query = query.order("purchase_date", { ascending: false }).order("created_at", { ascending: false });
     }
 
-    const { data, error } = await query;
+    const { data, error } = await timed("db.purchases.list", () => query);
 
     if (error) return err(error.message);
 
@@ -277,16 +279,18 @@ export async function getPurchasesPage(
 
     if (search) {
       const bounds = filters.range && filters.range !== "all" ? getDateRangeBounds(filters.range) : null;
-      const { data, error } = await db.rpc("search_purchases", {
-        p_search: search,
-        p_store_id: filters.storeId ?? null,
-        p_start: bounds?.start ?? null,
-        p_end: bounds?.end ?? null,
-        p_status: filters.status ?? null,
-        p_open_only: filters.openOnly ?? false,
-        p_page: page,
-        p_page_size: pageSize,
-      });
+      const { data, error } = await timed("db.purchases.search_page_rpc", () =>
+        db.rpc("search_purchases", {
+          p_search: search,
+          p_store_id: filters.storeId ?? null,
+          p_start: bounds?.start ?? null,
+          p_end: bounds?.end ?? null,
+          p_status: filters.status ?? null,
+          p_open_only: filters.openOnly ?? false,
+          p_page: page,
+          p_page_size: pageSize,
+        }),
+      );
       if (error) return err(error.message);
       const row = data as { ids: string[]; total: number };
       const ids = (row.ids ?? []) as string[];
@@ -314,7 +318,9 @@ export async function getPurchasesPage(
     }
     query = query.range(from, to);
 
-    const { data, error, count } = await query;
+    const { data, error, count } = await timed("db.purchases.page", () =>
+      query,
+    );
     if (error) return err(error.message);
 
     const items = (data as DbPurchase[]).map(mapPurchaseWithStore);
@@ -330,11 +336,13 @@ export async function getPurchaseById(
   id: string,
 ): Promise<ServiceResult<PurchaseWithStore | null>> {
   try {
-    const { data, error } = await supabase
-      .from("purchases")
-      .select(PURCHASE_SELECT)
-      .eq("id", id)
-      .maybeSingle();
+    const { data, error } = await timed("db.purchases.by_id", () =>
+      supabase
+        .from("purchases")
+        .select(PURCHASE_SELECT)
+        .eq("id", id)
+        .maybeSingle(),
+    );
 
     if (error) return err(error.message);
     if (!data) return ok(null);
@@ -348,15 +356,21 @@ export async function getPurchaseDetail(
   id: string,
 ): Promise<ServiceResult<PurchaseDetail | null>> {
   try {
-    const purchaseResult = await getPurchaseById(id);
+    const purchaseResult = await timed("detail.purchase", () =>
+      getPurchaseById(id),
+    );
     if (!purchaseResult.ok) return purchaseResult;
     if (!purchaseResult.data) return ok(null);
 
-    const { data: payRows, error: payErr } = await supabase
-      .from("payments")
-      .select("*")
-      .eq("purchase_id", id)
-      .order("payment_date", { ascending: true });
+    const { data: payRows, error: payErr } = await timed(
+      "db.purchase_detail.payments",
+      () =>
+        supabase
+          .from("payments")
+          .select("*")
+          .eq("purchase_id", id)
+          .order("payment_date", { ascending: true }),
+    );
 
     if (payErr) return err(payErr.message);
 
@@ -405,15 +419,17 @@ export async function createPurchase(
     if (!paidResult.ok) return paidResult;
 
     // Atomic: purchase + items + initial payment in one transaction.
-    const { data: purchaseId, error: rpcErr } = await db.rpc(
-      "create_purchase_with_items",
-      {
-        p_store_id: storeResult.data ?? null,
-        p_purchase_date: input.date,
-        p_items: toWire(items),
-        p_initial_payment: paidResult.data,
-        p_notes: input.notes?.trim() || null,
-      },
+    const { data: purchaseId, error: rpcErr } = await timed(
+      "db.purchases.create_rpc",
+      () =>
+        db.rpc("create_purchase_with_items", {
+          p_store_id: storeResult.data ?? null,
+          p_purchase_date: input.date,
+          p_items: toWire(items),
+          p_initial_payment: paidResult.data,
+          p_notes: input.notes?.trim() || null,
+        }),
+      { items: items.length },
     );
 
     if (rpcErr) return err(rpcErr.message);

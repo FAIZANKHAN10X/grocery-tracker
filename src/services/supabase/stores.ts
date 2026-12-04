@@ -5,6 +5,7 @@ import type {
   StoreDetail,
 } from "@/types";
 import { supabase } from "@/lib/supabase";
+import { timed } from "@/lib/perf";
 import { getDateRangeBounds } from "@/utils/dateRange";
 import { roundMoney } from "@/utils/money";
 import { purchaseLabel } from "@/utils/purchase";
@@ -34,7 +35,10 @@ async function loadStoreTotals(
 > {
   const db = client ?? supabase;
   // Prefer DB aggregation via RPC (single small result) — falls back to JS if RPC unavailable
-  const { data: rpcData, error: rpcError } = await db.rpc("get_store_totals");
+  const { data: rpcData, error: rpcError } = await timed(
+    "db.stores.totals_rpc",
+    () => db.rpc("get_store_totals"),
+  );
   if (!rpcError && Array.isArray(rpcData)) {
     const map = new Map<
       string,
@@ -62,9 +66,11 @@ async function loadStoreTotals(
     return map;
   }
 
-  const { data, error } = await db
-    .from("purchases")
-    .select("store_id, total_amount, amount_paid, balance_remaining");
+  const { data, error } = await timed("db.stores.totals_fallback", () =>
+    db
+      .from("purchases")
+      .select("store_id, total_amount, amount_paid, balance_remaining"),
+  );
 
   if (error) throw error;
 
@@ -120,7 +126,7 @@ export async function getStores(
       query = query.or(`name.ilike.%${escaped}%,notes.ilike.%${escaped}%`);
     }
 
-    const { data, error } = await query;
+    const { data, error } = await timed("db.stores.list", () => query);
 
     if (error) return err(error.message);
 

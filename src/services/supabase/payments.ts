@@ -6,6 +6,7 @@ import type {
   UpdatePaymentInput,
 } from "@/types";
 import { supabase } from "@/lib/supabase";
+import { timed } from "@/lib/perf";
 import { getDateRangeBounds } from "@/utils/dateRange";
 import { roundMoney } from "@/utils/money";
 import { purchaseLabel } from "@/utils/purchase";
@@ -67,10 +68,12 @@ async function fetchPaymentsByIds(
   if (ids.length === 0) return [];
   // Use the non-inner select; ids are already filtered by store via RPC
   const db = client ?? supabase;
-  const { data, error } = await db
-    .from("payments")
-    .select(PAYMENT_SELECT_WITH_PURCHASE)
-    .in("id", ids);
+  const { data, error } = await timed("db.payments.by_ids", () =>
+    db
+      .from("payments")
+      .select(PAYMENT_SELECT_WITH_PURCHASE)
+      .in("id", ids),
+  );
   if (error) throw error;
   // Preserve RPC order (payment_date desc) by ordering client-side via ids
   const byId = new Map((data as (DbPayment & { purchases: DbPurchase | null })[]).map((r) => [r.id as string, r]));
@@ -84,14 +87,16 @@ export async function getPayments(
     const search = filters.search?.trim();
     if (search) {
       const bounds = filters.range && filters.range !== "all" ? getDateRangeBounds(filters.range) : null;
-      const { data, error } = await supabase.rpc("search_payments", {
-        p_search: search,
-        p_store_id: filters.storeId ?? null,
-        p_start: bounds?.start ?? null,
-        p_end: bounds?.end ?? null,
-        p_page: 0,
-        p_page_size: 1000,
-      });
+      const { data, error } = await timed("db.payments.search_rpc", () =>
+        supabase.rpc("search_payments", {
+          p_search: search,
+          p_store_id: filters.storeId ?? null,
+          p_start: bounds?.start ?? null,
+          p_end: bounds?.end ?? null,
+          p_page: 0,
+          p_page_size: 1000,
+        }),
+      );
       if (error) return err(error.message);
       const row = data as { ids: string[]; total: number };
       const ids = (row.ids ?? []) as string[];
@@ -123,7 +128,7 @@ export async function getPayments(
     }
     query = query.order("payment_date", { ascending: false }).order("created_at", { ascending: false });
 
-    const { data, error } = await query;
+    const { data, error } = await timed("db.payments.list", () => query);
 
     if (error) return err(error.message);
 
@@ -160,14 +165,16 @@ export async function getPaymentsPage(
     const search = filters.search?.trim();
     if (search) {
       const bounds = filters.range && filters.range !== "all" ? getDateRangeBounds(filters.range) : null;
-      const { data, error } = await db.rpc("search_payments", {
-        p_search: search,
-        p_store_id: filters.storeId ?? null,
-        p_start: bounds?.start ?? null,
-        p_end: bounds?.end ?? null,
-        p_page: page,
-        p_page_size: pageSize,
-      });
+      const { data, error } = await timed("db.payments.search_page_rpc", () =>
+        db.rpc("search_payments", {
+          p_search: search,
+          p_store_id: filters.storeId ?? null,
+          p_start: bounds?.start ?? null,
+          p_end: bounds?.end ?? null,
+          p_page: page,
+          p_page_size: pageSize,
+        }),
+      );
       if (error) return err(error.message);
       const row = data as { ids: string[]; total: number };
       const ids = (row.ids ?? []) as string[];
@@ -204,7 +211,9 @@ export async function getPaymentsPage(
     }
     query = query.order("payment_date", { ascending: false }).order("created_at", { ascending: false }).range(from, to);
 
-    const { data, error, count } = await query;
+    const { data, error, count } = await timed("db.payments.page", () =>
+      query,
+    );
     if (error) return err(error.message);
 
     const items: PaymentWithDetails[] = (data ?? []).map((row) => {
@@ -237,14 +246,16 @@ export async function createPayment(
     }
 
     // Atomic insert + settlement resync (row-locked server-side).
-    const { data, error } = await db
-      .rpc("record_payment", {
-        p_purchase_id: input.purchaseId,
-        p_amount: amount,
-        p_payment_date: input.date,
-        p_note: input.note?.trim() || null,
-      })
-      .single();
+    const { data, error } = await timed("db.payments.record_rpc", () =>
+      db
+        .rpc("record_payment", {
+          p_purchase_id: input.purchaseId,
+          p_amount: amount,
+          p_payment_date: input.date,
+          p_note: input.note?.trim() || null,
+        })
+        .single(),
+    );
 
     if (error) return err(error.message);
 

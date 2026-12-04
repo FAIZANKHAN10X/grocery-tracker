@@ -12,6 +12,7 @@ import { getDateRangeBounds } from "@/utils/dateRange";
 import { roundMoney } from "@/utils/money";
 import { err, ok, type ServiceResult } from "../result";
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { timed } from "@/lib/perf";
 import { mapPurchaseWithStore, type DbPurchase } from "./mappers";
 
 const PURCHASE_SELECT = `
@@ -22,9 +23,9 @@ const PURCHASE_SELECT = `
 
 async function storeCount(client?: SupabaseClient): Promise<number> {
   const db = client ?? supabase;
-  const { count, error } = await db
-    .from("stores")
-    .select("id", { count: "exact", head: true });
+  const { count, error } = await timed("db.stores.count", () =>
+    db.from("stores").select("id", { count: "exact", head: true }),
+  );
   if (error) return 0;
   return count ?? 0;
 }
@@ -45,7 +46,7 @@ async function fetchPurchasesForRange(
     if (bounds) query = query.gte("purchase_date", bounds.start).lte("purchase_date", bounds.end);
   }
   query = query.order("purchase_date", { ascending: false });
-  const { data, error } = await query;
+  const { data, error } = await timed("db.ledger.range_purchases", () => query);
   if (error) return err(error.message);
   return ok((data as DbPurchase[]).map(mapPurchaseWithStore));
 }
@@ -61,7 +62,7 @@ async function fetchOpenPurchases(
     .gt("balance_remaining", 0)
     .order("balance_remaining", { ascending: false });
   if (limit) query = query.limit(limit);
-  const { data, error } = await query;
+  const { data, error } = await timed("db.ledger.open_purchases", () => query);
   if (error) return err(error.message);
   return ok((data as DbPurchase[]).map(mapPurchaseWithStore));
 }
@@ -70,10 +71,12 @@ async function fetchOpenTotal(client?: SupabaseClient): Promise<number> {
   // Single-column aggregate fetch avoids pulling full purchase rows just for a sum.
   // For small open sets, the row set is small; for correctness we fetch amounts only.
   const db = client ?? supabase;
-  const { data, error } = await db
-    .from("purchases")
-    .select("balance_remaining")
-    .gt("balance_remaining", 0);
+  const { data, error } = await timed("db.ledger.open_total", () =>
+    db
+      .from("purchases")
+      .select("balance_remaining")
+      .gt("balance_remaining", 0),
+  );
   if (error) return 0;
   return roundMoney((data ?? []).reduce((s: number, r: { balance_remaining: number | string }) => s + (Number(r.balance_remaining) || 0), 0));
 }
@@ -141,10 +144,12 @@ export async function getLedgerSummary(
     const range: DateRangePreset = filters.range ?? "all";
     const bounds = range !== "all" ? getDateRangeBounds(range) : null;
     const [rpcResult, openTotal, nStores] = await Promise.all([
-      db.rpc("get_ledger_summary", {
-        p_start: bounds?.start ?? null,
-        p_end: bounds?.end ?? null,
-      }),
+      timed("db.ledger.summary_rpc", () =>
+        db.rpc("get_ledger_summary", {
+          p_start: bounds?.start ?? null,
+          p_end: bounds?.end ?? null,
+        }),
+      ),
       fetchOpenTotal(db),
       storeCount(db),
     ]);
@@ -191,10 +196,12 @@ export async function getDashboardData(
       fetchPurchasesForRange(range, db),
       fetchOpenPurchases(undefined, db),
       storeCount(db),
-      db.rpc("get_ledger_summary", {
-        p_start: bounds?.start ?? null,
-        p_end: bounds?.end ?? null,
-      }),
+      timed("db.ledger.summary_rpc", () =>
+        db.rpc("get_ledger_summary", {
+          p_start: bounds?.start ?? null,
+          p_end: bounds?.end ?? null,
+        }),
+      ),
     ]);
     if (!rangeResult.ok) return rangeResult;
     if (!openResult.ok) return openResult;
@@ -255,10 +262,12 @@ export async function getReportData(
       fetchPurchasesForRange(range, db),
       fetchOpenPurchases(undefined, db),
       storeCount(db),
-      db.rpc("get_ledger_summary", {
-        p_start: bounds?.start ?? null,
-        p_end: bounds?.end ?? null,
-      }),
+      timed("db.ledger.summary_rpc", () =>
+        db.rpc("get_ledger_summary", {
+          p_start: bounds?.start ?? null,
+          p_end: bounds?.end ?? null,
+        }),
+      ),
     ]);
     if (!rangeResult.ok) return rangeResult;
     if (!openAllResult.ok) return openAllResult;
@@ -324,10 +333,15 @@ export async function settlePurchases(
       return err("Select at least one trip to clear.");
     }
 
-    const { data, error } = await db.rpc("settle_purchases", {
-      p_purchase_ids: purchaseIds,
-      p_payment_date: date,
-    });
+    const { data, error } = await timed(
+      "db.ledger.settle_rpc",
+      () =>
+        db.rpc("settle_purchases", {
+          p_purchase_ids: purchaseIds,
+          p_payment_date: date,
+        }),
+      { ids: purchaseIds.length },
+    );
 
     if (error) return err(error.message);
 
