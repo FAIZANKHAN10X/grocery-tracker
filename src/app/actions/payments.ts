@@ -1,7 +1,8 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { createClient } from "@/lib/supabase/server";
+import { requireAllowedUserForAction } from "@/lib/supabase/server-auth";
+import { logPerf, perfNow, timed } from "@/lib/perf";
 import {
   createPayment as createPaymentService,
   deletePayment as deletePaymentService,
@@ -9,51 +10,65 @@ import {
 import type { CreatePaymentInput, Payment } from "@/types";
 import type { ServiceResult } from "@/services/result";
 
+/** Revalidate a list of paths and record the cost (Phase 0 instrumentation). */
+function revalidate(label: string, paths: string[]): void {
+  const startedAt = perfNow();
+  for (const path of paths) revalidatePath(path);
+  logPerf(label, startedAt, { paths: paths.length });
+}
+
 export async function createPaymentAction(
   input: CreatePaymentInput,
 ): Promise<ServiceResult<Payment>> {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) {
-    return { ok: false, error: "Not authenticated. Please sign in again." };
-  }
+  const actionStart = perfNow();
+  const auth = await timed("action.create_payment.auth", () =>
+    requireAllowedUserForAction(),
+  );
+  if (!auth.ok) return { ok: false, error: auth.error };
+  const { supabase } = auth;
 
-  const result = await createPaymentService(input, supabase);
+  const result = await timed("action.create_payment.service", () =>
+    createPaymentService(input, supabase),
+  );
 
   if (result.ok) {
-    revalidatePath(`/purchases/${input.purchaseId}`);
-    revalidatePath("/payments");
-    revalidatePath("/ledger");
-    revalidatePath("/");
-    revalidatePath("/reports");
+    revalidate("action.create_payment.revalidate", [
+      `/purchases/${input.purchaseId}`,
+      "/payments",
+      "/ledger",
+      "/",
+      "/reports",
+    ]);
   }
 
+  logPerf("action.create_payment.total", actionStart, { ok: result.ok });
   return result;
 }
 
 export async function deletePaymentAction(
   id: string,
 ): Promise<ServiceResult<{ id: string }>> {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) {
-    return { ok: false, error: "Not authenticated. Please sign in again." };
-  }
+  const actionStart = perfNow();
+  const auth = await timed("action.delete_payment.auth", () =>
+    requireAllowedUserForAction(),
+  );
+  if (!auth.ok) return { ok: false, error: auth.error };
+  const { supabase } = auth;
 
-  const result = await deletePaymentService(id, supabase);
+  const result = await timed("action.delete_payment.service", () =>
+    deletePaymentService(id, supabase),
+  );
 
   if (result.ok) {
-    revalidatePath("/payments");
-    revalidatePath("/ledger");
-    revalidatePath("/");
-    revalidatePath("/reports");
-    // Purchase detail also affected; revalidate broadly for purchases
-    revalidatePath("/purchases");
+    revalidate("action.delete_payment.revalidate", [
+      "/payments",
+      "/ledger",
+      "/",
+      "/reports",
+      "/purchases",
+    ]);
   }
 
+  logPerf("action.delete_payment.total", actionStart, { ok: result.ok });
   return result;
 }

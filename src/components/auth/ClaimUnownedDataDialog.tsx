@@ -10,14 +10,14 @@ import { useAuth } from "@/contexts/AuthProvider";
  * Does not auto-assign; user must confirm.
  */
 export function ClaimUnownedDataDialog() {
-  const { user } = useAuth();
+  const { user, ready } = useAuth();
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [checked, setChecked] = useState(false);
 
   useEffect(() => {
-    if (!user || checked) return;
+    if (!ready || !user || checked) return;
     let cancelled = false;
 
     void hasUnownedData().then((result) => {
@@ -31,7 +31,7 @@ export function ClaimUnownedDataDialog() {
     return () => {
       cancelled = true;
     };
-  }, [user, checked]);
+  }, [ready, user, checked]);
 
   async function handleAssign() {
     setBusy(true);

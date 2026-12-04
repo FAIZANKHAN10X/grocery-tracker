@@ -1,10 +1,10 @@
 import { describe, expect, it, vi, beforeEach } from "vitest";
 
 const { mockRevalidate } = vi.hoisted(() => ({ mockRevalidate: vi.fn() }));
-const { mockGetUser, mockSupabase } = vi.hoisted(() => {
-  const mockGetUser = vi.fn();
-  const mockSupabase = { auth: { getUser: mockGetUser } } as unknown as never;
-  return { mockGetUser, mockSupabase };
+const { mockRequireAllowedUserForAction, mockSupabase } = vi.hoisted(() => {
+  const mockRequireAllowedUserForAction = vi.fn();
+  const mockSupabase = {} as unknown as never;
+  return { mockRequireAllowedUserForAction, mockSupabase };
 });
 const { mockCreatePurchase } = vi.hoisted(() => ({ mockCreatePurchase: vi.fn() }));
 const { mockCreatePayment } = vi.hoisted(() => ({ mockCreatePayment: vi.fn() }));
@@ -17,8 +17,8 @@ vi.mock("next/cache", () => ({
   revalidatePath: (...args: unknown[]) => mockRevalidate(...args),
 }));
 
-vi.mock("@/lib/supabase/server", () => ({
-  createClient: vi.fn(() => Promise.resolve(mockSupabase)),
+vi.mock("@/lib/supabase/server-auth", () => ({
+  requireAllowedUserForAction: mockRequireAllowedUserForAction,
 }));
 
 vi.mock("@/services/supabase/purchases", async (orig) => {
@@ -38,10 +38,12 @@ import { createPurchaseAction, deletePurchaseAction, updatePurchaseAction } from
 import { createPaymentAction, deletePaymentAction } from "./payments";
 import { settlePurchasesAction } from "./ledger";
 
+const allowed = { ok: true as const, supabase: mockSupabase, user: { id: "u1" } };
+
 describe("Server Actions — Tier 1", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    mockGetUser.mockReset();
+    mockRequireAllowedUserForAction.mockReset();
     mockCreatePurchase.mockReset();
     mockCreatePayment.mockReset();
     mockSettle.mockReset();
@@ -52,7 +54,7 @@ describe("Server Actions — Tier 1", () => {
 
   describe("auth guard", () => {
     it("createPurchase rejects unauthenticated", async () => {
-      mockGetUser.mockResolvedValue({ data: { user: null } });
+      mockRequireAllowedUserForAction.mockResolvedValue({ ok: false, error: "Not authenticated. Please sign in again." });
       const result = await createPurchaseAction({
         date: "2026-08-10",
         items: [{ name: "Milk", price: 10, quantity: 1, unitPrice: 10 }],
@@ -63,22 +65,34 @@ describe("Server Actions — Tier 1", () => {
       expect(mockCreatePurchase).not.toHaveBeenCalled();
     });
 
+    it("createPurchase rejects a non-allowlisted account", async () => {
+      mockRequireAllowedUserForAction.mockResolvedValue({ ok: false, error: "This account is not authorised to use this app." });
+      const result = await createPurchaseAction({
+        date: "2026-08-10",
+        items: [{ name: "Milk", price: 10, quantity: 1, unitPrice: 10 }],
+        paymentMode: "paid",
+      } as never);
+      expect(result.ok).toBe(false);
+      if (!result.ok) expect(result.error).toMatch(/not authorised/);
+      expect(mockCreatePurchase).not.toHaveBeenCalled();
+    });
+
     it("createPayment rejects unauthenticated", async () => {
-      mockGetUser.mockResolvedValue({ data: { user: null } });
+      mockRequireAllowedUserForAction.mockResolvedValue({ ok: false, error: "Not authenticated. Please sign in again." });
       const result = await createPaymentAction({ purchaseId: "p1", amount: 10, date: "2026-08-10" });
       expect(result.ok).toBe(false);
       expect(mockCreatePayment).not.toHaveBeenCalled();
     });
 
     it("settle rejects unauthenticated", async () => {
-      mockGetUser.mockResolvedValue({ data: { user: null } });
+      mockRequireAllowedUserForAction.mockResolvedValue({ ok: false, error: "Not authenticated. Please sign in again." });
       const result = await settlePurchasesAction(["p1"], "2026-08-10");
       expect(result.ok).toBe(false);
       expect(mockSettle).not.toHaveBeenCalled();
     });
 
     it("settle rejects empty ids even when authenticated", async () => {
-      mockGetUser.mockResolvedValue({ data: { user: { id: "u1" } } });
+      mockRequireAllowedUserForAction.mockResolvedValue(allowed);
       const result = await settlePurchasesAction([], "2026-08-10");
       expect(result.ok).toBe(false);
       expect((result as { ok: false; error: string }).error).toMatch(/Select at least one/);
@@ -87,7 +101,7 @@ describe("Server Actions — Tier 1", () => {
 
   describe("authenticated success path", () => {
     beforeEach(() => {
-      mockGetUser.mockResolvedValue({ data: { user: { id: "u1", email: "test@example.com" } } });
+      mockRequireAllowedUserForAction.mockResolvedValue(allowed);
     });
 
     it("createPurchase delegates to service with server client and revalidates", async () => {
@@ -141,7 +155,7 @@ describe("Server Actions — Tier 1", () => {
 describe("Server Actions — Tier 2", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    mockGetUser.mockReset();
+    mockRequireAllowedUserForAction.mockReset();
     mockUpdatePurchase.mockReset();
     mockDeletePurchase.mockReset();
     mockDeletePayment.mockReset();
@@ -149,21 +163,21 @@ describe("Server Actions — Tier 2", () => {
 
   describe("auth guard", () => {
     it("updatePurchase rejects unauthenticated", async () => {
-      mockGetUser.mockResolvedValue({ data: { user: null } });
+      mockRequireAllowedUserForAction.mockResolvedValue({ ok: false, error: "Not authenticated. Please sign in again." });
       const result = await updatePurchaseAction("p1", { notes: "hi" });
       expect(result.ok).toBe(false);
       expect(mockUpdatePurchase).not.toHaveBeenCalled();
     });
 
     it("deletePurchase rejects unauthenticated", async () => {
-      mockGetUser.mockResolvedValue({ data: { user: null } });
+      mockRequireAllowedUserForAction.mockResolvedValue({ ok: false, error: "Not authenticated. Please sign in again." });
       const result = await deletePurchaseAction("p1");
       expect(result.ok).toBe(false);
       expect(mockDeletePurchase).not.toHaveBeenCalled();
     });
 
     it("deletePayment rejects unauthenticated", async () => {
-      mockGetUser.mockResolvedValue({ data: { user: null } });
+      mockRequireAllowedUserForAction.mockResolvedValue({ ok: false, error: "Not authenticated. Please sign in again." });
       const result = await deletePaymentAction("pay1");
       expect(result.ok).toBe(false);
       expect(mockDeletePayment).not.toHaveBeenCalled();
@@ -172,7 +186,7 @@ describe("Server Actions — Tier 2", () => {
 
   describe("authenticated delegation", () => {
     beforeEach(() => {
-      mockGetUser.mockResolvedValue({ data: { user: { id: "u1" } } });
+      mockRequireAllowedUserForAction.mockResolvedValue(allowed);
     });
 
     it("updatePurchase delegates with server client and revalidates", async () => {

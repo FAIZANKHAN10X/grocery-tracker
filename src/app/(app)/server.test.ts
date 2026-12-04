@@ -1,15 +1,15 @@
 import { describe, expect, it, vi, beforeEach } from "vitest";
 
-const { mockGetUser, mockSupabase } = vi.hoisted(() => {
-  const mockGetUser = vi.fn();
-  const mockSupabase = { auth: { getUser: mockGetUser } } as unknown as never;
-  return { mockGetUser, mockSupabase };
+const { mockRequireAllowedUser, mockSupabase } = vi.hoisted(() => {
+  const mockRequireAllowedUser = vi.fn();
+  const mockSupabase = {} as unknown as never;
+  return { mockRequireAllowedUser, mockSupabase };
 });
 const { mockGetDashboardData } = vi.hoisted(() => ({ mockGetDashboardData: vi.fn() }));
 const { mockGetReportData } = vi.hoisted(() => ({ mockGetReportData: vi.fn() }));
 
-vi.mock("@/lib/supabase/server", () => ({
-  createClient: vi.fn(() => Promise.resolve(mockSupabase)),
+vi.mock("@/lib/supabase/server-auth", () => ({
+  requireAllowedUser: mockRequireAllowedUser,
 }));
 
 vi.mock("@/services/supabase/ledger", async (orig) => {
@@ -24,13 +24,15 @@ vi.mock("@/services/supabase/ledger", async (orig) => {
 import HomePage from "./page";
 import ReportsRoute from "./reports/page";
 
+const allowed = { supabase: mockSupabase, user: { id: "u1" } };
+
 describe("Server Components — Tier A", () => {
   beforeEach(() => {
     vi.clearAllMocks();
   });
 
   it("HomePage fetches dashboard data when authenticated", async () => {
-    mockGetUser.mockResolvedValue({ data: { user: { id: "u1" } } });
+    mockRequireAllowedUser.mockResolvedValue(allowed);
     mockGetDashboardData.mockResolvedValue({ ok: true, data: { summary: { totalSpent: 100 }, openTotal: 50, openCount: 1, needsAttention: [], recentPurchases: [] } });
 
     const result = await HomePage();
@@ -41,15 +43,15 @@ describe("Server Components — Tier A", () => {
     expect((result as { props?: unknown })?.props).toBeDefined();
   });
 
-  it("HomePage falls back to client when unauthenticated", async () => {
-    mockGetUser.mockResolvedValue({ data: { user: null } });
-    const result = await HomePage();
+  it("HomePage rejects unauthenticated before fetching data", async () => {
+    mockRequireAllowedUser.mockRejectedValue(new Error("NEXT_REDIRECT:/login"));
+
+    await expect(HomePage()).rejects.toThrow("NEXT_REDIRECT");
     expect(mockGetDashboardData).not.toHaveBeenCalled();
-    expect(result).toBeDefined();
   });
 
   it("ReportsRoute fetches report data when authenticated", async () => {
-    mockGetUser.mockResolvedValue({ data: { user: { id: "u1" } } });
+    mockRequireAllowedUser.mockResolvedValue(allowed);
     mockGetReportData.mockResolvedValue({ ok: true, data: { summary: { totalSpent: 200 }, topStores: [], openPurchases: [] } });
 
     const result = await ReportsRoute();
@@ -58,15 +60,15 @@ describe("Server Components — Tier A", () => {
     expect(result).toBeDefined();
   });
 
-  it("ReportsRoute falls back when unauthenticated", async () => {
-    mockGetUser.mockResolvedValue({ data: { user: null } });
-    const result = await ReportsRoute();
+  it("ReportsRoute rejects unauthenticated before fetching data", async () => {
+    mockRequireAllowedUser.mockRejectedValue(new Error("NEXT_REDIRECT:/login"));
+
+    await expect(ReportsRoute()).rejects.toThrow("NEXT_REDIRECT");
     expect(mockGetReportData).not.toHaveBeenCalled();
-    expect(result).toBeDefined();
   });
 
   it("HomePage handles service error gracefully", async () => {
-    mockGetUser.mockResolvedValue({ data: { user: { id: "u1" } } });
+    mockRequireAllowedUser.mockResolvedValue(allowed);
     mockGetDashboardData.mockResolvedValue({ ok: false, error: "fail" });
 
     const result = await HomePage();

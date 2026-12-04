@@ -9,12 +9,22 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import type { Session, User } from "@supabase/supabase-js";
+import type { Session } from "@supabase/supabase-js";
 import {
   createAuthBrowserClient,
   createClient,
   getAuthCallbackUrl,
 } from "@/lib/supabase";
+
+/**
+ * Minimal identity the server has already authenticated and authorised.
+ * Deliberately excludes tokens, refresh state and the full session object.
+ */
+export type AuthUser = {
+  id: string;
+  email?: string | null;
+  user_metadata?: Record<string, unknown>;
+};
 
 /**
  * Sign-out outcome. `localCleared` means this device no longer holds a
@@ -29,17 +39,33 @@ export type SignOutResult = {
 
 type AuthContextValue = {
   session: Session | null;
-  user: User | null;
+  user: AuthUser | null;
+  /** True only while a public (unseeded) provider resolves its first session. */
   loading: boolean;
+  /** True once the browser session has been read (or the read failed). */
+  ready: boolean;
   signInWithGoogle: () => Promise<{ ok: true } | { ok: false; error: string }>;
   signOut: () => Promise<SignOutResult>;
+  /** Clear this device's session without calling the network (revocation path). */
+  clearLocalSession: () => Promise<void>;
 };
 
 const AuthContext = createContext<AuthContextValue | null>(null);
 
-export function AuthProvider({ children }: { children: ReactNode }) {
+export function AuthProvider({
+  children,
+  initialUser = null,
+}: {
+  children: ReactNode;
+  initialUser?: AuthUser | null;
+}) {
+  const seeded = initialUser !== null;
   const [session, setSession] = useState<Session | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [user, setUser] = useState<AuthUser | null>(initialUser);
+  // A seeded provider renders immediately: the server already authorised
+  // this request. `ready` tracks background session hydration separately.
+  const [loading, setLoading] = useState(!seeded);
+  const [ready, setReady] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -50,21 +76,26 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       .then(({ data }) => {
         if (cancelled) return;
         setSession(data.session);
+        setUser(data.session?.user ?? null);
         setLoading(false);
+        setReady(true);
       })
       .catch(() => {
-        // A transient failure must never leave the app stuck on
-        // "Checking session…" — onAuthStateChange recovers later.
+        // A transient failure must not leave a seeded app stuck. Keep the
+        // server-authorised identity; onAuthStateChange can correct it later.
         if (cancelled) return;
-        setSession(null);
         setLoading(false);
+        setReady(true);
       });
 
     const {
       data: { subscription },
     } = supabase.auth.onAuthStateChange((_event, next) => {
+      if (cancelled) return;
       setSession(next);
+      setUser(next?.user ?? null);
       setLoading(false);
+      setReady(true);
     });
 
     return () => {
@@ -91,23 +122,56 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return { ok: true as const };
   }, []);
 
+  const clearLocalSession = useCallback(async () => {
+    const supabase = createClient();
+    try {
+      await supabase.auth.signOut({ scope: "local" });
+    } catch {
+      // State is still cleared below; the next server request fails closed.
+    }
+    setSession(null);
+    setUser(null);
+    setReady(true);
+  }, []);
+
   const signOut = useCallback(async (): Promise<SignOutResult> => {
     const supabase = createClient();
 
-    // Global sign-out revokes server-side and clears this device. Supabase
-    // 2.120 keeps the local session when that request fails, so a failure
-    // here must not be reported as success.
+    // Prefer a server-side sign-out so the auth cookies are cleared on the
+    // response as well as the remote session being revoked. The browser
+    // client remains the fallback for offline/route failures.
+    let serverResponded = false;
     let remoteRevoked = false;
     try {
-      const { error } = await supabase.auth.signOut();
-      remoteRevoked = !error;
+      const response = await fetch("/auth/signout", {
+        method: "POST",
+        credentials: "same-origin",
+        cache: "no-store",
+      });
+      if (response.ok) {
+        serverResponded = true;
+        const body = (await response.json().catch(() => null)) as {
+          remoteRevoked?: boolean;
+        } | null;
+        remoteRevoked = Boolean(body?.remoteRevoked);
+      }
     } catch {
-      remoteRevoked = false;
+      serverResponded = false;
     }
 
-    if (!remoteRevoked) {
-      // Local scope removes this device's session before the revoke request,
-      // so it still works offline. Any error here surfaces via verification.
+    if (!serverResponded) {
+      // Direct browser fallback. Global scope revokes server-side and clears
+      // this device; Supabase keeps the local session when that fails.
+      try {
+        const { error } = await supabase.auth.signOut();
+        remoteRevoked = !error;
+      } catch {
+        remoteRevoked = false;
+      }
+    }
+
+    if (!serverResponded || !remoteRevoked) {
+      // Local scope removes this device's session even when revocation fails.
       try {
         await supabase.auth.signOut({ scope: "local" });
       } catch {
@@ -127,6 +191,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
     if (localCleared) {
       setSession(null);
+      setUser(null);
     }
 
     return { localCleared, remoteRevoked };
@@ -135,12 +200,22 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const value = useMemo<AuthContextValue>(
     () => ({
       session,
-      user: session?.user ?? null,
+      user,
       loading,
+      ready,
       signInWithGoogle,
       signOut,
+      clearLocalSession,
     }),
-    [session, loading, signInWithGoogle, signOut],
+    [
+      session,
+      user,
+      loading,
+      ready,
+      signInWithGoogle,
+      signOut,
+      clearLocalSession,
+    ],
   );
 
   return (

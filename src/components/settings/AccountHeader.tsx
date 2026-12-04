@@ -14,15 +14,15 @@ export function AccountHeader() {
   if (!user) return null;
 
   const meta = user.user_metadata ?? {};
+  const email = user.email ?? "";
   const name =
     (typeof meta.full_name === "string" && meta.full_name) ||
     (typeof meta.name === "string" && meta.name) ||
-    "Signed in";
+    (email ? email.split("@")[0] : "Signed in");
   const avatarUrl =
     (typeof meta.avatar_url === "string" && meta.avatar_url) ||
     (typeof meta.picture === "string" && meta.picture) ||
     null;
-  const email = user.email ?? "";
 
   return (
     <div className="mb-6 flex items-center gap-3.5 px-1">

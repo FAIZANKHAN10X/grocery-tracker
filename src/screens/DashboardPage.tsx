@@ -25,6 +25,7 @@ import { SkeletonCard } from "@/components/layout/LoadingState";
 import { EmptyState } from "@/components/layout/EmptyState";
 import { PurchaseListItem } from "@/components/lists/PurchaseListItem";
 import { DATE_RANGE_OPTIONS_LONG } from "@/constants/filters";
+import { useAuth } from "@/contexts/AuthProvider";
 import { useAsync } from "@/hooks/useAsync";
 import { useDocumentTitle } from "@/hooks/useDocumentTitle";
 import { getDashboardData } from "@/services";
@@ -47,6 +48,7 @@ export function DashboardPage({
 } = {}) {
   useDocumentTitle("Home");
   const router = useRouter();
+  const { ready } = useAuth();
   const [range, setRange] = useState<DateRangePreset>(initialRange);
 
   const dashboard = useAsync(
@@ -54,7 +56,10 @@ export function DashboardPage({
     [range],
     // Server data for the initial range seeds state and skips the duplicate
     // first fetch; later range changes and reload() still fetch.
-    { initialData: range === initialRange ? initialData : undefined },
+    {
+      initialData: range === initialRange ? initialData : undefined,
+      enabled: ready,
+    },
   );
 
   const displayData = dashboard.data;

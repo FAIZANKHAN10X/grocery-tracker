@@ -1,4 +1,5 @@
-import { createClient } from "@/lib/supabase/server";
+import { requireAllowedUser } from "@/lib/supabase/server-auth";
+import { logPerf, perfNow, timed } from "@/lib/perf";
 import { PaymentsPage } from "@/screens/PaymentsPage";
 import {
   getPaymentsPage,
@@ -13,23 +14,25 @@ export const metadata: Metadata = {
 };
 
 export default async function PaymentsRoute() {
+  const pageStart = perfNow();
+  const { supabase } = await timed(
+    "page.auth",
+    () => requireAllowedUser(),
+    { route: "/payments" },
+  );
+
   let initialData: PaginatedPayments | undefined;
   try {
-    const supabase = await createClient();
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
-    if (user) {
-      const result = await getPaymentsPage(
-        { range: "month" },
-        { page: 0, pageSize: PAYMENT_PAGE_SIZE },
-        supabase,
-      );
-      if (result.ok) initialData = result.data;
-    }
+    const result = await getPaymentsPage(
+      { range: "month" },
+      { page: 0, pageSize: PAYMENT_PAGE_SIZE },
+      supabase,
+    );
+    if (result.ok) initialData = result.data;
   } catch {
     // Fall through to client-only render
   }
+  logPerf("page.load", pageStart, { route: "/payments" });
   if (initialData) {
     return <PaymentsPage initialData={initialData} initialRange="month" />;
   }

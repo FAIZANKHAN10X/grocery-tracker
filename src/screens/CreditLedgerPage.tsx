@@ -16,6 +16,7 @@ import { AsyncContent } from "@/components/feedback/AsyncContent";
 import { ConfirmDialog } from "@/components/feedback/ConfirmDialog";
 import { PurchaseListItem } from "@/components/lists/PurchaseListItem";
 import { DATE_RANGE_OPTIONS } from "@/constants/filters";
+import { useAuth } from "@/contexts/AuthProvider";
 import { useAsync } from "@/hooks/useAsync";
 import { getPurchases } from "@/services";
 import { settlePurchasesAction } from "@/app/actions/ledger";
@@ -41,6 +42,7 @@ export function CreditLedgerPage({
   initialRange?: DateRangePreset;
 } = {}) {
   const router = useRouter();
+  const { ready } = useAuth();
   const [range, setRange] = useState<DateRangePreset>(initialRange);
 
   // Only open balances (remaining > 0). Paid trips drop off automatically.
@@ -50,6 +52,7 @@ export function CreditLedgerPage({
     {
       isEmpty: (data) => data.length === 0,
       initialData: range === initialRange ? initialData : undefined,
+      enabled: ready,
     },
   );
   const rows: PurchaseWithStore[] = useMemo(

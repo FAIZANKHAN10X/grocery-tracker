@@ -27,6 +27,12 @@ export interface UseAsyncOptions<T> {
    * changes still fetch normally.
    */
   initialData?: T | null;
+  /**
+   * Hold the first fetch until the client session is ready. Prevents a
+   * client query from running before the browser Supabase client has loaded
+   * its session from cookies.
+   */
+  enabled?: boolean;
 }
 
 /**
@@ -42,6 +48,7 @@ export function useAsync<T>(
     isEmpty: isEmptyFn,
     keepPreviousData = true,
     initialData,
+    enabled = true,
   } = options;
   const hasInitialData = initialData !== undefined && initialData !== null;
   const [status, setStatus] = useState<AsyncStatus>(
@@ -55,6 +62,10 @@ export function useAsync<T>(
   // One-shot: effects re-run on dependency changes and StrictMode remounts,
   // so this must only suppress the very first load.
   const skipFirstFetch = useRef(hasInitialData);
+  // The first effect may be held while the client session becomes ready.
+  // If the caller's dependencies changed during that hold, the seeded data
+  // no longer matches the requested filters and must be refetched.
+  const initialDeps = useRef(deps);
 
   // Keep loader current without forcing effect re-runs when callers inline lambdas.
   useEffect(() => {
@@ -67,9 +78,19 @@ export function useAsync<T>(
 
   useEffect(() => {
     if (skipFirstFetch.current) {
+      if (!enabled) return;
+
+      const depsChanged =
+        deps.length !== initialDeps.current.length ||
+        deps.some(
+          (value, index) => !Object.is(value, initialDeps.current[index]),
+        );
+
       skipFirstFetch.current = false;
-      return;
+      if (!depsChanged) return;
     }
+
+    if (!enabled) return;
 
     // Data-fetch lifecycle: mark loading when deps change (intentional).
     /* eslint-disable react-hooks/set-state-in-effect -- async load status machine */
@@ -107,7 +128,7 @@ export function useAsync<T>(
       });
     // deps are explicitly controlled by the caller
     // eslint-disable-next-line react-hooks/exhaustive-deps -- intentional dependency list API
-  }, [...deps, tick, keepPreviousData]);
+  }, [...deps, tick, keepPreviousData, enabled]);
 
   const isEmpty = useMemo(() => {
     if (status !== "success") return false;

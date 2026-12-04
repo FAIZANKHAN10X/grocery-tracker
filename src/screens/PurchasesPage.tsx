@@ -19,6 +19,7 @@ import {
   DATE_RANGE_OPTIONS,
   STATUS_FILTER_OPTIONS,
 } from "@/constants/filters";
+import { useAuth } from "@/contexts/AuthProvider";
 import { useAsync } from "@/hooks/useAsync";
 import {
   getPurchasesPage,
@@ -37,6 +38,7 @@ export function PurchasesPage({
   initialStatus?: StatusFilter;
 } = {}) {
   const router = useRouter();
+  const { ready } = useAuth();
   const [range, setRange] = useState<DateRangePreset>(initialRange);
   const [status, setStatus] = useState<StatusFilter>(initialStatus);
   const [search, setSearch] = useState("");
@@ -57,6 +59,7 @@ export function PurchasesPage({
         range === initialRange && status === initialStatus && !search
           ? initialData
           : undefined,
+      enabled: ready,
     },
   );
 

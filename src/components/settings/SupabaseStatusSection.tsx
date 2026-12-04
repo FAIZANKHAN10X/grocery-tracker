@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { Database } from "lucide-react";
 import { SettingsRow } from "@/components/settings/SettingsRow";
+import { useAuth } from "@/contexts/AuthProvider";
 import {
   checkSupabaseAuthHealth,
   supabase,
@@ -45,11 +46,14 @@ function StatusPill({
  * Shows only name + status pill. No tokens, URLs, or config details.
  */
 export function SupabaseStatusSection() {
+  const { ready } = useAuth();
   const [authProbe, setAuthProbe] = useState<Probe>("checking");
   const [dbProbe, setDbProbe] = useState<Probe>("checking");
   const [recheckTick, setRecheckTick] = useState(0);
 
   useEffect(() => {
+    if (!ready) return;
+
     let cancelled = false;
 
     void checkSupabaseAuthHealth().then((result) => {
@@ -70,7 +74,7 @@ export function SupabaseStatusSection() {
     return () => {
       cancelled = true;
     };
-  }, [recheckTick]);
+  }, [ready, recheckTick]);
 
   const recheck = () => {
     setAuthProbe("checking");

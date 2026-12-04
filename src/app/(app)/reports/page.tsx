@@ -1,4 +1,5 @@
-import { createClient } from "@/lib/supabase/server";
+import { requireAllowedUser } from "@/lib/supabase/server-auth";
+import { logPerf, perfNow, timed } from "@/lib/perf";
 import { ReportsPage } from "@/screens/ReportsPage";
 import { getReportData } from "@/services/supabase/ledger";
 import type { ReportData } from "@/types";
@@ -9,19 +10,21 @@ export const metadata: Metadata = {
 };
 
 export default async function ReportsRoute() {
+  const pageStart = perfNow();
+  const { supabase } = await timed(
+    "page.auth",
+    () => requireAllowedUser(),
+    { route: "/reports" },
+  );
+
   let initialData: ReportData | undefined;
   try {
-    const supabase = await createClient();
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
-    if (user) {
-      const result = await getReportData({ range: "month" }, supabase);
-      if (result.ok) initialData = result.data;
-    }
+    const result = await getReportData({ range: "month" }, supabase);
+    if (result.ok) initialData = result.data;
   } catch {
     // Fall through to client-only render
   }
+  logPerf("page.load", pageStart, { route: "/reports" });
   if (initialData) return <ReportsPage initialData={initialData} initialRange="month" />;
   return <ReportsPage />;
 }

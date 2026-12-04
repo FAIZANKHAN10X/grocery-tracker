@@ -15,6 +15,7 @@ import { AsyncContent } from "@/components/feedback/AsyncContent";
 import { FilteredEmpty } from "@/components/feedback/FilteredEmpty";
 import { PaymentListItem } from "@/components/lists/PaymentListItem";
 import { DATE_RANGE_OPTIONS } from "@/constants/filters";
+import { useAuth } from "@/contexts/AuthProvider";
 import { useAsync } from "@/hooks/useAsync";
 import {
   getPaymentsPage,
@@ -30,6 +31,7 @@ export function PaymentsPage({
   initialData?: PaginatedPayments;
   initialRange?: DateRangePreset;
 } = {}) {
+  const { ready } = useAuth();
   const [range, setRange] = useState<DateRangePreset>(initialRange);
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(0);
@@ -45,6 +47,7 @@ export function PaymentsPage({
     {
       isEmpty: (data) => data.items.length === 0,
       initialData: range === initialRange && !search ? initialData : undefined,
+      enabled: ready,
     },
   );
 

@@ -12,6 +12,7 @@ import {
 import { AsyncContent } from "@/components/feedback/AsyncContent";
 import { FilteredEmpty } from "@/components/feedback/FilteredEmpty";
 import { EmptyState } from "@/components/layout/EmptyState";
+import { useAuth } from "@/contexts/AuthProvider";
 import { useAsync } from "@/hooks/useAsync";
 import { getStores } from "@/services";
 import type { Store } from "@/types";
@@ -23,11 +24,13 @@ export function StoresPage({
 }: {
   initialData?: Store[];
 } = {}) {
+  const { ready } = useAuth();
   const [search, setSearch] = useState("");
 
   const stores = useAsync(() => getStores(search.trim() ? { search } : {}), [search], {
     isEmpty: (data) => data.length === 0,
     initialData: search ? undefined : initialData,
+    enabled: ready,
   });
 
   const filtered = stores.data ?? [];

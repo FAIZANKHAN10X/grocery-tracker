@@ -16,6 +16,7 @@ import { AsyncContent } from "@/components/feedback/AsyncContent";
 import { ConfirmDialog } from "@/components/feedback/ConfirmDialog";
 import { EditPurchaseSheet } from "@/components/purchases/EditPurchaseSheet";
 import { RecordPaymentSheet } from "@/components/purchases/RecordPaymentSheet";
+import { useAuth } from "@/contexts/AuthProvider";
 import { useAsync } from "@/hooks/useAsync";
 import { useDocumentTitle } from "@/hooks/useDocumentTitle";
 import { getPurchaseDetail, getStores, ok } from "@/services";
@@ -30,7 +31,10 @@ export function PurchaseDetailPage() {
   const params = useParams();
   const purchaseId =
     typeof params.purchaseId === "string" ? params.purchaseId : "";
-  const detail = useAsync(() => getPurchaseDetail(purchaseId), [purchaseId]);
+  const { ready } = useAuth();
+  const detail = useAsync(() => getPurchaseDetail(purchaseId), [purchaseId], {
+    enabled: ready,
+  });
 
   const [payOpen, setPayOpen] = useState(false);
   const [editOpen, setEditOpen] = useState(false);
@@ -38,6 +42,7 @@ export function PurchaseDetailPage() {
   const stores = useAsync(
     () => (editOpen ? getStores() : Promise.resolve(ok<Store[]>([]))),
     [editOpen],
+    { enabled: ready },
   );
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [deleting, setDeleting] = useState(false);

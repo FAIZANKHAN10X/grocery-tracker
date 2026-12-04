@@ -15,6 +15,7 @@ import {
   Select,
   StatusBadge,
 } from "@/components/ui";
+import { useAuth } from "@/contexts/AuthProvider";
 import { useAsync } from "@/hooks/useAsync";
 import { getStores } from "@/services";
 import { createPurchaseAction } from "@/app/actions/purchases";
@@ -52,9 +53,10 @@ function newLocalId(): string {
  */
 export function AddPurchasePage() {
   const router = useRouter();
+  const { ready } = useAuth();
 
   // Optional: populate store dropdown. Not required to show the form.
-  const stores = useAsync(() => getStores(), []);
+  const stores = useAsync(() => getStores(), [], { enabled: ready });
   const storeList = stores.data ?? [];
 
   const [date, setDate] = useState(() => format(new Date(), "yyyy-MM-dd"));
@@ -479,7 +481,7 @@ export function AddPurchasePage() {
           type="submit"
           fullWidth
           size="lg"
-          disabled={submitting || items.length === 0}
+          disabled={submitting || items.length === 0 || !ready}
         >
           {submitting ? "Saving…" : "Save purchase"}
         </Button>

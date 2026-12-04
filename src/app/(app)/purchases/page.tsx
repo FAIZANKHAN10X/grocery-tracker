@@ -1,4 +1,5 @@
-import { createClient } from "@/lib/supabase/server";
+import { requireAllowedUser } from "@/lib/supabase/server-auth";
+import { logPerf, perfNow, timed } from "@/lib/perf";
 import { PurchasesPage } from "@/screens/PurchasesPage";
 import {
   getPurchasesPage,
@@ -13,23 +14,25 @@ export const metadata: Metadata = {
 };
 
 export default async function PurchasesRoute() {
+  const pageStart = perfNow();
+  const { supabase } = await timed(
+    "page.auth",
+    () => requireAllowedUser(),
+    { route: "/purchases" },
+  );
+
   let initialData: PaginatedPurchases | undefined;
   try {
-    const supabase = await createClient();
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
-    if (user) {
-      const result = await getPurchasesPage(
-        { range: "month", status: "all" },
-        { page: 0, pageSize: PURCHASE_PAGE_SIZE },
-        supabase,
-      );
-      if (result.ok) initialData = result.data;
-    }
+    const result = await getPurchasesPage(
+      { range: "month", status: "all" },
+      { page: 0, pageSize: PURCHASE_PAGE_SIZE },
+      supabase,
+    );
+    if (result.ok) initialData = result.data;
   } catch {
     // Fall through to client-only render
   }
+  logPerf("page.load", pageStart, { route: "/purchases" });
   if (initialData) {
     return (
       <PurchasesPage

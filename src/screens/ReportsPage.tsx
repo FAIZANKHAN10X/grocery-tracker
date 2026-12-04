@@ -14,6 +14,7 @@ import { ErrorState } from "@/components/layout/ErrorState";
 import { LoadingState } from "@/components/layout/LoadingState";
 import { PurchaseListItem } from "@/components/lists/PurchaseListItem";
 import { DATE_RANGE_OPTIONS } from "@/constants/filters";
+import { useAuth } from "@/contexts/AuthProvider";
 import { useAsync } from "@/hooks/useAsync";
 import { getReportData } from "@/services";
 import type { DateRangePreset } from "@/types";
@@ -26,9 +27,11 @@ export function ReportsPage({
   initialData?: import("@/types").ReportData;
   initialRange?: DateRangePreset;
 } = {}) {
+  const { ready } = useAuth();
   const [range, setRange] = useState<DateRangePreset>(initialRange);
   const report = useAsync(() => getReportData({ range }), [range], {
     initialData: range === initialRange ? initialData : undefined,
+    enabled: ready,
   });
 
   const displayData = report.data;
