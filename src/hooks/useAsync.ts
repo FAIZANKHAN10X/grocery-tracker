@@ -1,5 +1,15 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { ServiceResult } from "@/services";
+import { createRequestGate } from "@/lib/request-gate";
+import {
+  DEFAULT_STALE_MS,
+  cacheEpoch,
+  dedupeRequest,
+  readCacheEntry,
+  subscribeCache,
+  writeCache,
+  type CacheRead,
+} from "@/lib/session-cache";
 
 export type AsyncStatus = "idle" | "loading" | "success" | "error";
 
@@ -33,7 +43,17 @@ export interface UseAsyncOptions<T> {
    * its session from cookies.
    */
   enabled?: boolean;
+  /**
+   * Session-scoped cache key. The first visit fetches; a repeat visit within
+   * `staleMs` reuses the value without a request, and an older value is shown
+   * immediately while it refreshes in the background.
+   */
+  cacheKey?: string;
+  /** Time a cached value is used without a background refresh. */
+  staleMs?: number;
 }
+
+const MISS = { state: "miss" } as const;
 
 /**
  * Load data from a service function with loading / error / empty states.
@@ -49,19 +69,41 @@ export function useAsync<T>(
     keepPreviousData = true,
     initialData,
     enabled = true,
+    cacheKey,
+    staleMs = DEFAULT_STALE_MS,
   } = options;
   const hasInitialData = initialData !== undefined && initialData !== null;
-  const [status, setStatus] = useState<AsyncStatus>(
-    hasInitialData ? "success" : "loading",
+
+  // Read the cache once for the first render so a repeat visit paints the last
+  // result immediately. The guard keeps server rendering and hydration
+  // identical: module memory is only consulted in the browser.
+  const [initialCache] = useState<CacheRead<T>>(() =>
+    typeof window === "undefined" || !cacheKey
+      ? MISS
+      : readCacheEntry<T>(cacheKey, staleMs),
   );
-  const [data, setData] = useState<T | null>(initialData ?? null);
+  const seed =
+    initialCache.state !== "miss"
+      ? initialCache.data
+      : hasInitialData
+        ? initialData
+        : null;
+  const hasSeed = initialCache.state !== "miss" || hasInitialData;
+
+  const [status, setStatus] = useState<AsyncStatus>(
+    hasSeed ? "success" : "loading",
+  );
+  const [data, setData] = useState<T | null>(seed);
   const [error, setError] = useState<string | null>(null);
   const [tick, setTick] = useState(0);
-  const requestId = useRef(0);
+  const [gate] = useState(createRequestGate);
   const loaderRef = useRef(loader);
+  const forceNext = useRef(false);
   // One-shot: effects re-run on dependency changes and StrictMode remounts,
   // so this must only suppress the very first load.
-  const skipFirstFetch = useRef(hasInitialData);
+  const skipFirstFetch = useRef(
+    hasInitialData && initialCache.state === "miss",
+  );
   // The first effect may be held while the client session becomes ready.
   // If the caller's dependencies changed during that hold, the seeded data
   // no longer matches the requested filters and must be refetched.
@@ -73,11 +115,29 @@ export function useAsync<T>(
   });
 
   const reload = useCallback(() => {
+    forceNext.current = true;
     setTick((t) => t + 1);
   }, []);
 
+  // A successful mutation clears affected keys; a mounted screen should
+  // revalidate in the background instead of waiting for the next visit.
+  useEffect(() => {
+    if (!cacheKey) return;
+    return subscribeCache((keys) => {
+      if (keys === null || keys.includes(cacheKey)) {
+        setTick((t) => t + 1);
+      }
+    });
+  }, [cacheKey]);
+
   useEffect(() => {
     if (skipFirstFetch.current) {
+      // Adopt the server payload into the cache once, so returning to this
+      // screen is instant. Never overwrite a newer client-cached value.
+      if (cacheKey && initialData !== undefined && initialData !== null) {
+        const existing = readCacheEntry<T>(cacheKey, 0, Date.now());
+        if (existing.state === "miss") writeCache(cacheKey, initialData);
+      }
       if (!enabled) return;
 
       const depsChanged =
@@ -92,33 +152,60 @@ export function useAsync<T>(
 
     if (!enabled) return;
 
+    const force = forceNext.current;
+    forceNext.current = false;
+    const cached = cacheKey
+      ? readCacheEntry<T>(cacheKey, staleMs)
+      : (MISS as CacheRead<T>);
+
+    // Within the stale window the cached value is authoritative enough: show
+    // it and skip the request. An explicit reload always bypasses this.
+    if (!force && cached.state === "fresh") {
+      setData(cached.data);
+      setError(null);
+      setStatus("success");
+      return;
+    }
+
     // Data-fetch lifecycle: mark loading when deps change (intentional).
     /* eslint-disable react-hooks/set-state-in-effect -- async load status machine */
-    const id = ++requestId.current;
-    setStatus("loading");
-    setError(null);
-    if (!keepPreviousData) {
+    const id = gate.begin();
+    if (cached.state !== "miss") {
+      setData(cached.data);
+    } else if (!keepPreviousData) {
       setData(null);
     }
+    setStatus("loading");
+    setError(null);
     /* eslint-enable react-hooks/set-state-in-effect */
 
-    void loaderRef
-      .current()
+    // Identical in-flight reads share one request. A fresh result is written
+    // to the cache only when it succeeds and nothing invalidated the cache
+    // while the request was running.
+    const requestEpoch = cacheEpoch();
+    const request = cacheKey
+      ? dedupeRequest(cacheKey, () => loaderRef.current())
+      : loaderRef.current();
+
+    void request
       .then((result) => {
-        if (id !== requestId.current) return;
+        if (!gate.isCurrent(id)) return;
         if (result.ok) {
+          if (cacheKey && cacheEpoch() === requestEpoch) {
+            writeCache(cacheKey, result.data);
+          }
           setData(result.data);
           setStatus("success");
         } else {
-          if (!keepPreviousData) setData(null);
+          if (!keepPreviousData && cached.state === "miss") setData(null);
           setError(result.error);
           setStatus("error");
         }
       })
       .catch((cause: unknown) => {
         // Unexpected throws must not leave the UI stuck in loading forever.
-        if (id !== requestId.current) return;
-        if (!keepPreviousData) setData(null);
+        if (!gate.isCurrent(id)) return;
+        if (!keepPreviousData && cached.state === "miss") setData(null);
         setError(
           cause instanceof Error
             ? cause.message
@@ -128,7 +215,7 @@ export function useAsync<T>(
       });
     // deps are explicitly controlled by the caller
     // eslint-disable-next-line react-hooks/exhaustive-deps -- intentional dependency list API
-  }, [...deps, tick, keepPreviousData, enabled]);
+  }, [...deps, tick, keepPreviousData, enabled, cacheKey, staleMs]);
 
   const isEmpty = useMemo(() => {
     if (status !== "success") return false;

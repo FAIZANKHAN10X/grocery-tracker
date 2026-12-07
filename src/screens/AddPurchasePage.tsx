@@ -17,6 +17,7 @@ import {
 } from "@/components/ui";
 import { useAuth } from "@/contexts/AuthProvider";
 import { useAsync } from "@/hooks/useAsync";
+import { CACHE_STALE_MS, cacheKey, invalidateFinancialCaches } from "@/lib/session-cache";
 import { getStores } from "@/services";
 import { createPurchaseAction } from "@/app/actions/purchases";
 import type { PaymentMode } from "@/types";
@@ -56,7 +57,11 @@ export function AddPurchasePage() {
   const { ready } = useAuth();
 
   // Optional: populate store dropdown. Not required to show the form.
-  const stores = useAsync(() => getStores(), [], { enabled: ready });
+  const stores = useAsync(() => getStores(), [], {
+    enabled: ready,
+    cacheKey: cacheKey("stores"),
+    staleMs: CACHE_STALE_MS.stores,
+  });
   const storeList = stores.data ?? [];
 
   const [date, setDate] = useState(() => format(new Date(), "yyyy-MM-dd"));
@@ -209,6 +214,7 @@ export function AddPurchasePage() {
       return;
     }
 
+    invalidateFinancialCaches();
     router.push(`/purchases/${result.data.id}`);
   }
 

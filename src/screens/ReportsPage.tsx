@@ -1,6 +1,5 @@
 "use client";
 
-import { useState } from "react";
 import Link from "next/link";
 import {
   Card,
@@ -16,6 +15,8 @@ import { PurchaseListItem } from "@/components/lists/PurchaseListItem";
 import { DATE_RANGE_OPTIONS } from "@/constants/filters";
 import { useAuth } from "@/contexts/AuthProvider";
 import { useAsync } from "@/hooks/useAsync";
+import { useSessionState } from "@/hooks/useSessionState";
+import { CACHE_STALE_MS, cacheKey } from "@/lib/session-cache";
 import { getReportData } from "@/services";
 import type { DateRangePreset } from "@/types";
 import { formatCurrency } from "@/utils/format";
@@ -28,9 +29,14 @@ export function ReportsPage({
   initialRange?: DateRangePreset;
 } = {}) {
   const { ready } = useAuth();
-  const [range, setRange] = useState<DateRangePreset>(initialRange);
+  const [range, setRange] = useSessionState<DateRangePreset>(
+    "view:reports:range",
+    initialRange,
+  );
   const report = useAsync(() => getReportData({ range }), [range], {
     initialData: range === initialRange ? initialData : undefined,
+    cacheKey: cacheKey("reports", range),
+    staleMs: CACHE_STALE_MS.reports,
     enabled: ready,
   });
 

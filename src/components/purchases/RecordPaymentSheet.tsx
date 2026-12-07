@@ -3,6 +3,7 @@ import { X } from "lucide-react";
 import { format } from "date-fns";
 import { Button, Input } from "@/components/ui";
 import { createPaymentAction } from "@/app/actions/payments";
+import { invalidateFinancialCaches } from "@/lib/session-cache";
 import { formatCurrency } from "@/utils/format";
 
 /**
@@ -97,6 +98,7 @@ function RecordPaymentSheetForm({
       return;
     }
 
+    invalidateFinancialCaches();
     onSuccess();
     onClose();
   }

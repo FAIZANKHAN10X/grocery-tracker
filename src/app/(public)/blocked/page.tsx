@@ -1,7 +1,6 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
-import { useRouter } from "next/navigation";
 import {
   BarChart3,
   Cloud,
@@ -195,7 +194,6 @@ export default function BlockedPage() {
 
 function SignOutLink() {
   const { signOut } = useAuth();
-  const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
 
@@ -206,7 +204,8 @@ function SignOutLink() {
     try {
       const { localCleared } = await signOut();
       if (localCleared) {
-        router.replace("/login");
+        // Full navigation clears the Router Cache along with session data.
+        window.location.replace("/login");
         return;
       }
       setFailed(true);

@@ -19,6 +19,8 @@ import { PurchaseListItem } from "@/components/lists/PurchaseListItem";
 import { DATE_RANGE_OPTIONS } from "@/constants/filters";
 import { useAuth } from "@/contexts/AuthProvider";
 import { useAsync } from "@/hooks/useAsync";
+import { useSessionState } from "@/hooks/useSessionState";
+import { CACHE_STALE_MS, cacheKey, invalidateFinancialCaches } from "@/lib/session-cache";
 import {
   getLedgerOpenData,
   summarizeLedgerSelection,
@@ -47,8 +49,11 @@ export function CreditLedgerPage({
 } = {}) {
   const router = useRouter();
   const { ready } = useAuth();
-  const [range, setRange] = useState<DateRangePreset>(initialRange);
-  const [page, setPage] = useState(0);
+  const [range, setRange] = useSessionState<DateRangePreset>(
+    "view:ledger:range",
+    initialRange,
+  );
+  const [page, setPage] = useSessionState("view:ledger:page", 0);
 
   // Open balances only (remaining > 0). `balances` covers the whole filtered
   // set for totals and selection; `items` is only the requested page.
@@ -59,6 +64,8 @@ export function CreditLedgerPage({
       isEmpty: (data) => data.openCount === 0,
       initialData:
         page === 0 && range === initialRange ? initialData : undefined,
+      cacheKey: cacheKey("ledger", range, page),
+      staleMs: CACHE_STALE_MS.ledger,
       enabled: ready,
     },
   );
@@ -128,6 +135,9 @@ export function CreditLedgerPage({
       `Cleared ${result.data.cleared} ${result.data.cleared === 1 ? "trip" : "trips"} · ${formatCurrency(result.data.total)}${skippedSuffix}`,
     );
     exitSelectionMode();
+    // A successful settlement changes every financial screen; drop the
+    // session cache and refresh this page from Supabase.
+    invalidateFinancialCaches();
     setPage(0);
     ledger.reload();
   }

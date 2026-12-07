@@ -20,6 +20,7 @@ import { PurchaseDetailDataSkeleton } from "@/components/skeletons";
 import { useAuth } from "@/contexts/AuthProvider";
 import { useAsync } from "@/hooks/useAsync";
 import { useDocumentTitle } from "@/hooks/useDocumentTitle";
+import { CACHE_STALE_MS, cacheKey, invalidateFinancialCaches } from "@/lib/session-cache";
 import { getPurchaseDetail, getStores, ok } from "@/services";
 import { deletePurchaseAction } from "@/app/actions/purchases";
 import { deletePaymentAction } from "@/app/actions/payments";
@@ -39,6 +40,8 @@ export function PurchaseDetailPage({
   const { ready } = useAuth();
   const detail = useAsync(() => getPurchaseDetail(purchaseId), [purchaseId], {
     initialData,
+    cacheKey: cacheKey("purchase", purchaseId),
+    staleMs: CACHE_STALE_MS.purchaseDetail,
     enabled: ready,
   });
 
@@ -48,7 +51,11 @@ export function PurchaseDetailPage({
   const stores = useAsync(
     () => (editOpen ? getStores() : Promise.resolve(ok<Store[]>([]))),
     [editOpen],
-    { enabled: ready },
+    {
+      enabled: ready,
+      cacheKey: editOpen ? cacheKey("stores") : undefined,
+      staleMs: CACHE_STALE_MS.stores,
+    },
   );
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [deleting, setDeleting] = useState(false);
@@ -71,6 +78,7 @@ export function PurchaseDetailPage({
       setDeleteOpen(false);
       return;
     }
+    invalidateFinancialCaches();
     router.replace("/purchases");
   }
 
@@ -85,6 +93,7 @@ export function PurchaseDetailPage({
       setActionError(result.error);
       return;
     }
+    invalidateFinancialCaches();
     detail.reload();
   }
 

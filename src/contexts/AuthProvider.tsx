@@ -6,6 +6,7 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
   type ReactNode,
 } from "react";
@@ -15,6 +16,7 @@ import {
   createClient,
   getAuthCallbackUrl,
 } from "@/lib/supabase";
+import { clearSessionCache } from "@/lib/session-cache";
 
 /**
  * Minimal identity the server has already authenticated and authorised.
@@ -66,6 +68,15 @@ export function AuthProvider({
   // this request. `ready` tracks background session hydration separately.
   const [loading, setLoading] = useState(!seeded);
   const [ready, setReady] = useState(false);
+  // Cached screen data belongs to one identity. Any change clears it.
+  const currentUserId = useRef<string | null>(initialUser?.id ?? null);
+
+  useEffect(() => {
+    const nextUserId = user?.id ?? null;
+    if (currentUserId.current === nextUserId) return;
+    currentUserId.current = nextUserId;
+    clearSessionCache();
+  }, [user]);
 
   useEffect(() => {
     let cancelled = false;
@@ -129,6 +140,7 @@ export function AuthProvider({
     } catch {
       // State is still cleared below; the next server request fails closed.
     }
+    clearSessionCache();
     setSession(null);
     setUser(null);
     setReady(true);
@@ -190,6 +202,7 @@ export function AuthProvider({
     }
 
     if (localCleared) {
+      clearSessionCache();
       setSession(null);
       setUser(null);
     }

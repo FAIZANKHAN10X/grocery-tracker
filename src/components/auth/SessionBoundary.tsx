@@ -3,6 +3,7 @@
 import { useEffect, useRef, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/contexts/AuthProvider";
+import { clearSessionCache } from "@/lib/session-cache";
 
 const SESSION_CHECK_INTERVAL_MS = 60_000;
 
@@ -53,11 +54,13 @@ export function SessionBoundary({ children }: { children: ReactNode }) {
 
         if (body.status === "unauthenticated") {
           await clearLocalSession();
-          router.replace("/login");
+          // Drop any Router Cache entries for protected routes too.
+          window.location.replace("/login");
         } else if (body.status === "blocked") {
           // Keep the signed-in session so /blocked can explain the account,
-          // but remove the protected UI from the screen immediately.
-          router.replace("/blocked");
+          // but remove the protected UI and cached data immediately.
+          clearSessionCache();
+          window.location.replace("/blocked");
         }
       } catch {
         // Network failure: keep the server-authorised render. The next

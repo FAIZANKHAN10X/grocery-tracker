@@ -1,6 +1,5 @@
 "use client";
 
-import { useEffect, useState } from "react";
 import { Search } from "lucide-react";
 import {
   Button,
@@ -18,6 +17,9 @@ import { PaymentListItem } from "@/components/lists/PaymentListItem";
 import { DATE_RANGE_OPTIONS } from "@/constants/filters";
 import { useAuth } from "@/contexts/AuthProvider";
 import { useAsync } from "@/hooks/useAsync";
+import { useDebouncedValue } from "@/hooks/useDebouncedValue";
+import { useSessionState } from "@/hooks/useSessionState";
+import { CACHE_STALE_MS, cacheKey } from "@/lib/session-cache";
 import {
   getPaymentsPage,
   PAYMENT_PAGE_SIZE,
@@ -33,21 +35,39 @@ export function PaymentsPage({
   initialRange?: DateRangePreset;
 } = {}) {
   const { ready } = useAuth();
-  const [range, setRange] = useState<DateRangePreset>(initialRange);
-  const [search, setSearch] = useState("");
-  const [page, setPage] = useState(0);
+  const [range, setRange] = useSessionState<DateRangePreset>(
+    "view:payments:range",
+    initialRange,
+  );
+  const [search, setSearch] = useSessionState("view:payments:search", "");
+  const debouncedSearch = useDebouncedValue(search, 275);
+  const query = debouncedSearch.trim();
 
-  useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- page reset on filter change
-    setPage(0);
-  }, [range, search]);
+  // See PurchasesPage: a stored page belongs to one filter combination and is
+  // treated as 0 as soon as the filters change, without an effect.
+  const filterKey = JSON.stringify([range, query]);
+  const [paging, setPaging] = useSessionState(
+    "view:payments:paging",
+    { filterKey: JSON.stringify([initialRange, ""]), page: 0 },
+  );
+  const currentPage = paging.filterKey === filterKey ? paging.page : 0;
+  const goToPage = (page: number) => setPaging({ filterKey, page });
 
   const paymentsPage = useAsync(
-    () => getPaymentsPage({ range, search: search.trim() || undefined }, { page, pageSize: PAYMENT_PAGE_SIZE }),
-    [range, page, search],
+    () =>
+      getPaymentsPage(
+        { range, search: query || undefined },
+        { page: currentPage, pageSize: PAYMENT_PAGE_SIZE },
+      ),
+    [range, currentPage, query],
     {
       isEmpty: (data) => data.items.length === 0,
-      initialData: range === initialRange && !search ? initialData : undefined,
+      initialData:
+        currentPage === 0 && range === initialRange && query.length === 0
+          ? initialData
+          : undefined,
+      cacheKey: cacheKey("payments", range, query || undefined, currentPage),
+      staleMs: CACHE_STALE_MS.payments,
       enabled: ready,
     },
   );
@@ -111,14 +131,14 @@ export function PaymentsPage({
                 </Card>
                 <div className="mt-3 flex items-center justify-between gap-2">
                   <span className="text-xs text-ink-muted">
-                    {totalCount != null ? <>{Math.min((page + 1) * PAYMENT_PAGE_SIZE, totalCount)} of {totalCount} · </> : null}
-                    Page {page + 1} · {PAYMENT_PAGE_SIZE}/page
+                    {totalCount != null ? <>{Math.min((currentPage + 1) * PAYMENT_PAGE_SIZE, totalCount)} of {totalCount} · </> : null}
+                    Page {currentPage + 1} · {PAYMENT_PAGE_SIZE}/page
                   </span>
                   <div className="flex gap-1">
-                    <Button size="sm" variant="secondary" disabled={page === 0} onClick={() => setPage((p) => Math.max(0, p - 1))}>
+                    <Button size="sm" variant="secondary" disabled={currentPage === 0} onClick={() => goToPage(Math.max(0, currentPage - 1))}>
                       Previous
                     </Button>
-                    <Button size="sm" variant="secondary" disabled={!canNext} onClick={() => setPage((p) => p + 1)}>
+                    <Button size="sm" variant="secondary" disabled={!canNext} onClick={() => goToPage(currentPage + 1)}>
                       Next
                     </Button>
                   </div>

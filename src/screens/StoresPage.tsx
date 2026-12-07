@@ -1,6 +1,5 @@
 "use client";
 
-import { useState } from "react";
 import { Search, Store as StoreIcon } from "lucide-react";
 import {
   Card,
@@ -15,6 +14,9 @@ import { StoresDataSkeleton } from "@/components/skeletons";
 import { EmptyState } from "@/components/layout/EmptyState";
 import { useAuth } from "@/contexts/AuthProvider";
 import { useAsync } from "@/hooks/useAsync";
+import { useDebouncedValue } from "@/hooks/useDebouncedValue";
+import { useSessionState } from "@/hooks/useSessionState";
+import { CACHE_STALE_MS, cacheKey } from "@/lib/session-cache";
 import { getStores } from "@/services";
 import type { Store } from "@/types";
 import { formatCurrency } from "@/utils/format";
@@ -26,13 +28,21 @@ export function StoresPage({
   initialData?: Store[];
 } = {}) {
   const { ready } = useAuth();
-  const [search, setSearch] = useState("");
+  const [search, setSearch] = useSessionState("view:stores:search", "");
+  const debouncedSearch = useDebouncedValue(search, 275);
+  const query = debouncedSearch.trim();
 
-  const stores = useAsync(() => getStores(search.trim() ? { search } : {}), [search], {
-    isEmpty: (data) => data.length === 0,
-    initialData: search ? undefined : initialData,
-    enabled: ready,
-  });
+  const stores = useAsync(
+    () => getStores(query ? { search: query } : {}),
+    [query],
+    {
+      isEmpty: (data) => data.length === 0,
+      initialData: query.length === 0 ? initialData : undefined,
+      cacheKey: cacheKey("stores", query || undefined),
+      staleMs: CACHE_STALE_MS.stores,
+      enabled: ready,
+    },
+  );
 
   const filtered = stores.data ?? [];
 

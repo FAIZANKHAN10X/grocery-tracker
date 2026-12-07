@@ -1,8 +1,8 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
-import Link from "next/link";
+import type { ReactNode } from "react";
 import type { AppHref } from "@/types/routes";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   ArrowRight,
@@ -28,6 +28,8 @@ import { DATE_RANGE_OPTIONS_LONG } from "@/constants/filters";
 import { useAuth } from "@/contexts/AuthProvider";
 import { useAsync } from "@/hooks/useAsync";
 import { useDocumentTitle } from "@/hooks/useDocumentTitle";
+import { useSessionState } from "@/hooks/useSessionState";
+import { CACHE_STALE_MS, cacheKey } from "@/lib/session-cache";
 import { getDashboardData } from "@/services";
 import type { DateRangePreset } from "@/types";
 import { formatCurrency } from "@/utils/format";
@@ -49,7 +51,10 @@ export function DashboardPage({
   useDocumentTitle("Home");
   const router = useRouter();
   const { ready } = useAuth();
-  const [range, setRange] = useState<DateRangePreset>(initialRange);
+  const [range, setRange] = useSessionState<DateRangePreset>(
+    "view:dashboard:range",
+    initialRange,
+  );
 
   const dashboard = useAsync(
     () => getDashboardData({ range }),
@@ -58,6 +63,8 @@ export function DashboardPage({
     // first fetch; later range changes and reload() still fetch.
     {
       initialData: range === initialRange ? initialData : undefined,
+      cacheKey: cacheKey("dashboard", range),
+      staleMs: CACHE_STALE_MS.dashboard,
       enabled: ready,
     },
   );

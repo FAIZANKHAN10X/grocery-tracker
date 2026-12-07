@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import { useRouter } from "next/navigation";
 import {
   ArrowUpRight,
   BarChart3,
@@ -54,7 +53,6 @@ function openInstagramProfile() {
 /** Quiet danger row — sign-out lives at the bottom, per convention. */
 function SignOutRow() {
   const { signOut } = useAuth();
-  const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
 
@@ -65,7 +63,9 @@ function SignOutRow() {
     try {
       const { localCleared } = await signOut();
       if (localCleared) {
-        router.replace("/login");
+        // A full navigation drops the in-memory Router Cache for protected
+        // routes as well as the session data cache.
+        window.location.replace("/login");
         return;
       }
       // Cookies may still be present; navigating would bounce back to the

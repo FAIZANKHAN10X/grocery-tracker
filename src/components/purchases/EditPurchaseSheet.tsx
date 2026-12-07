@@ -2,6 +2,7 @@ import { useEffect, useId, useState, type FormEvent } from "react";
 import { X } from "lucide-react";
 import { Button, Input, Select } from "@/components/ui";
 import { updatePurchaseAction } from "@/app/actions/purchases";
+import { invalidateFinancialCaches } from "@/lib/session-cache";
 import type { PurchaseWithStore, Store } from "@/types";
 
 /**
@@ -88,6 +89,7 @@ function EditPurchaseSheetForm({
       setError(result.error);
       return;
     }
+    invalidateFinancialCaches();
     onSuccess();
     onClose();
   }
