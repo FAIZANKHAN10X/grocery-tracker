@@ -130,7 +130,55 @@ Mark each item pass/fail and record the build SHA, browser, device and date.
       and after any proposed index; record whether each index is used. Do not
       apply the commented index candidates without this evidence.
 
-## D. Build and regression gate
+## D. Phase 4 — client caching and interaction latency
+
+- [ ] **Repeat tab navigation.** Visit `/`, `/purchases`, `/ledger`,
+      `/reports`, `/stores` and `/payments`, then return to each within the
+      cache window. Previously loaded content appears immediately; no full
+      skeleton replaces it.
+- [ ] **Background refresh.** Leave a screen longer than its stale window,
+      navigate away and back. The old value paints immediately and refreshes
+      silently; verify one network request, not a blocking skeleton.
+- [ ] **Fresh-cache skip.** Return within the window and confirm the data
+      request is not repeated.
+- [ ] **Mutation invalidation.** Create, edit and delete a purchase; record
+      and delete a payment; settle ledger trips. Dashboard, reports,
+      purchases, payments, ledger and stores show the new values on the next
+      visit, not a cached balance.
+- [ ] **Failed mutation.** Force a failing create/edit/payment. The form shows
+      the error, previous totals remain, and nothing is cached as if it
+      succeeded.
+- [ ] **Failed background refresh.** Block Supabase or go offline and return
+      to a cached screen. The last good value stays visible with an error;
+      zeroed or blank financial values are never shown.
+- [ ] **Search debounce.** Type quickly in purchases, payments and stores. At
+      most one request fires after roughly 275 ms of inactivity and the field
+      stays responsive.
+- [ ] **Search race.** Type “milk”, then quickly replace it with “rice”. Only
+      the “rice” results remain; a late “milk” response must not replace them.
+- [ ] **Filter and page restore.** On purchases, payments and ledger, choose a
+      non-default range and page, switch tabs and return. The filters and page
+      number are preserved with the matching rows.
+- [ ] **Search restore.** Enter a search, switch tabs and return. The query and
+      results are restored without a duplicate request.
+- [ ] **Sign-out clears protected data.** After sign-out, Back must not show
+      protected content or cached totals; browser storage must contain no
+      financial data; a new sign-in starts fresh.
+- [ ] **Cross-tab sign-out.** Sign out in one tab. The other tab drops the
+      protected UI and cached data, not just the session cookie.
+- [ ] **Session loss and block.** Expire or revoke the session, or remove the
+      account from the allowlist. The next focus or 60 s check clears the
+      screen and navigates to `/login` or `/blocked`; earlier routes are not
+      served from the Router Cache afterwards.
+- [ ] **Identity change.** Sign out and sign in as a different approved
+      account. No data, filters or page numbers from the previous identity
+      remain.
+- [ ] **Navigation unchanged.** The dock’s elastic motion, active pill,
+      re-tap-to-top and `aria-current` behaviour match the pre-Phase 4 build.
+- [ ] **No persistence.** After a hard reload, filters and pages reset to
+      defaults (memory-only) and no financial cache exists in storage.
+
+## E. Build and regression gate
 
 - [ ] `npx tsc --noEmit` passes.
 - [ ] `npm run lint` passes.

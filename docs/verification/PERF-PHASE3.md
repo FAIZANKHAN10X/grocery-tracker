@@ -1,15 +1,15 @@
 # Phase 3 — Query and database optimisation
 
-Status: **correction pass implemented locally, awaiting approval. Not committed.**
+Status: **correction pass committed locally as `d53edee`; awaiting release
+verification.**
 
 Branch: `feat/nav-motion`
-HEAD: `39a3251 feat: move search and aggregation to postgres`
+Correction commit: `d53edee fix: paginate ledger and harden query limits`
 Earlier commits preserved: `9207e39` (Phase 0), `67b1403` (Phase 1),
 `38ee4e1` / `6c577a0` (Phase 2), `39a3251` (search/aggregation slice).
 
-The earlier Phase 3 search/aggregation slice is already committed. The
-pagination, response-cap and financial-consistency corrections described here
-are intentionally left uncommitted for review. No SQL from
+The pagination, response-cap and financial-consistency corrections described
+here are committed locally. No SQL from
 `supabase/proposals/phase3-optional.sql` has been applied.
 
 ## 1. Scope
