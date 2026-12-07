@@ -76,7 +76,61 @@ Mark each item pass/fail and record the build SHA, browser, device and date.
 - [ ] **Hydration.** The console shows no hydration mismatch warnings on any
       route, including after a hard refresh and after client navigation.
 
-## C. Build and regression gate
+## C. Phase 3 — query and financial equivalence
+
+- [ ] **Ledger totals match the previous build.** For an account with open
+      trips, compare total owing, open count and per-row balances before and
+      after Phase 3. They must be identical.
+- [ ] **Ledger every row is reachable.** Seed or use an account with more than
+      200 open trips. Previous/Next reaches every page, the page label matches
+      `x–y of N`, and no permanent 200-row cap exists.
+- [ ] **Ledger page selection.** In selection mode, “Select this page” selects
+      only the visible page, the header reports both selected count and
+      on-page count, and selections survive paging.
+- [ ] **Ledger select-all.** “Select all N open” selects exactly the dataset
+      open count, the confirmation total equals total owing, and settlement
+      clears the whole selected set.
+- [ ] **Response-cap sizes.** Exercise 0, 200, 201, 999, 1000, 1001 and 2500
+      open trips. Counts and totals must be exact at every size; no page may
+      silently truncate at 1000.
+- [ ] **Concurrent balance change.** With the ledger open in two tabs, settle a
+      selected trip in one tab. The other tab must drop it from selection and
+      its total, and settlement must report it as skipped rather than
+      double-paying.
+- [ ] **Partial, paid and credit semantics.** Confirm a partial trip keeps its
+      remaining balance, a fully paid trip is absent from the ledger, and a
+      credit trip appears with the full amount.
+- [ ] **Home totals and recents.** Dashboard total spent, total paid,
+      outstanding total, open count and recent trips match the previous build
+      for week, month and all.
+- [ ] **Reports totals and ranking.** Report totals, status counts, average
+      spend, payment mix and top-store order match the previous build for week,
+      month and all.
+- [ ] **Purchase detail direct load.** Open a purchase URL directly (hard
+      refresh). It renders server-seeded without a purchase → payments
+      waterfall, and a missing/foreign id still shows the not-found state.
+- [ ] **Store detail totals.** Store header totals and its purchase/payment
+      lists match the previous build, including a range filter.
+- [ ] **Search counts.** Search purchases and payments; `x of N` and paging
+      remain correct, and search results match the previous build.
+- [ ] **Search page determinism (after SQL approval).** Apply the corrective
+      `id` tie-breaker from `supabase/proposals/phase3-optional.sql` §8.5 in a
+      disposable project, seed ties, and confirm no row appears twice or is
+      skipped across pages.
+- [ ] **Failure behaviour.** Simulate a failed summary RPC or failed open-balance
+      read. The screen shows an error/retry rather than zeroed financial
+      totals.
+- [ ] **RLS on proposed objects (after approval only).** If
+      `supabase/proposals/phase3-optional.sql` is applied, confirm the new RPCs
+      and views return only the signed-in user’s rows with a second account.
+      Confirm the views report `security_invoker = true` and that a view does
+      not run with owner privileges.
+- [ ] **Query plans (after approval only).** Run `explain (analyze, buffers)`
+      on the open-balance, date-window, store-detail and payments paths before
+      and after any proposed index; record whether each index is used. Do not
+      apply the commented index candidates without this evidence.
+
+## D. Build and regression gate
 
 - [ ] `npx tsc --noEmit` passes.
 - [ ] `npm run lint` passes.

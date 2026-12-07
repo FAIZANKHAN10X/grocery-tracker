@@ -19,6 +19,7 @@ import {
   type DbPurchase,
   type DbStore,
 } from "./mappers";
+import { chunkIds, fetchAllPages } from "./paginate";
 
 async function loadStoreTotals(
   client?: SupabaseClient,
@@ -34,12 +35,26 @@ async function loadStoreTotals(
   >
 > {
   const db = client ?? supabase;
-  // Prefer DB aggregation via RPC (single small result) — falls back to JS if RPC unavailable
-  const { data: rpcData, error: rpcError } = await timed(
-    "db.stores.totals_rpc",
-    () => db.rpc("get_store_totals"),
+  // Prefer DB aggregation via RPC (one row per store) — falls back to a
+  // paginated purchases scan if the RPC is unavailable or incomplete.
+  const {
+    data: rpcData,
+    error: rpcError,
+    count: rpcCount,
+  } = await timed("db.stores.totals_rpc", () =>
+    db.rpc("get_store_totals", undefined, { count: "exact" }),
   );
-  if (!rpcError && Array.isArray(rpcData)) {
+
+  // A set-returning RPC is also subject to PostgREST's row cap. Trust the
+  // result only when the exact count proves nothing was cut off. If the server
+  // does not return a count, fall through to the paginated fallback rather
+  // than risk silently zeroing stores that were truncated.
+  if (
+    !rpcError &&
+    Array.isArray(rpcData) &&
+    typeof rpcCount === "number" &&
+    rpcData.length >= rpcCount
+  ) {
     const map = new Map<
       string,
       {
@@ -66,13 +81,24 @@ async function loadStoreTotals(
     return map;
   }
 
-  const { data, error } = await timed("db.stores.totals_fallback", () =>
-    db
-      .from("purchases")
-      .select("store_id, total_amount, amount_paid, balance_remaining"),
+  const fallback = await timed("db.stores.totals_fallback", () =>
+    fetchAllPages<{
+      store_id: string | null;
+      total_amount: number | string;
+      amount_paid: number | string;
+      balance_remaining: number | string;
+    }>((from, to) =>
+      db
+        .from("purchases")
+        .select("store_id, total_amount, amount_paid, balance_remaining", {
+          count: "exact",
+        })
+        .order("id", { ascending: true })
+        .range(from, to),
+    ),
   );
 
-  if (error) throw error;
+  if (fallback.error) throw fallback.error;
 
   const map = new Map<
     string,
@@ -84,7 +110,7 @@ async function loadStoreTotals(
     }
   >();
 
-  for (const row of data ?? []) {
+  for (const row of fallback.data) {
     const storeId = row.store_id as string | null;
     if (!storeId) continue;
     const cur = map.get(storeId) ?? {
@@ -118,20 +144,32 @@ export async function getStores(
 ): Promise<ServiceResult<Store[]>> {
   const db = client ?? supabase;
   try {
-    let query = db.from("stores").select("*").order("name", { ascending: true });
     const search = filters.search?.trim();
-    if (search) {
-      const escaped = search.replace(/[%_\\]/g, "\\$&");
-      // PostgREST OR filter across name and notes (case-insensitive).
-      query = query.or(`name.ilike.%${escaped}%,notes.ilike.%${escaped}%`);
-    }
 
-    const { data, error } = await timed("db.stores.list", () => query);
+    const [listResult, totals] = await Promise.all([
+      timed("db.stores.list", () =>
+        fetchAllPages<DbStore>((from, to) => {
+          let query = db
+            .from("stores")
+            .select("*", { count: "exact" })
+            .order("name", { ascending: true })
+            .order("id", { ascending: true });
+          if (search) {
+            const escaped = search.replace(/[%_\\]/g, "\\$&");
+            // PostgREST OR filter across name and notes (case-insensitive).
+            query = query.or(
+              `name.ilike.%${escaped}%,notes.ilike.%${escaped}%`,
+            );
+          }
+          return query.range(from, to);
+        }),
+      ),
+      loadStoreTotals(db),
+    ]);
 
-    if (error) return err(error.message);
+    if (listResult.error) return err(listResult.error.message);
 
-    const totals = await loadStoreTotals(db);
-    const list = (data as DbStore[]).map((row) =>
+    const list = listResult.data.map((row) =>
       mapStore(row, totals.get(row.id)),
     );
 
@@ -143,19 +181,21 @@ export async function getStores(
 
 export async function getStoreById(
   id: string,
+  client?: SupabaseClient,
 ): Promise<ServiceResult<Store | null>> {
+  const db = client ?? supabase;
   try {
-    const { data, error } = await supabase
-      .from("stores")
-      .select("*")
-      .eq("id", id)
-      .maybeSingle();
+    const [rowResult, totals] = await Promise.all([
+      timed("db.stores.by_id", () =>
+        db.from("stores").select("*").eq("id", id).maybeSingle(),
+      ),
+      loadStoreTotals(db),
+    ]);
 
-    if (error) return err(error.message);
-    if (!data) return ok(null);
+    if (rowResult.error) return err(rowResult.error.message);
+    if (!rowResult.data) return ok(null);
 
-    const totals = await loadStoreTotals();
-    return ok(mapStore(data as DbStore, totals.get(id)));
+    return ok(mapStore(rowResult.data as DbStore, totals.get(id)));
   } catch (e) {
     return err(e instanceof Error ? e.message : "Failed to load store.");
   }
@@ -164,46 +204,70 @@ export async function getStoreById(
 export async function getStoreDetail(
   id: string,
   filters: ListFilters = {},
+  client?: SupabaseClient,
 ): Promise<ServiceResult<StoreDetail | null>> {
+  const db = client ?? supabase;
   try {
-    const storeResult = await getStoreById(id);
+    const bounds =
+      filters.range && filters.range !== "all"
+        ? getDateRangeBounds(filters.range)
+        : null;
+
+    // Store header and its purchases are independent; run them together.
+    const [storeResult, purchaseResult] = await Promise.all([
+      getStoreById(id, db),
+      timed("db.store_detail.purchases", () =>
+        fetchAllPages<DbPurchase>((from, to) => {
+          let query = db
+            .from("purchases")
+            .select("*, purchase_items(*)", { count: "exact" })
+            .eq("store_id", id);
+          if (bounds) {
+            query = query
+              .gte("purchase_date", bounds.start)
+              .lte("purchase_date", bounds.end);
+          }
+          return query
+            .order("purchase_date", { ascending: false })
+            .order("created_at", { ascending: false })
+            .order("id", { ascending: true })
+            .range(from, to);
+        }),
+      ),
+    ]);
     if (!storeResult.ok) return storeResult;
     if (!storeResult.data) return ok(null);
+    const store = storeResult.data;
 
-    let purchaseQuery = supabase
-      .from("purchases")
-      .select("*, purchase_items(*)")
-      .eq("store_id", id);
+    if (purchaseResult.error) return err(purchaseResult.error.message);
 
-    if (filters.range && filters.range !== "all") {
-      const bounds = getDateRangeBounds(filters.range);
-      if (bounds) {
-        purchaseQuery = purchaseQuery.gte("purchase_date", bounds.start).lte("purchase_date", bounds.end);
-      }
-    }
-    purchaseQuery = purchaseQuery.order("purchase_date", { ascending: false });
-
-    const { data: purchaseRows, error: pErr } = await purchaseQuery;
-
-    if (pErr) return err(pErr.message);
-
-    const purchases = (purchaseRows as DbPurchase[]).map((row) =>
-      mapPurchase(row),
-    );
+    const purchases = purchaseResult.data.map((row) => mapPurchase(row));
 
     const purchaseIds = purchases.map((p) => p.id);
     let payments: StoreDetail["payments"] = [];
 
     if (purchaseIds.length > 0) {
-      const { data: payRows, error: payErr } = await supabase
-        .from("payments")
-        .select("*")
-        .in("purchase_id", purchaseIds)
-        .order("payment_date", { ascending: false });
+      // Chunk ids to keep `in(...)` URLs small, and page each chunk so a
+      // PostgREST row cap cannot drop payments.
+      const payRows: DbPayment[] = [];
+      for (const chunk of chunkIds(purchaseIds)) {
+        const result = await timed("db.store_detail.payments", () =>
+          fetchAllPages<DbPayment>((from, to) =>
+            db
+              .from("payments")
+              .select("*", { count: "exact" })
+              .in("purchase_id", chunk)
+              .order("payment_date", { ascending: false })
+              .order("created_at", { ascending: false })
+              .order("id", { ascending: true })
+              .range(from, to),
+          ),
+        );
+        if (result.error) return err(result.error.message);
+        payRows.push(...result.data);
+      }
 
-      if (payErr) return err(payErr.message);
-
-      payments = (payRows as DbPayment[]).map((row) => {
+      payments = payRows.map((row) => {
         const payment = mapPayment(row);
         const purchase = purchases.find((p) => p.id === payment.purchaseId);
         return {
@@ -211,7 +275,7 @@ export async function getStoreDetail(
           purchaseLabel: purchase
             ? purchaseLabel(purchase)
             : "Unknown purchase",
-          storeName: storeResult.data!.name,
+          storeName: store.name,
         };
       });
     }

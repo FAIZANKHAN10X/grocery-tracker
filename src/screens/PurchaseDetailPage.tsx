@@ -23,17 +23,22 @@ import { useDocumentTitle } from "@/hooks/useDocumentTitle";
 import { getPurchaseDetail, getStores, ok } from "@/services";
 import { deletePurchaseAction } from "@/app/actions/purchases";
 import { deletePaymentAction } from "@/app/actions/payments";
-import type { Store } from "@/types";
+import type { PurchaseDetail, Store } from "@/types";
 import { formatCurrency, formatDate, formatShortDate } from "@/utils/format";
 import { purchaseLabel, qtyUnitLabel } from "@/utils/purchase";
 
-export function PurchaseDetailPage() {
+export function PurchaseDetailPage({
+  initialData,
+}: {
+  initialData?: PurchaseDetail;
+} = {}) {
   const router = useRouter();
   const params = useParams();
   const purchaseId =
     typeof params.purchaseId === "string" ? params.purchaseId : "";
   const { ready } = useAuth();
   const detail = useAsync(() => getPurchaseDetail(purchaseId), [purchaseId], {
+    initialData,
     enabled: ready,
   });
 

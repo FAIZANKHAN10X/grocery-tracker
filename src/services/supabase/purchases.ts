@@ -24,6 +24,14 @@ import {
   type DbPayment,
   type DbPurchase,
 } from "./mappers";
+import {
+  mapOpenBalances,
+  resolveLedgerPage,
+  sumOpenBalances,
+  type OpenBalance,
+  type OpenBalanceRow,
+} from "./ledger-aggregates";
+import { chunkIds, fetchAllPages, SUPABASE_PAGE_SIZE } from "./paginate";
 
 /**
  * Pagination for purchase lists. Offset pagination is used because ordering
@@ -41,6 +49,74 @@ export type PaginatedPurchases = {
   page: number;
   pageSize: number;
 };
+
+/**
+ * Ledger page payload. `balances` is the complete matching open set, so
+ * totals and selection are dataset-wide; `items` is only the requested page.
+ * Every page is reachable, individually selectable and inspectable.
+ */
+export type LedgerOpenData = {
+  /** Display-ready open trips for the requested page (largest balance first). */
+  items: PurchaseWithStore[];
+  /** Every matching open trip as id + balance (for totals and selection). */
+  balances: OpenBalance[];
+  /** Sum of every matching open balance, not just `items`. */
+  totalOwing: number;
+  /** Number of matching open trips. */
+  openCount: number;
+  /** Resolved, clamped page index (0-based). */
+  page: number;
+  /** Resolved page size. */
+  pageSize: number;
+  /** True when a page exists after `page`. */
+  hasMore: boolean;
+};
+
+/**
+ * Pure assembly step for the ledger payload. Kept separate so financial
+ * totals, dataset-wide selection and page slicing can be verified against
+ * synthetic fixtures without a database.
+ *
+ * `rows` may contain only the requested page (the service fetches by id).
+ * They are reordered to match the balance ordering, and any row that is no
+ * longer open is omitted rather than shown with a contradictory balance.
+ */
+export function buildLedgerOpenData(
+  rows: DbPurchase[],
+  balanceRows: OpenBalanceRow[],
+  pagination: { page?: number; pageSize?: number } = {},
+): LedgerOpenData {
+  const balances = mapOpenBalances(balanceRows);
+  const resolved = resolveLedgerPage(
+    balances.length,
+    pagination.page,
+    pagination.pageSize,
+  );
+  const byId = new Map(rows.map((row) => [row.id, row]));
+  const items = balances
+    .slice(resolved.from, resolved.to + 1)
+    .map((balance) => {
+      const row = byId.get(balance.id);
+      if (!row) return undefined;
+      // Display the balance from the same snapshot that produced the totals
+      // and selection, not a possibly-staler row read.
+      return mapPurchaseWithStore({
+        ...row,
+        balance_remaining: balance.balanceRemaining,
+      });
+    })
+    .filter((item): item is PurchaseWithStore => Boolean(item));
+
+  return {
+    items,
+    balances,
+    totalOwing: sumOpenBalances(balances),
+    openCount: balances.length,
+    page: resolved.page,
+    pageSize: resolved.pageSize,
+    hasMore: resolved.hasMore,
+  };
+}
 
 const PURCHASE_SELECT = `
   *,
@@ -180,11 +256,26 @@ async function fetchPurchasesByIds(
 ): Promise<DbPurchase[]> {
   if (ids.length === 0) return [];
   const db = client ?? supabase;
-  const { data, error } = await timed("db.purchases.by_ids", () =>
-    db.from("purchases").select(PURCHASE_SELECT_LITE).in("id", ids),
-  );
-  if (error) throw error;
-  return data as DbPurchase[];
+  const all: DbPurchase[] = [];
+
+  // Chunk the id list so `in(...)` stays within URL limits, and paginate each
+  // chunk so a low PostgREST row cap cannot drop purchases.
+  for (const chunk of chunkIds(ids)) {
+    const result = await timed("db.purchases.by_ids", () =>
+      fetchAllPages<DbPurchase>((from, to) =>
+        db
+          .from("purchases")
+          .select(PURCHASE_SELECT_LITE, { count: "exact" })
+          .in("id", chunk)
+          .order("id", { ascending: true })
+          .range(from, to),
+      ),
+    );
+    if (result.error) throw new Error(result.error.message);
+    all.push(...result.data);
+  }
+
+  return all;
 }
 
 function applyServerPurchaseFilters<Q>(query: Q, filters: ListFilters): Q {
@@ -221,48 +312,137 @@ export async function getPurchases(
   try {
     const search = filters.search?.trim();
     if (search) {
-      // Dataset-level search via RPC — handles cross-table ILIKE correctly
+      // Dataset-level search via RPC — handles cross-table ILIKE correctly.
+      // Walk every RPC page so "all matches" is not silently capped at 1000.
       const bounds = filters.range && filters.range !== "all" ? getDateRangeBounds(filters.range) : null;
-      const { data, error } = await timed("db.purchases.search_rpc", () =>
-        db.rpc("search_purchases", {
-          p_search: search,
-          p_store_id: filters.storeId ?? null,
-          p_start: bounds?.start ?? null,
-          p_end: bounds?.end ?? null,
-          p_status: filters.status ?? null,
-          p_open_only: filters.openOnly ?? false,
-          p_page: 0,
-          p_page_size: 1000,
-        }),
-      );
-      if (error) return err(error.message);
-      const row = data as { ids: string[]; total: number };
-      const ids = (row.ids ?? []) as string[];
+      const ids: string[] = [];
+      const seen = new Set<string>();
+      let total = 0;
+      let rpcPage = 0;
+
+      for (;;) {
+        const { data, error } = await timed("db.purchases.search_rpc", () =>
+          db.rpc("search_purchases", {
+            p_search: search,
+            p_store_id: filters.storeId ?? null,
+            p_start: bounds?.start ?? null,
+            p_end: bounds?.end ?? null,
+            p_status: filters.status ?? null,
+            p_open_only: filters.openOnly ?? false,
+            p_page: rpcPage,
+            p_page_size: SUPABASE_PAGE_SIZE,
+          }),
+        );
+        if (error) return err(error.message);
+
+        const row = data as { ids: string[]; total: number };
+        const pageIds = (row.ids ?? []) as string[];
+        total = Number(row.total ?? 0);
+        for (const id of pageIds) {
+          if (!seen.has(id)) {
+            seen.add(id);
+            ids.push(id);
+          }
+        }
+        if (ids.length >= total || pageIds.length === 0) break;
+        rpcPage += 1;
+      }
+
+      // An empty page before the reported total means the RPC or a response
+      // was incomplete. Never present a partial search as the full result.
+      if (ids.length < total) {
+        return err(
+          "Search returned an incomplete result. Please try again.",
+        );
+      }
+
       const dbRows = await fetchPurchasesByIds(ids, db);
       // Reorder to RPC order (ids are already ordered)
       const byId = new Map(dbRows.map((r) => [r.id as string, r]));
-      const ordered = ids.map((id) => byId.get(id)).filter(Boolean) as DbPurchase[];
+      const ordered = ids
+        .map((id) => byId.get(id))
+        .filter(Boolean) as DbPurchase[];
       const list = ordered.map(mapPurchaseWithStore);
       return ok(list);
     }
 
     const orderByBalance = Boolean(filters.openOnly);
-    let query = db.from("purchases").select(PURCHASE_SELECT_LITE);
-    query = applyServerPurchaseFilters(query, filters);
-    if (orderByBalance) {
-      query = query.order("balance_remaining", { ascending: false }).order("purchase_date", { ascending: false });
-    } else {
-      query = query.order("purchase_date", { ascending: false }).order("created_at", { ascending: false });
-    }
+    const result = await timed("db.purchases.list", () =>
+      fetchAllPages<DbPurchase>((from, to) => {
+        let query = db
+          .from("purchases")
+          .select(PURCHASE_SELECT_LITE, { count: "exact" });
+        query = applyServerPurchaseFilters(query, filters);
+        if (orderByBalance) {
+          query = query
+            .order("balance_remaining", { ascending: false })
+            .order("purchase_date", { ascending: false })
+            .order("id", { ascending: true });
+        } else {
+          query = query
+            .order("purchase_date", { ascending: false })
+            .order("created_at", { ascending: false })
+            .order("id", { ascending: true });
+        }
+        return query.range(from, to);
+      }),
+    );
 
-    const { data, error } = await timed("db.purchases.list", () => query);
+    if (result.error) return err(result.error.message);
 
-    if (error) return err(error.message);
-
-    const list = (data as DbPurchase[]).map(mapPurchaseWithStore);
+    const list = result.data.map(mapPurchaseWithStore);
     return ok(list);
   } catch (e) {
     return err(e instanceof Error ? e.message : "Failed to load purchases.");
+  }
+}
+
+/**
+ * Ledger read path.
+ *
+ * `balances` is the complete matching open set, read in deterministic pages
+ * so PostgREST's row cap cannot truncate the outstanding total or the
+ * selectable set. `items` is one display page (lite item rows) fetched by id
+ * from that same balance snapshot. Every page is individually accessible,
+ * and selection state can span pages.
+ */
+export async function getLedgerOpenData(
+  filters: ListFilters = {},
+  pagination: { page?: number; pageSize?: number } = {},
+  client?: SupabaseClient,
+): Promise<ServiceResult<LedgerOpenData>> {
+  const db = client ?? supabase;
+  const openFilters: ListFilters = { ...filters, openOnly: true };
+
+  try {
+    const balancesResult = await timed("db.ledger.open_balances", () =>
+      fetchAllPages<OpenBalanceRow>((from, to) => {
+        let query = db
+          .from("purchases")
+          .select("id, balance_remaining", { count: "exact" });
+        query = applyServerPurchaseFilters(query, openFilters);
+        return query
+          .order("balance_remaining", { ascending: false })
+          .order("id", { ascending: true })
+          .range(from, to);
+      }),
+    );
+    if (balancesResult.error) return err(balancesResult.error.message);
+
+    const balanceRows = balancesResult.data;
+    const resolved = resolveLedgerPage(
+      balanceRows.length,
+      pagination.page,
+      pagination.pageSize,
+    );
+    const pageIds = balanceRows
+      .slice(resolved.from, resolved.to + 1)
+      .map((row) => row.id);
+    const rows = await fetchPurchasesByIds(pageIds, db);
+
+    return ok(buildLedgerOpenData(rows, balanceRows, pagination));
+  } catch (e) {
+    return err(e instanceof Error ? e.message : "Failed to load ledger.");
   }
 }
 
@@ -307,14 +487,23 @@ export async function getPurchasesPage(
     const to = from + pageSize - 1;
     const orderByBalance = Boolean(filters.openOnly);
 
+    // The list footer renders "x of N", so the exact count is product
+    // behaviour. `pageSize + 1` would remove the N and is intentionally not
+    // used here.
     let query = db
       .from("purchases")
       .select(PURCHASE_SELECT_LITE, { count: "exact" });
     query = applyServerPurchaseFilters(query, filters);
     if (orderByBalance) {
-      query = query.order("balance_remaining", { ascending: false }).order("purchase_date", { ascending: false });
+      query = query
+        .order("balance_remaining", { ascending: false })
+        .order("purchase_date", { ascending: false })
+        .order("id", { ascending: true });
     } else {
-      query = query.order("purchase_date", { ascending: false }).order("created_at", { ascending: false });
+      query = query
+        .order("purchase_date", { ascending: false })
+        .order("created_at", { ascending: false })
+        .order("id", { ascending: true });
     }
     query = query.range(from, to);
 
@@ -334,10 +523,12 @@ export async function getPurchasesPage(
 
 export async function getPurchaseById(
   id: string,
+  client?: SupabaseClient,
 ): Promise<ServiceResult<PurchaseWithStore | null>> {
+  const db = client ?? supabase;
   try {
     const { data, error } = await timed("db.purchases.by_id", () =>
-      supabase
+      db
         .from("purchases")
         .select(PURCHASE_SELECT)
         .eq("id", id)
@@ -352,29 +543,38 @@ export async function getPurchaseById(
   }
 }
 
+/**
+ * Purchase + payments are independent RLS-scoped reads, so they run in
+ * parallel instead of a sequential waterfall. Ownership is still enforced by
+ * RLS on both tables and by the caller's server authorisation.
+ */
 export async function getPurchaseDetail(
   id: string,
+  client?: SupabaseClient,
 ): Promise<ServiceResult<PurchaseDetail | null>> {
+  const db = client ?? supabase;
   try {
-    const purchaseResult = await timed("detail.purchase", () =>
-      getPurchaseById(id),
-    );
+    const [purchaseResult, payResult] = await Promise.all([
+      timed("detail.purchase", () => getPurchaseById(id, db)),
+      timed("db.purchase_detail.payments", () =>
+        fetchAllPages<DbPayment>((from, to) =>
+          db
+            .from("payments")
+            .select("*", { count: "exact" })
+            .eq("purchase_id", id)
+            .order("payment_date", { ascending: true })
+            .order("created_at", { ascending: true })
+            .order("id", { ascending: true })
+            .range(from, to),
+        ),
+      ),
+    ]);
+
     if (!purchaseResult.ok) return purchaseResult;
     if (!purchaseResult.data) return ok(null);
+    if (payResult.error) return err(payResult.error.message);
 
-    const { data: payRows, error: payErr } = await timed(
-      "db.purchase_detail.payments",
-      () =>
-        supabase
-          .from("payments")
-          .select("*")
-          .eq("purchase_id", id)
-          .order("payment_date", { ascending: true }),
-    );
-
-    if (payErr) return err(payErr.message);
-
-    const payments = (payRows as DbPayment[])
+    const payments = (payResult.data as DbPayment[])
       .map(mapPayment)
       .sort((a, b) => {
         const byDate = a.date.localeCompare(b.date);

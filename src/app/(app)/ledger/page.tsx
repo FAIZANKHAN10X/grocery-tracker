@@ -1,11 +1,10 @@
 import { requireAllowedUser } from "@/lib/supabase/server-auth";
 import { logPerf, perfNow, timed } from "@/lib/perf";
 import { CreditLedgerPage } from "@/screens/CreditLedgerPage";
-import { getPurchases } from "@/services";
-import type { PurchaseWithStore } from "@/types";
+import { getLedgerOpenData, type LedgerOpenData } from "@/services";
 import type { Metadata } from "next";
 
-/** Credit ledger — open balances server-rendered on first load. */
+/** Credit ledger — bounded open rows + global balances server-rendered. */
 export const metadata: Metadata = {
   title: "Credit ledger",
 };
@@ -18,10 +17,11 @@ export default async function LedgerRoute() {
     { route: "/ledger" },
   );
 
-  let initialData: PurchaseWithStore[] | undefined;
+  let initialData: LedgerOpenData | undefined;
   try {
-    const result = await getPurchases(
-      { range: "all", openOnly: true },
+    const result = await getLedgerOpenData(
+      { range: "all" },
+      {},
       supabase,
     );
     if (result.ok) initialData = result.data;
