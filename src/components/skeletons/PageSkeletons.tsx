@@ -251,8 +251,8 @@ export function PurchaseDetailDataSkeleton() {
       <div className="mb-3 flex items-center justify-between gap-2">
         <SkeletonBlock className="h-4 w-24" />
         <div className="flex gap-1">
-          <SkeletonBlock className="size-9 rounded-lg" />
-          <SkeletonBlock className="size-9 rounded-lg" />
+          <SkeletonBlock className="size-11 rounded-lg" />
+          <SkeletonBlock className="size-11 rounded-lg" />
         </div>
       </div>
 

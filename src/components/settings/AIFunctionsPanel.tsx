@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useId } from "react";
+import { useId } from "react";
 import { Brain, LineChart, Receipt, Sparkles, TrendingUp, MessageSquare, Lightbulb, X } from "lucide-react";
+import { Overlay } from "@/components/ui";
 
 const FEATURES: { icon: typeof Sparkles; title: string; desc: string }[] = [
   {
@@ -45,31 +46,17 @@ export function AIFunctionsPanel({
 }) {
   const titleId = useId();
 
-  useEffect(() => {
-    if (!open) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [open, onClose]);
-
   if (!open) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center p-0 sm:p-4">
-      <button
-        type="button"
-        className="absolute inset-0 bg-overlay"
-        aria-label="Close AI Functions"
-        onClick={onClose}
-      />
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby={titleId}
-        className="relative z-10 flex max-h-[82dvh] w-full max-w-lg flex-col overflow-hidden rounded-t-[var(--radius-2xl)] border border-line bg-surface shadow-[var(--shadow-float)] animate-slide-up sm:max-h-[78dvh] sm:rounded-[var(--radius-xl)]"
-      >
+    <Overlay
+      open
+      onClose={onClose}
+      labelledBy={titleId}
+      backdropLabel="Close AI Functions"
+      rootClassName="p-0 sm:p-4"
+      panelClassName="animate-slide-up flex max-h-[82dvh] w-full max-w-lg flex-col overflow-hidden rounded-t-[var(--radius-2xl)] border border-line bg-surface shadow-[var(--shadow-float)] sm:max-h-[78dvh] sm:rounded-[var(--radius-xl)]"
+    >
         <div className="shrink-0 border-b border-line bg-surface px-5 pb-4 pt-4 sm:px-6 sm:pt-5">
           <div className="mx-auto mb-3 block h-1 w-10 rounded-full bg-line-strong sm:hidden" aria-hidden />
           <div className="flex items-start justify-between gap-4">
@@ -93,7 +80,7 @@ export function AIFunctionsPanel({
               type="button"
               onClick={onClose}
               aria-label="Close"
-              className="flex size-10 shrink-0 items-center justify-center rounded-full bg-surface-sunken text-ink-muted transition-colors hover:bg-surface-muted hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600"
+              className="flex size-11 shrink-0 items-center justify-center rounded-full bg-surface-sunken text-ink-muted transition-colors hover:bg-surface-muted hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600"
             >
               <X className="size-5" aria-hidden />
             </button>
@@ -136,7 +123,6 @@ export function AIFunctionsPanel({
             No setup required. These capabilities will appear automatically when ready.
           </p>
         </div>
-      </div>
-    </div>
+    </Overlay>
   );
 }

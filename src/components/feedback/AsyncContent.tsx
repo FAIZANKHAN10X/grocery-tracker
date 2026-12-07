@@ -30,7 +30,13 @@ export function AsyncContent<T>({
   children: (data: NonNullable<T>) => ReactNode;
 }) {
   if (state.isLoading) {
-    return <>{loadingFallback ?? <LoadingState label={loadingLabel} />}</>;
+    if (!loadingFallback) return <LoadingState label={loadingLabel} />;
+    return (
+      <div role="status" aria-live="polite" aria-busy="true">
+        <span className="sr-only">{loadingLabel}</span>
+        {loadingFallback}
+      </div>
+    );
   }
 
   if (state.error && state.data == null) {

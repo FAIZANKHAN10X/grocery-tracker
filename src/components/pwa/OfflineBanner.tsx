@@ -29,7 +29,7 @@ export function OfflineBanner() {
       role="status"
       className="border-b border-warning/25 bg-warning-soft px-3 py-2 text-center text-xs font-medium text-warning sm:text-sm"
     >
-      You are offline. Reconnect to continue syncing your grocery data.
+      You are offline. New changes can’t be saved until you reconnect.
     </div>
   );
 }

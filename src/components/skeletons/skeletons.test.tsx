@@ -85,7 +85,9 @@ describe("AsyncContent loading boundaries", () => {
     );
 
     expect(html).toContain("page-skeleton");
-    expect(html).not.toContain("Loading…");
+    // The fallback is announced without rendering the generic spinner.
+    expect(html).toContain('role="status"');
+    expect(html).not.toContain("data-perf-loading");
   });
 
   it("keeps the shared spinner when no fallback is supplied", () => {

@@ -86,7 +86,7 @@ export function PurchaseDetailPage({
     if (!paymentToDelete) return;
     setDeletingPay(true);
     setActionError(null);
-    const result = await deletePaymentAction(paymentToDelete);
+    const result = await deletePaymentAction(paymentToDelete, purchaseId);
     setDeletingPay(false);
     setPaymentToDelete(null);
     if (!result.ok) {
@@ -125,6 +125,7 @@ export function PurchaseDetailPage({
                   <Button
                     size="sm"
                     variant="ghost"
+                    className="min-h-11 min-w-11 px-0"
                     aria-label="Edit purchase"
                     onClick={() => setEditOpen(true)}
                   >
@@ -133,6 +134,7 @@ export function PurchaseDetailPage({
                   <Button
                     size="sm"
                     variant="ghost"
+                    className="min-h-11 min-w-11 px-0"
                     aria-label="Delete purchase"
                     onClick={() => setDeleteOpen(true)}
                   >
@@ -258,7 +260,7 @@ export function PurchaseDetailPage({
                           </div>
                           <button
                             type="button"
-                            className="flex size-9 shrink-0 items-center justify-center rounded-lg text-ink-subtle hover:bg-danger-soft hover:text-danger"
+                            className="flex size-11 shrink-0 items-center justify-center rounded-lg text-ink-subtle hover:bg-danger-soft hover:text-danger"
                             aria-label="Delete payment"
                             onClick={() => setPaymentToDelete(pay.id)}
                           >

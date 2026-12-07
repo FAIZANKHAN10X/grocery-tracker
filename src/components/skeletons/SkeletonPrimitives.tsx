@@ -17,11 +17,15 @@ export function SkeletonPage({
 }) {
   return (
     <div
+      role="status"
+      aria-live="polite"
+      aria-busy="true"
       className={cn(
         "mx-auto w-full max-w-lg px-3 py-3 sm:px-4 sm:py-4",
         className,
       )}
     >
+      <span className="sr-only">Loading…</span>
       {children}
     </div>
   );
@@ -118,7 +122,7 @@ export function SkeletonSegmented({
         <div
           key={index}
           className={cn(
-            "h-9 min-w-0 flex-1 rounded-full",
+            "h-11 min-w-0 flex-1 rounded-full",
             index === 0 ? "bg-surface shadow-[var(--shadow-card)]" : null,
           )}
         />

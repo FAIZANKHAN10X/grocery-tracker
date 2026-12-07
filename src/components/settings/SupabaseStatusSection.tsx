@@ -1,8 +1,9 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Database } from "lucide-react";
+import { Database, HardDrive, ShieldCheck } from "lucide-react";
 import { SettingsRow } from "@/components/settings/SettingsRow";
+import { SupabaseIcon } from "@/components/icons/SupabaseIcon";
 import { useAuth } from "@/contexts/AuthProvider";
 import {
   checkSupabaseAuthHealth,
@@ -88,8 +89,8 @@ export function SupabaseStatusSection() {
     <div className="overflow-hidden rounded-[var(--radius-xl)] border border-line bg-surface shadow-[var(--shadow-card)]">
       <div className="flex items-center justify-between gap-3 px-4 py-3.5">
         <div className="flex items-center gap-3">
-          <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-surface-sunken text-ink-muted">
-            <Database className="size-4" aria-hidden />
+          <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-surface-sunken text-brand-700">
+            <SupabaseIcon className="size-4" />
           </span>
           <p className="text-sm font-medium text-ink">Supabase</p>
         </div>
@@ -100,7 +101,7 @@ export function SupabaseStatusSection() {
             type="button"
             onClick={recheck}
             disabled={authProbe === "checking" || dbProbe === "checking"}
-            className="shrink-0 rounded-full border border-line px-2.5 py-1 text-xs font-medium text-ink-muted transition-colors hover:bg-surface-muted disabled:opacity-50"
+            className="inline-flex min-h-11 shrink-0 items-center rounded-full border border-line px-3 text-xs font-medium text-ink-muted transition-colors hover:bg-surface-muted disabled:opacity-50"
           >
             Recheck
           </button>
@@ -109,7 +110,7 @@ export function SupabaseStatusSection() {
 
       <SettingsRow
         divider
-        icon={Database}
+        icon={ShieldCheck}
         label="Authentication"
         right={<StatusPill state={authProbe === "ok" ? "ok" : authProbe} label={authProbe === "ok" ? "Connected" : "Checking…"} />}
       />
@@ -120,7 +121,7 @@ export function SupabaseStatusSection() {
         right={<StatusPill state={dbProbe} label={dbProbe === "ok" ? "Connected" : dbProbe === "fail" ? "Unreachable" : "Checking…"} />}
       />
       <SettingsRow
-        icon={Database}
+        icon={HardDrive}
         label="Storage"
         description="Receipts stay out of the cloud"
         right={<StatusPill state="idle" label="Not used" />}

@@ -488,8 +488,13 @@
   }
 }
 
+/*
+ * `backwards` (not `both`) so the final transform is dropped once the
+ * entrance finishes. A lingering transform would keep the page as the
+ * containing block for `position: fixed` descendants.
+ */
 @utility animate-page {
-  animation: fade-in-up 0.22s var(--ease-out-quart) both;
+  animation: fade-in-up 0.22s var(--ease-out-quart) backwards;
 }
 
 @utility animate-pop {

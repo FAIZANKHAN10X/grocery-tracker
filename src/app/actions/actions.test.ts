@@ -196,6 +196,8 @@ describe("Server Actions — Tier 2", () => {
       expect(mockUpdatePurchase).toHaveBeenCalledWith("p1", { notes: "new" }, mockSupabase);
       expect(mockRevalidate).toHaveBeenCalledWith("/purchases/p1");
       expect(mockRevalidate).toHaveBeenCalledWith("/purchases");
+      // A purchase's store/date shows on the payments list too.
+      expect(mockRevalidate).toHaveBeenCalledWith("/payments");
     });
 
     it("deletePurchase delegates and revalidates", async () => {
@@ -214,6 +216,12 @@ describe("Server Actions — Tier 2", () => {
       expect(mockDeletePayment).toHaveBeenCalledWith("pay1", mockSupabase);
       expect(mockRevalidate).toHaveBeenCalledWith("/payments");
       expect(mockRevalidate).toHaveBeenCalledWith("/ledger");
+    });
+
+    it("deletePayment revalidates the known purchase detail route", async () => {
+      mockDeletePayment.mockResolvedValue({ ok: true, data: { id: "pay1" } });
+      await deletePaymentAction("pay1", "p1");
+      expect(mockRevalidate).toHaveBeenCalledWith("/purchases/p1");
     });
 
     it("failed delete does not revalidate", async () => {

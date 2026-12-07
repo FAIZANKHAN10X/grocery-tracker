@@ -47,6 +47,7 @@ export async function createPaymentAction(
 
 export async function deletePaymentAction(
   id: string,
+  purchaseId?: string,
 ): Promise<ServiceResult<{ id: string }>> {
   const actionStart = perfNow();
   const auth = await timed("action.delete_payment.auth", () =>
@@ -66,6 +67,8 @@ export async function deletePaymentAction(
       "/",
       "/reports",
       "/purchases",
+      // The detail route is rendered from the payment's purchase totals.
+      ...(purchaseId ? [`/purchases/${purchaseId}`] : []),
     ]);
   }
 

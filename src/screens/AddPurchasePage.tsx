@@ -315,7 +315,7 @@ export function AddPurchasePage() {
                     </p>
                     <button
                       type="button"
-                      className="flex size-9 items-center justify-center rounded-lg text-ink-muted hover:bg-surface-sunken hover:text-ink"
+                      className="flex size-11 items-center justify-center rounded-lg text-ink-muted hover:bg-surface-sunken hover:text-ink"
                       aria-label={`Edit ${item.name}`}
                       onClick={() => startEditItem(item)}
                     >
@@ -323,7 +323,7 @@ export function AddPurchasePage() {
                     </button>
                     <button
                       type="button"
-                      className="flex size-9 items-center justify-center rounded-lg text-ink-muted hover:bg-danger-soft hover:text-danger"
+                      className="flex size-11 items-center justify-center rounded-lg text-ink-muted hover:bg-danger-soft hover:text-danger"
                       aria-label={`Remove ${item.name}`}
                       onClick={() => removeItem(item.localId)}
                     >

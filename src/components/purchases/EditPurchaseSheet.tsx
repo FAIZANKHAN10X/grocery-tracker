@@ -1,6 +1,8 @@
-import { useEffect, useId, useState, type FormEvent } from "react";
+"use client";
+
+import { useId, useState, type FormEvent } from "react";
 import { X } from "lucide-react";
-import { Button, Input, Select } from "@/components/ui";
+import { Button, Input, Overlay, Select } from "@/components/ui";
 import { updatePurchaseAction } from "@/app/actions/purchases";
 import { invalidateFinancialCaches } from "@/lib/session-cache";
 import type { PurchaseWithStore, Store } from "@/types";
@@ -55,14 +57,6 @@ function EditPurchaseSheetForm({
 
   // Escape and backdrop close are blocked mid-submit so an in-flight save
   // can never be dismissed as if it were cancelled.
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape" && !submitting) onClose();
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [onClose, submitting]);
-
   const requestClose = () => {
     if (!submitting) onClose();
   };
@@ -95,19 +89,15 @@ function EditPurchaseSheetForm({
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center sm:items-center">
-      <button
-        type="button"
-        className="absolute inset-0 bg-overlay"
-        aria-label="Close"
-        onClick={requestClose}
-      />
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby={titleId}
-        className="animate-slide-up relative z-10 w-full max-w-lg rounded-t-[var(--radius-2xl)] bg-surface p-4 shadow-[var(--shadow-float)] sm:rounded-[var(--radius-xl)] sm:p-5 pb-[max(1rem,env(safe-area-inset-bottom))]"
-      >
+    <Overlay
+      open
+      onClose={requestClose}
+      dismissible={!submitting}
+      labelledBy={titleId}
+      backdropLabel="Close"
+      rootClassName="sm:items-center"
+      panelClassName="animate-slide-up w-full max-w-lg rounded-t-[var(--radius-2xl)] bg-surface p-4 shadow-[var(--shadow-float)] sm:rounded-[var(--radius-xl)] sm:p-5 pb-[max(1rem,env(safe-area-inset-bottom))]"
+    >
         <div aria-hidden className="mx-auto mb-3 h-1 w-10 rounded-full bg-line-strong" />
         <div className="mb-3 flex items-start justify-between gap-3">
           <h2 id={titleId} className="text-lg font-semibold text-ink">
@@ -115,7 +105,7 @@ function EditPurchaseSheetForm({
           </h2>
           <button
             type="button"
-            className="flex size-10 items-center justify-center rounded-full text-ink-muted hover:bg-surface-sunken"
+            className="flex size-11 items-center justify-center rounded-full text-ink-muted hover:bg-surface-sunken"
             aria-label="Close"
             onClick={requestClose}
           >
@@ -177,7 +167,6 @@ function EditPurchaseSheetForm({
             </Button>
           </div>
         </form>
-      </div>
-    </div>
+    </Overlay>
   );
 }

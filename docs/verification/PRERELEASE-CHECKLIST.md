@@ -178,7 +178,53 @@ Mark each item pass/fail and record the build SHA, browser, device and date.
 - [ ] **No persistence.** After a hard reload, filters and pages reset to
       defaults (memory-only) and no financial cache exists in storage.
 
-## E. Build and regression gate
+## E. Phase 5 — functional correctness and accessibility
+
+- [ ] **Overlays are viewport-fixed.** Open edit purchase, record payment,
+      delete confirmation (purchase detail), delete confirmation (ledger) and
+      AI Functions (settings). Each sheet/dialog is anchored to the viewport,
+      not the page column, on mobile and desktop.
+- [ ] **Stacking and safe areas.** Each overlay covers the elastic dock and sits
+      below the status bar/notch according to its safe-area padding. The claim
+      prompt appears above everything.
+- [ ] **Focus in and out.** Opening an overlay moves focus inside it; Tab and
+      Shift+Tab stay inside; closing restores focus to the control that opened
+      it.
+- [ ] **Dismissal rules.** Escape and backdrop close the overlay, except while a
+      create/edit/payment/delete request is in flight. The claim prompt only
+      closes via Cancel.
+- [ ] **Background scroll lock.** With a long purchase detail or ledger page,
+      open an overlay and drag/scroll the page behind it. The background does
+      not move; it scrolls again after closing.
+- [ ] **Touch targets.** Edit/delete purchase, payment delete, add-purchase item
+      edit/remove, overlay close buttons, segmented controls, ledger Select,
+      Supabase Recheck and blocked-page sign-out are at least 44 × 44 px.
+- [ ] **Segmented controls by keyboard.** Focus a filter; Arrow keys and
+      Home/End change the selection and keep focus on the active segment; Tab
+      enters and leaves the group once.
+- [ ] **Loading and error announcements.** With a screen reader, load a route
+      and a screen fallback: “Loading…” is announced once. Force a failed load:
+      the error is announced.
+- [ ] **Mutation feedback.** Submit a purchase/payment/edit/delete. The busy
+      label is announced, the overlay cannot be dismissed mid-request, and a
+      failure is announced without changing cached totals.
+- [ ] **Offline copy is truthful.** Go offline. The banner and `/offline` state
+      that changes cannot be saved, with no claim of automatic syncing. An
+      attempted mutation fails visibly; nothing is queued.
+- [ ] **Integration icons.** Settings → Integrations shows the Supabase brand
+      mark plus distinct Authentication, Database and Storage icons in light
+      and dark themes.
+- [ ] **Purchase edit invalidation.** Edit a purchase’s store/date, then open
+      Payments. The payment rows show the new purchase details, not the old
+      values.
+- [ ] **Payment deletion invalidation.** Delete a payment, leave the purchase,
+      then return within 30 s. Paid and remaining totals are already correct.
+- [ ] **Reduced motion.** With `prefers-reduced-motion: reduce`, page and sheet
+      entrance animations do not run; dialogs still open and close correctly.
+- [ ] **Version display.** Settings footer still reports the
+      `NEXT_PUBLIC_APP_VERSION` derived from `package.json`.
+
+## F. Build and regression gate
 
 - [ ] `npx tsc --noEmit` passes.
 - [ ] `npm run lint` passes.

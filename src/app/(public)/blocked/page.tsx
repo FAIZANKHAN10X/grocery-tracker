@@ -221,7 +221,7 @@ function SignOutLink() {
       type="button"
       onClick={() => void handleSignOut()}
       disabled={busy}
-      className="mt-3 inline-flex items-center gap-1.5 text-xs font-semibold text-ink-muted transition-colors hover:text-danger disabled:opacity-60"
+      className="mt-3 inline-flex min-h-11 items-center gap-1.5 text-xs font-semibold text-ink-muted transition-colors hover:text-danger disabled:opacity-60"
     >
       <LogOut className="size-3.5" aria-hidden />
       {busy

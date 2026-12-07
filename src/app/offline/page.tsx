@@ -19,8 +19,10 @@ export default function OfflinePage() {
         </p>
         <h1 className="text-xl font-semibold text-ink">You are offline</h1>
         <p className="text-sm text-ink-muted">
-          Reconnect to continue syncing your grocery data. Your app shell still
-          works; live purchases and balances need a network connection.
+          Reconnect to load live data and save changes. Purchases, balances and
+          payments need a network connection, and nothing new is stored on this
+          device while you are offline. The app shell you already loaded still
+          works.
         </p>
         <Link
           href="/"

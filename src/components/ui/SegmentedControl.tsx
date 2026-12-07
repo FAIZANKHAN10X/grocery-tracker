@@ -1,3 +1,6 @@
+"use client";
+
+import { useRef, type KeyboardEvent as ReactKeyboardEvent } from "react";
 import { cn } from "@/utils/cn";
 
 export interface SegmentOption<T extends string> {
@@ -7,7 +10,8 @@ export interface SegmentOption<T extends string> {
 
 /**
  * Filter / mode control styled as segments.
- * Uses radiogroup semantics (not tabs).
+ * Uses radiogroup semantics (not tabs) with the expected arrow-key
+ * navigation and a roving tab stop.
  */
 export function SegmentedControl<T extends string>({
   options,
@@ -22,6 +26,40 @@ export function SegmentedControl<T extends string>({
   className?: string;
   ariaLabel?: string;
 }) {
+  const buttons = useRef<Array<HTMLButtonElement | null>>([]);
+
+  function handleKeyDown(
+    event: ReactKeyboardEvent<HTMLButtonElement>,
+    index: number,
+  ) {
+    const count = options.length;
+    if (count === 0) return;
+
+    let next: number | null = null;
+    switch (event.key) {
+      case "ArrowRight":
+      case "ArrowDown":
+        next = (index + 1) % count;
+        break;
+      case "ArrowLeft":
+      case "ArrowUp":
+        next = (index - 1 + count) % count;
+        break;
+      case "Home":
+        next = 0;
+        break;
+      case "End":
+        next = count - 1;
+        break;
+      default:
+        return;
+    }
+
+    event.preventDefault();
+    onChange(options[next].value);
+    buttons.current[next]?.focus();
+  }
+
   return (
     <div
       role="radiogroup"
@@ -31,23 +69,29 @@ export function SegmentedControl<T extends string>({
         className,
       )}
     >
-      {options.map((option) => {
+      {options.map((option, index) => {
         const active = option.value === value;
         return (
           <button
             key={option.value}
+            ref={(element) => {
+              buttons.current[index] = element;
+            }}
             type="button"
             role="radio"
             aria-checked={active}
+            tabIndex={active ? 0 : -1}
             onClick={() => onChange(option.value)}
+            onKeyDown={(event) => handleKeyDown(event, index)}
             className={cn(
-              "min-h-9 min-w-0 flex-1 rounded-full px-1.5 py-1.5 text-xs font-semibold transition-all duration-200 sm:text-sm",
+              "min-h-11 min-w-0 flex-1 rounded-full px-1.5 py-1.5 text-xs font-semibold transition-all duration-200 sm:text-sm",
               active
                 ? "bg-surface text-ink shadow-[var(--shadow-card)]"
                 : "text-ink-muted hover:text-ink",
+              "focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand-600",
             )}
           >
-            <span className="block truncate">{option.label}</span>
+            {option.label}
           </button>
         );
       })}

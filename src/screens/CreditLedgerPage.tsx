@@ -156,7 +156,7 @@ export function CreditLedgerPage({
                   setResultNote(null);
                   setSelecting(true);
                 }}
-                className="rounded-full border border-line px-3 py-1.5 text-xs font-semibold text-brand-700 transition-colors hover:bg-brand-50"
+                className="inline-flex min-h-11 items-center rounded-full border border-line px-3 py-1.5 text-xs font-semibold text-brand-700 transition-colors hover:bg-brand-50"
               >
                 Select
               </button>

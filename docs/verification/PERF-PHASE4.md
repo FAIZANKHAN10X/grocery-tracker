@@ -1,6 +1,7 @@
 # Phase 4 — Client caching and interaction latency
 
-Status: **implemented locally, awaiting approval. Not committed.**
+Status: **implemented and committed locally** (`0d3e141` code, `608aeec`
+verification). Awaiting approval to move past Phase 5.
 
 Branch: `feat/nav-motion`
 Base: `d53edee fix: paginate ledger and harden query limits`

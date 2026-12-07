@@ -74,6 +74,7 @@ export async function updatePurchaseAction(
       "/ledger",
       "/reports",
       "/stores",
+      "/payments",
     ]);
   }
 

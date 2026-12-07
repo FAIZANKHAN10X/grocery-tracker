@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Button } from "@/components/ui";
+import { Button, Overlay } from "@/components/ui";
 import { claimUnownedData, hasUnownedData } from "@/services";
 import { useAuth } from "@/contexts/AuthProvider";
 
@@ -49,54 +49,48 @@ export function ClaimUnownedDataDialog() {
     setOpen(false);
   }
 
-  if (!open) return null;
-
   return (
-    <div className="fixed inset-0 z-[60] flex items-end justify-center sm:items-center">
-      <div className="absolute inset-0 bg-overlay" aria-hidden />
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="claim-unowned-title"
-        className="relative z-10 w-full max-w-md animate-slide-up rounded-t-[var(--radius-2xl)] bg-surface p-5 shadow-[var(--shadow-float)] sm:rounded-[var(--radius-xl)] pb-[max(1.25rem,env(safe-area-inset-bottom))]"
-      >
-        <h2
-          id="claim-unowned-title"
-          className="text-lg font-semibold text-ink"
+    <Overlay
+      open={open}
+      onClose={handleCancel}
+      dismissible={false}
+      labelledBy="claim-unowned-title"
+      rootClassName="z-[60]"
+      panelClassName="w-full max-w-md animate-slide-up rounded-t-[var(--radius-2xl)] bg-surface p-5 shadow-[var(--shadow-float)] sm:rounded-[var(--radius-xl)] pb-[max(1.25rem,env(safe-area-inset-bottom))]"
+    >
+      <h2 id="claim-unowned-title" className="text-lg font-semibold text-ink">
+        This database contains unowned data
+      </h2>
+      <p className="mt-2 text-sm leading-relaxed text-ink-muted">
+        Would you like to assign all existing data to your account?
+      </p>
+      {error ? (
+        <p
+          className="mt-3 rounded-[var(--radius-md)] bg-danger-soft px-3 py-2 text-sm text-danger"
+          role="alert"
         >
-          This database contains unowned data
-        </h2>
-        <p className="mt-2 text-sm leading-relaxed text-ink-muted">
-          Would you like to assign all existing data to your account?
+          {error}
         </p>
-        {error ? (
-          <p
-            className="mt-3 rounded-[var(--radius-md)] bg-danger-soft px-3 py-2 text-sm text-danger"
-            role="alert"
-          >
-            {error}
-          </p>
-        ) : null}
-        <div className="mt-5 grid grid-cols-2 gap-2">
-          <Button
-            type="button"
-            variant="secondary"
-            fullWidth
-            disabled={busy}
-            onClick={handleCancel}
-          >
-            Cancel
-          </Button>
-          <Button
-            type="button"
-            fullWidth
-            disabled={busy}
-            onClick={() => void handleAssign()}
-          >
-            {busy ? "Assigning…" : "Assign Data"}
-          </Button>
-        </div>
+      ) : null}
+      <div className="mt-5 grid grid-cols-2 gap-2">
+        <Button
+          type="button"
+          variant="secondary"
+          fullWidth
+          disabled={busy}
+          onClick={handleCancel}
+        >
+          Cancel
+        </Button>
+        <Button
+          type="button"
+          fullWidth
+          disabled={busy}
+          onClick={() => void handleAssign()}
+        >
+          {busy ? "Assigning…" : "Assign Data"}
+        </Button>
       </div>
-    </div>
+    </Overlay>
   );
 }
