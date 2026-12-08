@@ -154,13 +154,13 @@ export function SettingsGroup({
 }) {
   return (
     <section className={cn("mb-5", className)}>
-      <h2 className="mb-2 px-1 text-[11px] font-semibold uppercase tracking-wider text-ink-subtle">
+      <h2 className="mb-2 px-1 text-[12px] font-semibold uppercase tracking-wide text-ink-muted">
         {label}
       </h2>
       {unboxed ? (
         children
       ) : (
-        <div className="overflow-hidden rounded-[var(--radius-xl)] border border-line bg-surface shadow-[var(--shadow-card)]">
+        <div className="overflow-hidden rounded-[var(--radius-xl)] bg-surface">
           {children}
         </div>
       )}

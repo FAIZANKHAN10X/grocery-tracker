@@ -21,7 +21,7 @@ export function SkeletonPage({
       aria-live="polite"
       aria-busy="true"
       className={cn(
-        "mx-auto w-full max-w-lg px-3 py-3 sm:px-4 sm:py-4",
+        "mx-auto w-full max-w-lg px-4 py-4 sm:px-5 sm:py-5",
         className,
       )}
     >
@@ -123,7 +123,7 @@ export function SkeletonSegmented({
           key={index}
           className={cn(
             "h-11 min-w-0 flex-1 rounded-full",
-            index === 0 ? "bg-surface shadow-[var(--shadow-card)]" : null,
+            index === 0 ? "bg-surface shadow-[var(--shadow-thumb)]" : null,
           )}
         />
       ))}
@@ -151,9 +151,9 @@ export function SkeletonHeader({
   }
 
   return (
-    <header className="mb-3 flex items-start justify-between gap-3 sm:mb-4">
+    <header className="mb-4 flex items-start justify-between gap-3 sm:mb-5">
       <div className="min-w-0 flex-1 space-y-2">
-        <SkeletonBlock className="h-7 w-2/3 sm:h-8" />
+        <SkeletonBlock className="h-8 w-2/3 sm:h-9" />
         <SkeletonBlock className="h-3.5 w-4/5" />
       </div>
       {action ? <SkeletonButton /> : null}
@@ -193,7 +193,7 @@ export function SkeletonCard({
     <div
       aria-hidden
       className={cn(
-        "rounded-[var(--radius-xl)] border border-line bg-surface p-4 shadow-[var(--shadow-card)]",
+        "rounded-[var(--radius-xl)] bg-surface p-4",
         className,
       )}
     >
@@ -213,7 +213,7 @@ export function SkeletonListCard({
     <div
       aria-hidden
       className={cn(
-        "overflow-hidden rounded-[var(--radius-xl)] border border-line bg-surface shadow-[var(--shadow-card)]",
+        "overflow-hidden rounded-[var(--radius-xl)] bg-surface",
         className,
       )}
     >
@@ -237,7 +237,7 @@ export function SkeletonStatGrid({
       {Array.from({ length: count }).map((_, index) => (
         <div
           key={index}
-          className="rounded-[var(--radius-xl)] border border-line bg-surface p-3"
+          className="rounded-[var(--radius-xl)] bg-surface p-3"
         >
           <SkeletonBlock className="h-2.5 w-1/2" />
           <SkeletonBlock className="mt-1.5 h-6 w-2/3" />

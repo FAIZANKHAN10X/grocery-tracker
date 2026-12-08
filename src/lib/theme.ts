@@ -37,12 +37,10 @@ export function applyThemeClass(resolved: "light" | "dark"): void {
   root.classList.toggle("dark", resolved === "dark");
   root.style.colorScheme = resolved;
 
-  const meta = document.querySelector('meta[name="theme-color"]');
-  if (meta) {
-    meta.setAttribute(
-      "content",
-      resolved === "dark" ? "#0c100e" : "#195a41",
-    );
+  const metas = document.querySelectorAll('meta[name="theme-color"]');
+  if (metas.length > 0) {
+    const color = resolved === "dark" ? "#000000" : "#f2f2f7";
+    metas.forEach((meta) => meta.setAttribute("content", color));
   }
 }
 

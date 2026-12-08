@@ -42,7 +42,7 @@ export function SkeletonCard({ className }: { className?: string }) {
   return (
     <div
       className={cn(
-        "animate-pulse rounded-[var(--radius-lg)] border border-line bg-surface p-4",
+        "animate-pulse rounded-[var(--radius-lg)] bg-surface p-4",
         className,
       )}
     >
@@ -55,7 +55,7 @@ export function SkeletonCard({ className }: { className?: string }) {
 
 export function SkeletonList({ rows = 3 }: { rows?: number }) {
   return (
-    <div className="overflow-hidden rounded-[var(--radius-xl)] border border-line bg-surface shadow-[var(--shadow-card)]">
+    <div className="overflow-hidden rounded-[var(--radius-xl)] bg-surface">
       <ul className="divide-y divide-line">
         {Array.from({ length: rows }).map((_, i) => (
           <li key={i} className="flex items-center gap-3 px-4 py-3.5">
@@ -75,12 +75,12 @@ export function SkeletonList({ rows = 3 }: { rows?: number }) {
 export function SkeletonStats({ className }: { className?: string }) {
   return (
     <div className={cn("grid grid-cols-2 gap-2 sm:gap-3", className)}>
-      <div className="animate-pulse rounded-[var(--radius-lg)] border border-line bg-surface p-4">
+      <div className="animate-pulse rounded-[var(--radius-lg)] bg-surface p-4">
         <div className="mb-2 h-3 w-1/3 rounded bg-line-strong/40" />
         <div className="h-6 w-2/3 rounded bg-surface-sunken" />
         <div className="mt-2 h-3 w-1/2 rounded bg-line-strong/20" />
       </div>
-      <div className="animate-pulse rounded-[var(--radius-lg)] border border-line bg-surface p-4">
+      <div className="animate-pulse rounded-[var(--radius-lg)] bg-surface p-4">
         <div className="mb-2 h-3 w-1/3 rounded bg-line-strong/40" />
         <div className="h-6 w-2/3 rounded bg-surface-sunken" />
         <div className="mt-2 h-3 w-1/2 rounded bg-line-strong/20" />
@@ -93,7 +93,7 @@ export function SkeletonHero({ className }: { className?: string }) {
   return (
     <div
       className={cn(
-        "animate-pulse rounded-[var(--radius-xl)] border border-line bg-surface p-5",
+        "animate-pulse rounded-[var(--radius-xl)] bg-surface p-5",
         className,
       )}
     >

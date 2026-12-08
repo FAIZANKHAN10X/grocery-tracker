@@ -40,7 +40,7 @@ export function StatCard({
       className={cn("min-w-0 text-left", toneFill[tone], className)}
     >
       <div className="flex items-start justify-between gap-1.5">
-        <p className="truncate text-[11px] font-semibold uppercase tracking-wider text-ink-muted">
+        <p className="truncate text-[12px] font-medium text-ink-muted">
           {label}
         </p>
         {icon ? (
@@ -58,9 +58,7 @@ export function StatCard({
         {value}
       </p>
       {hint ? (
-        <p className="mt-0.5 truncate text-[11px] text-ink-subtle sm:text-xs">
-          {hint}
-        </p>
+        <p className="mt-0.5 truncate text-[12px] text-ink-subtle">{hint}</p>
       ) : null}
     </Card>
   );

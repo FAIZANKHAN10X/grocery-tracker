@@ -32,8 +32,8 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
             ref={ref}
             id={inputId}
             className={cn(
-              "h-11 w-full rounded-[var(--radius-sm)] border border-transparent bg-surface-sunken px-3 text-sm text-ink",
-              "placeholder:text-ink-subtle",
+              "h-11 w-full rounded-[var(--radius-md)] border border-transparent bg-surface-sunken px-3 text-sm text-ink",
+              "placeholder:text-ink-muted",
               "focus:border-brand-500 focus:bg-surface focus:outline-none focus:ring-2 focus:ring-brand-500/25",
               "disabled:cursor-not-allowed disabled:opacity-60",
               startAdornment ? "pr-3 pl-9" : "px-3",

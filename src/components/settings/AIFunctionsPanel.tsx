@@ -92,9 +92,9 @@ export function AIFunctionsPanel({
             {FEATURES.map((f) => (
               <li
                 key={f.title}
-                className="flex gap-3 rounded-[var(--radius-lg)] border border-line bg-surface px-3.5 py-3.5 shadow-[var(--shadow-card)] transition-colors hover:border-brand-100 hover:bg-brand-50/20"
+                className="flex gap-3 rounded-[var(--radius-lg)] bg-surface-sunken px-3.5 py-3.5 transition-colors"
               >
-                <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-surface-sunken text-ink-muted">
+                <span className="flex size-9 shrink-0 items-center justify-center rounded-[var(--radius-md)] bg-surface text-ink-muted">
                   <f.icon className="size-4" aria-hidden />
                 </span>
                 <div className="min-w-0">
@@ -105,9 +105,9 @@ export function AIFunctionsPanel({
             ))}
           </ul>
 
-          <div className="mt-5 rounded-[var(--radius-lg)] border border-brand-100/70 bg-gradient-to-br from-brand-50 via-surface to-surface-sunken px-4 py-4">
+          <div className="mt-5 rounded-[var(--radius-lg)] bg-brand-50 px-4 py-4">
             <div className="flex items-center gap-2">
-              <span className="flex size-7 items-center justify-center rounded-lg bg-brand-700 text-on-brand shadow-sm">
+              <span className="flex size-7 items-center justify-center rounded-[var(--radius-sm)] bg-brand-600 text-on-brand">
                 <Sparkles className="size-3.5" aria-hidden />
               </span>
               <p className="text-xs font-bold uppercase tracking-widest text-brand-700">Future AIOS integration</p>

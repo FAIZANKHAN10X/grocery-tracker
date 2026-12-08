@@ -1,17 +1,10 @@
 import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
-import { Plus_Jakarta_Sans } from "next/font/google";
 import { ThemeProvider } from "@/contexts/ThemeProvider";
 import { PerfProbe } from "@/components/perf/PerfProbe";
 import { ServiceWorkerRegister } from "@/components/pwa/ServiceWorkerRegister";
 import { ThemeScript } from "@/components/theme/ThemeScript";
 import "@/index.css";
-
-const uiFont = Plus_Jakarta_Sans({
-  subsets: ["latin"],
-  variable: "--font-ui",
-  display: "swap",
-});
 
 export const metadata: Metadata = {
   applicationName: "Grocery Tracker",
@@ -52,8 +45,8 @@ export const viewport: Viewport = {
   initialScale: 1,
   viewportFit: "cover",
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#195a41" },
-    { media: "(prefers-color-scheme: dark)", color: "#0c100e" },
+    { media: "(prefers-color-scheme: light)", color: "#f2f2f7" },
+    { media: "(prefers-color-scheme: dark)", color: "#000000" },
   ],
 };
 
@@ -66,7 +59,7 @@ export default function RootLayout({
   children: ReactNode;
 }>) {
   return (
-    <html lang="en" suppressHydrationWarning className={uiFont.variable}>
+    <html lang="en" suppressHydrationWarning>
       <head>
         <ThemeScript />
       </head>

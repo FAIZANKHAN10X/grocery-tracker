@@ -30,22 +30,43 @@ function rows(count: number, render: (index: number) => ReactNode) {
 export function HomeDataSkeleton() {
   return (
     <>
-      <SkeletonSection>
-        <SkeletonCard>
-          <SkeletonBlock className="h-2.5 w-24" />
-          <SkeletonBlock className="mt-2 h-10 w-1/2" />
-          <SkeletonBlock className="mt-2 h-3 w-2/3" />
-          <div className="mt-4 flex flex-wrap gap-2">
-            <SkeletonButton className="w-24" />
-            <SkeletonButton className="w-20" />
-          </div>
-        </SkeletonCard>
-      </SkeletonSection>
+      <div className="mb-6 rounded-[var(--radius-xl)] bg-surface p-5">
+        <div className="flex items-center gap-2">
+          <SkeletonCircle className="size-2" />
+          <SkeletonBlock className="h-3 w-24" />
+        </div>
+        <SkeletonBlock className="mt-3 h-11 w-3/4" />
+        <SkeletonBlock className="mt-3 h-3.5 w-2/3" />
+        <div className="mt-5 flex flex-wrap gap-2">
+          <SkeletonButton className="w-32" />
+          <SkeletonButton className="w-28" />
+        </div>
+      </div>
 
+      <div className="mb-2 flex items-center justify-between px-1">
+        <SkeletonBlock className="h-3 w-16" />
+        <SkeletonBlock className="h-3 w-20" />
+      </div>
       <SkeletonSegmented className="mb-3" segments={3} />
 
+      <div className="mb-6 overflow-hidden rounded-[var(--radius-xl)] bg-surface">
+        <div className="grid grid-cols-3 divide-x divide-line max-[374px]:grid-cols-1 max-[374px]:divide-x-0 max-[374px]:divide-y">
+          {rows(3, (index) => (
+            <div key={index} className="px-2 py-3.5 first:pl-3.5 last:pr-3.5 max-[374px]:px-4 max-[374px]:py-3">
+              <SkeletonBlock className="h-3 w-12" />
+              <SkeletonBlock className="mt-2 h-4 w-16" />
+            </div>
+          ))}
+        </div>
+      </div>
+
       <SkeletonSection>
-        <SkeletonStatGrid count={2} />
+        <SkeletonSectionTitle action />
+        <SkeletonListCard>
+          {rows(2, (index) => (
+            <PurchaseRowSkeleton key={index} variant="ledger" />
+          ))}
+        </SkeletonListCard>
       </SkeletonSection>
 
       <SkeletonSection>
@@ -60,25 +81,11 @@ export function HomeDataSkeleton() {
   );
 }
 
-function HomeShortcutsSkeleton() {
-  return (
-    <SkeletonSection>
-      <SkeletonSectionTitle />
-      <div className="grid grid-cols-2 gap-2">
-        {rows(4, (index) => (
-          <SkeletonBlock key={index} className="h-12 rounded-full" />
-        ))}
-      </div>
-    </SkeletonSection>
-  );
-}
-
 export function HomeSkeleton() {
   return (
     <SkeletonPage>
       <SkeletonHeader />
       <HomeDataSkeleton />
-      <HomeShortcutsSkeleton />
     </SkeletonPage>
   );
 }
@@ -319,7 +326,7 @@ function SettingsGroupSkeleton({
       {unboxed ? (
         children
       ) : (
-        <div className="divide-y divide-line overflow-hidden rounded-[var(--radius-xl)] border border-line bg-surface shadow-[var(--shadow-card)]">
+        <div className="overflow-hidden rounded-[var(--radius-xl)] bg-surface">
           {children}
         </div>
       )}

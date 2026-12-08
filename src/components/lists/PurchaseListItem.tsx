@@ -128,7 +128,7 @@ export function PurchaseListItem({
       </div>
     );
 
-  const pad = "px-3 py-3 text-left sm:px-4";
+  const pad = "px-4 py-3.5 text-left";
 
   if (selectable && onToggleSelect) {
     return (

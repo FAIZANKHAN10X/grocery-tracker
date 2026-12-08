@@ -1,67 +1,130 @@
-# Design — Expressive Ledger
+# Design — System Ledger
 
-The visual law for this app. Material 3 Expressive bones, khata personality.
-Anything UI-related that conflicts with this document is a bug.
+The visual law for this app. A personal ledger should feel like a calm native
+system surface: one tint, opaque grouped content, and money that reads like a
+number rather than a table cell. Anything UI-related that conflicts with this
+document is a bug.
 
 ## World
 
-A personal money ledger should feel like **ink on warm paper**, not a SaaS dashboard.
-Deep emerald ink, warm paper grounds, amber reserved for what you owe. Type carries the
-expression: money numerals are display-size moments, not table cells.
+**System Ledger** is an iOS 27–inspired operating surface, not a skin of iOS.
+It borrows the native ideas that make a utility app feel trustworthy — grouped
+insets, large titles, a collapsing scroll edge, tabular money — and uses none
+of the decorative ones. There is no warm paper, no brand gradient, no
+decorative glass, no bento grid, and no persistent brand bar.
+
+The product is used one-handed, often immediately after a shop. The hierarchy
+is therefore ruthless: what is still owed, what was spent and paid this period,
+which trips need attention, and what happened recently. Brand lives in the
+app icon, sign-in and Settings — not in the working surface. The mark itself is
+a white basket on the cobalt squircle, so the icon and the interaction tint are
+the same blue.
 
 ## Palette
 
-Semantic via `--gt-*` tokens only. Never raw tailwind palette classes in screens.
+Semantic tokens only (`--gt-*`, mapped through `@theme inline`). Never use raw
+Tailwind palette classes in screens.
 
 | Token | Light | Dark | Role |
 |---|---|---|---|
-| surface-muted | `#f6f2ea` paper | `#0c100e` | app ground |
-| surface | `#fffdf9` warm white | `#121814` | cards |
-| surface-elevated | `#ffffff` | `#1a231d` | sheets/nav |
-| surface-sunken | `#efe8db` | `#232d26` | inputs, wells |
-| ink | `#1b2420` | `#edeae1` | primary text |
-| ink-muted | `#55605a` | `#a9b3aa` | secondary text (≥4.5:1) |
-| ink-subtle | `#6f7a74` | `#77827a` | decorative/meta only |
-| line / line-strong | `#e5ddd0` / `#cfc6b6` | `#28322b` / `#3c473f` | dividers |
-| brand-600/700 | `#1f6f4f` / `#195a41` | `#7fd4ab` / `#93ddb8` | identity, CTAs (white on 600 ≥5:1) |
-| brand-50/100 | `#ecf5ef` / `#d6eadd` | `#12251c` / `#1a3327` | tonal fills |
-| success/warning/danger | `#116a34` / `#8a5200` / `#b3261e` + softs | bright variants + deep softs | status |
+| surface-muted | `#f2f2f7` | `#000000` | app canvas |
+| surface | `#ffffff` | `#1c1c1e` | grouped rows, cards |
+| surface-sunken | `#e5e5ea` | `#2c2c2e` | fields, wells, segmented track |
+| ink | `#000000` | `#ffffff` | primary text |
+| ink-muted | `#545458` | `#c7c7cc` | secondary text (≥4.5:1) |
+| ink-subtle | `#6c6c70` | `#8e8e93` | meta text (≥4.5:1) |
+| line / line-strong | `rgb(60 60 67 / .29)` / `.42` | `rgb(84 84 88 / .6)` / `.78` | dividers |
+| brand-600 | `#0f4fb5` | `#8ab4ff` | the one interaction tint |
+| brand-50 | `#eef3fc` | `#101a2c` | tinted fills |
+| success | `#1b7434` / soft `#e8f3eb` | `#30d158` / soft `#1e3425` | settled, paid |
+| warning | `#b25000` / soft `#f7eee5` | `#ff9f0a` / soft `#3c2e1b` | owed, due, partial |
+| danger | `#d70015` / soft `#fbe7e9` | `#ff6961` / soft `#3c2727` | destructive, error |
 
-Amber/warning belongs to **credit & balances** (money owed). Success green belongs to
-**settled**. Danger is reserved for destructive actions — never for debt.
+Cobalt was chosen over ink blue after testing: `#0f4fb5` keeps 7.48:1 on white
+and 6.71:1 on canvas while reading as a contemporary blue rather than archival
+navy. Status colour is never the only signal: every badge carries a dot and a
+label, and the hero carries a label plus dot.
+
+Foreground pairs were contrast-tested in both themes. Lowest normal-text pair
+is `ink-subtle` on light canvas at 4.69:1; all other text pairs are ≥5.1:1.
+Solid `brand-600` takes white text at 7.48:1 (light) and dark ink at 9.05:1
+(dark). Warning and danger text on their soft fills stay ≥4.5:1.
 
 ## Type
 
-Plus Jakarta Sans only, pushed harder:
+System stack only: `-apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI",
+Roboto, sans-serif`. This is deliberate — a utility app should use the platform
+voice, and a packaged display face was reading as a training default.
 
-- **Money display**: extrabold, tracking −0.03em, tabular-nums, `clamp()` sizing
-  (`@utility money-display`). Used by dashboard hero, running totals, stat blocks.
-- **Page titles**: `text-[1.75rem] font-extrabold tracking-tight`.
-- Body stays 14–16px; eyebrows `text-[11px] font-semibold uppercase tracking-wider`.
+- **Screen title**: 2rem → 2.25rem, weight 700, tracking −0.03em.
+- **Body**: 15px with 1.4–1.5 leading; row titles 14px/500; meta 12–13px.
+- **Section labels**: 12px, 600, uppercase, tracking-wide, solid `ink-muted`.
+- **Money display** (`@utility money-display`): weight 700, tracking −0.04em,
+  tabular numerals, line-height 1.05. `Money` splits the paise at `0.7em` so
+  decimals stay attached and legible without becoming a superscript. Tight
+  inline metrics can opt out of the split so the paise stay full-size. The full
+  formatted string is exposed once to assistive tech.
+- All currency goes through `formatCurrency` (INR, en-IN grouping, 2 decimals).
 
-## Shape hierarchy
+## Surfaces and shape
+
+Light: white grouped rows on `#f2f2f7`; dark: `#1c1c1e` rows around true black.
+Rows are opaque. Divider rhythm comes from a 1px inset rule aligned to the row
+text (`--group-divider-inset`, default 16px), never from low-opacity text.
 
 Radius is meaning, not decoration:
 
-- **Pills** (`--radius-full`): buttons, chips, segmented thumbs, nav highlight
-- **Squircle cards** (`--radius-xl` 28px): cards, sheets (top `--radius-2xl` 32px)
-- **Soft blocks** (`--radius-lg` 20px): inner wells, list groups
-- **Inputs/segments** (`--radius-sm/md`)
+- `--radius-sm` 12px — rows and small tiles
+- `--radius-md` 14px — fields, controls
+- `--radius-lg` 20px — inner wells
+- `--radius-xl` 24px — grouped containers, dock
+- `--radius-2xl` 34px — sheet top corners
+- `--radius-full` — pills, segmented thumbs, buttons
+
+Elevation is flat by default: `--shadow-card: none`. Shadows exist only where
+something floats: the segmented thumb (`--shadow-thumb`), the dock
+(`--shadow-nav`) and sheets (`--shadow-float`). No card uses a border plus a
+shadow.
+
+## Chrome and the scroll-edge signature
+
+There is no persistent brand top bar. Every screen starts with a large content
+title via `PageHeader`, or `ScreenHeader` when it needs the signature.
+
+**The signature (Home now; Ledger when its screen pass lands):** the outstanding
+balance condenses into a compact scroll-edge toolbar. `ScreenHeader` renders:
+
+- the large title in normal flow;
+- a fixed, 48px frosted toolbar that fades in once the title scrolls out;
+- two IntersectionObserver sentinels 24px apart, so condensing and expanding
+  have hysteresis and cannot flicker at the threshold;
+- no scroll listener, no rAF, no React render per frame — a single class
+  toggle drives opacity only;
+- `aria-hidden` on the compact bar, because the large title and the hero
+  already carry the same information (no duplicated accessible title).
+
+The compact bar prints its amount in solid `ink`, not the status tone: the bar
+sits over moving frosted content, and `ink`/`ink-muted` stay AA over the worst
+realistic composite. The status colour stays on the hero, where the background
+is known.
+
+The toolbar is the only blurred surface. The dock stays opaque because it is
+transformed on a spring every frame; animating a backdrop filter there is more
+expensive than moving an opaque surface. Frost recipe: opaque fallback first,
+then `backdrop-filter: blur(16px) saturate(160%)` at 82% white / 85% dark.
+`prefers-reduced-transparency: reduce` swaps in the opaque surface and removes
+the filter. `prefers-contrast: more` strengthens text and divider tokens.
 
 ## Motion
 
-Spring physics only — no backdrop blur:
-
-- `--ease-spring: cubic-bezier(.34,1.56,.64,1)` — pop-in, pressed release
-- Pressed state: `scale(.97)` on buttons/pills
-- Entrances ≤320ms, transform/opacity only
-- Everything honors `prefers-reduced-motion`
-- **BottomNav is the one impure exception.** A single `requestAnimationFrame`
-  driver (`useElasticNav`) integrates spring channels and writes `--dock-*`
-  custom properties. CSS transitions and WAAPI cannot inherit velocity across
-  an interruption (rapid tab taps, scroll reversals, resize), which the
-  elastic capsule requires. The driver never re-renders React per frame.
-  `prefers-reduced-motion` snaps every channel and disables auto-minimise.
+- `--ease-spring: cubic-bezier(.34,1.56,.64,1)` for press release and sheets.
+- `--ease-out-quart: cubic-bezier(.25,1,.5,1)` for entrances (220–300ms).
+- Pressed controls scale to `.97`; the money hero does not animate.
+- The page entrance is one 220ms fade/translate, `backwards` fill so no
+  transform lingers and breaks `position: fixed`.
+- BottomNav remains the one spring-driven exception; its geometry, hit-target
+  and accessibility contract is unchanged. See “Elastic dock contract” below.
+- `prefers-reduced-motion: reduce` removes page/pop/sheet animation.
 
 ### Elastic dock contract
 
@@ -72,70 +135,58 @@ break the geometry or accessibility guarantees:
   It is clamped to `[floor, 1]`: hit boxes never grow past their resting size
   and never shrink below 44px. This is the layer the finger actually touches.
 - **Material scale** (`--dock-mx/my`) sizes the capsule, selection and content.
-  It shares the floor but may overshoot rest by at most 2% on release, which is
-  what makes the surface feel elastic. Width and height are separate springs,
-  so the capsule deforms (≈2–4% shorter, ≈1–2% wider on press) instead of
-  scaling uniformly. The material never scales below the interaction floor, so
-  the capsule can never become narrower than the targets it covers.
+  It shares the floor but may overshoot rest by at most 2% on release. Width and
+  height are separate springs, so the capsule deforms instead of scaling
+  uniformly, and never becomes narrower than the targets it covers.
 - **Indicator** travels as two independent edge springs (`--dock-ind` is their
-  midpoint, `--dock-stretch` their damped separation). The leading edge is
-  stiffer than the trailing edge, so it pulls ahead and the trailing edge
-  catches up. Stretch is horizontal only, capped at 8%, and further reduced by
-  a capsule-fit clamp on narrow viewports. It never collapses, inverts, or
-  jumps in width, including across reversals and rapid switching. Routes with
-  no dock destination hide the pill: the edges hold their position instead of
-  drifting to slot 0, and re-entry snaps them to the destination so the pill
-  never sweeps in from the first tab.
+  midpoint, `--dock-stretch` their damped separation). Stretch is horizontal
+  only, capped at 8%, and reduced on narrow viewports. Routes with no dock
+  destination hide the pill without drifting to slot 0.
 
 Press feedback is mostly material: the capsule compresses to `1.015 × 0.97`
 with a 1px dip over ~90–110ms and recovers on `--ease-spring`; content only
 scales to `0.975`. Because the driver owns `transform`, press uses the
-independent `scale`/`translate` properties, so a press and an in-flight morph
-compose instead of fighting. Settling targets: 250–400ms, 0–3% overshoot,
-6–10% indicator stretch. Geometry safety wins over those numbers on narrow
-viewports — elasticity is reduced, never inflated, to hit a target.
+independent `scale`/`translate` properties.
 
 Scroll minimisation is state-based, not scroll-position-linked: accumulated
 deltas cross `14px` down / `18px` up, direction changes clear the accumulator,
-and the larger reverse threshold provides hysteresis. The springs retarget at
-constant velocity, so a reversal decelerates through the current motion rather
-than snapping.
-
-### Verification and limits
-
-The integrator substeps, so a slow or dropped frame cannot destabilise a
-spring. The regression suite exercises every interactive channel (`w`, `h`,
-`shift`, `label`, `indLead`, `indTrail`) at 30/60/90/120Hz, with irregular
-8–67ms intervals and a dropped 120ms frame. Bounds are 480ms at 30Hz and
-460ms at 60–120Hz, with ≤3% overshoot and finite state.
-
-Those ceilings are regression guards, not motion targets. The first proposal
-(400ms at 60–120Hz, 450ms at 30Hz) covered only the capsule and indicator
-channels. Adding `shift` (500/36.3), which moves the per-cell offset during
-minimise, exposed 422–448ms settles, so the ceilings were raised with margin.
-`shift` is the slowest channel under the velocity-at-rest test, but its
-positional error is already under 0.0005 at 400ms; the longer figure is the
-stricter velocity threshold, not a visible tail. `ratio` is excluded: it is
-static geometry, retargeted only on resize, and deliberately overdamped.
-
-Verified in headless Chromium: geometry, press/release timing, scroll, resize,
-orientation, safe-area insets, dynamic fonts, history, deep links,
-background/resume, reduced motion and the hidden-route rule. Not verifiable in
-this environment and still requiring hardware checks: real iOS/Android touch
-and CSS `:active`, Safari, ProMotion 120Hz panels, GPU composited-layer counts,
-and authenticated screens behind the auth proxy. The 120Hz result is a
-simulated frame interval, not a physical panel measurement.
+and the larger reverse threshold provides hysteresis.
 
 ## Components
 
-- **Button**: pill; primary = brand fill; secondary = tonal brand tint, no border
-- **Card**: squircle 28px, hairline line border, warm layered shadow
-- **StatCard**: filled tonal block (brand-50 / warning-soft), display numeral
-- **StatusBadge**: filled tonal pill + dot, never outline-only
-- **Input**: filled sunken field, transparent border until focus ring
-- **SegmentedControl**: pill track, raised active thumb
-- **BottomNav**: floating squircle dock, active pill highlight (geometry contract:
-  `--bottom-nav-clearance`). The nav box never resizes — only transforms move,
-  so every tab stays a ≥44 × 44 hit target and adjacent cells never overlap,
-  at rest or mid-morph.
-- **Sheets**: `rounded-t-[var(--radius-2xl)]`, drag handle bar, slide-up spring
+- **ScreenHeader**: large title, optional signature, fixed frosted compact bar.
+- **PageHeader**: large title + subtitle + optional action; one `<h1>` per screen.
+- **Group**: 24px opaque container with an inset divider list (`grouped-list`).
+- **Money**: INR display with split paise and one accessible full string.
+- **Button**: pill; primary cobalt fill; secondary sunken fill; ghost tinted text.
+- **Card**: flat 24px surface, no border or shadow; use `Group` for lists.
+- **StatCard**: tonal block for period stats, not for the Home hero.
+- **StatusBadge**: tonal pill with a dot and a label; credit uses solid amber.
+- **Input / Select**: filled sunken field, 14px radius, focus ring on brand.
+- **SegmentedControl**: sunken pill track, raised surface thumb.
+- **BottomNav**: floating opaque dock with elastic geometry (contract above).
+- **Sheets / dialogs**: `rounded-t-[var(--radius-2xl)]`, slide-up spring, 44px
+  controls, focus trap and restore.
+
+## Accessibility
+
+- 44 × 44 CSS px minimum for interactive targets.
+- WCAG AA in both themes for every text pair, including status text.
+- Status never relies on colour alone: dot + label.
+- One accessible title per screen; the compact toolbar is `aria-hidden`.
+- Visible focus on dialogs, segmented controls, dock cells and forms.
+- Reduced motion and reduced transparency are honoured.
+- No low-opacity text for supporting financial information.
+
+## Verification and limits
+
+Typecheck, lint, the full Vitest suite and the production build pass. Impeccable
+`detect` reports zero anti-patterns on the changed UI source; its three advisory
+notes are the pre-existing elastic easing in the approved dock motion. Regex
+detection did not run element-level contrast/tiny-text rules; those were checked
+by computing every token pair instead.
+
+Not verifiable in this environment: authenticated Home rendering at real device
+sizes, Safari/ProMotion performance, and GPU layer counts. Those remain manual
+pre-release checks. This document describes the built system, not a claim that
+static analysis proved the visual result.

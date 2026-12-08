@@ -151,9 +151,9 @@ export function SettingsPage() {
           <button
             type="button"
             onClick={() => setAiOpen(true)}
-            className="group relative flex w-full items-center gap-3 overflow-hidden rounded-[var(--radius-xl)] border border-brand-200/70 bg-gradient-to-br from-brand-50 via-surface to-brand-50/40 px-4 py-3.5 text-left shadow-[var(--shadow-card)] transition-all hover:border-brand-300 hover:shadow-md active:scale-[0.98]"
+            className="group relative flex w-full items-center gap-3 overflow-hidden rounded-[var(--radius-xl)] bg-surface px-4 py-3.5 text-left transition-colors hover:bg-surface-muted active:bg-surface-sunken"
           >
-            <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-ink text-surface shadow-sm transition-transform group-hover:scale-[1.03]">
+            <span className="flex size-9 shrink-0 items-center justify-center rounded-[var(--radius-md)] bg-brand-50 text-brand-700 transition-transform group-hover:scale-[1.03]">
               <Sparkles className="size-4" aria-hidden />
             </span>
             <span className="min-w-0 flex-1">

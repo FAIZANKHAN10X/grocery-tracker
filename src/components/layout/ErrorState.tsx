@@ -13,9 +13,9 @@ export function ErrorState({
   return (
     <div
       role="alert"
-      className="flex flex-col items-center justify-center rounded-[var(--radius-lg)] border border-danger/15 bg-danger-soft/40 px-6 py-12 text-center"
+      className="flex flex-col items-center justify-center rounded-[var(--radius-xl)] bg-surface px-6 py-12 text-center"
     >
-      <div className="mb-3 flex size-12 items-center justify-center rounded-full bg-surface text-danger shadow-sm">
+      <div className="mb-3 flex size-12 items-center justify-center rounded-full bg-danger-soft text-danger">
         <AlertTriangle className="size-6" aria-hidden />
       </div>
       <h3 className="text-base font-semibold text-ink">{title}</h3>

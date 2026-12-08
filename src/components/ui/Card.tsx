@@ -22,7 +22,7 @@ export function Card({
   return (
     <div
       className={cn(
-        "rounded-[var(--radius-xl)] border border-line bg-surface shadow-[var(--shadow-card)]",
+        "rounded-[var(--radius-xl)] bg-surface",
         paddingMap[padding],
         className,
       )}
@@ -47,7 +47,7 @@ export function CardHeader({
   return (
     <div className={cn("mb-3 flex items-start justify-between gap-3", className)}>
       <div className="min-w-0">
-        <h2 className="truncate text-base font-semibold text-ink">{title}</h2>
+        <h2 className="truncate text-[17px] font-semibold text-ink">{title}</h2>
         {subtitle ? (
           <p className="mt-0.5 text-sm text-ink-muted">{subtitle}</p>
         ) : null}

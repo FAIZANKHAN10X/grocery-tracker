@@ -11,7 +11,7 @@ export function Page({
   return (
     <div
       className={cn(
-        "animate-page mx-auto w-full max-w-lg px-3 py-3 sm:px-4 sm:py-4",
+        "animate-page mx-auto w-full max-w-lg px-4 py-4 sm:px-5 sm:py-5",
         className,
       )}
     >
@@ -34,16 +34,18 @@ export function PageHeader({
   return (
     <header
       className={cn(
-        "mb-3 flex items-start justify-between gap-3 text-left sm:mb-4",
+        "mb-4 flex items-start justify-between gap-3 text-left sm:mb-5",
         className,
       )}
     >
       <div className="min-w-0">
-        <h1 className="text-[1.65rem] font-extrabold tracking-tight text-ink sm:text-[1.9rem]">
+        <h1 className="text-[2rem] font-bold tracking-[-0.03em] text-ink sm:text-[2.25rem]">
           {title}
         </h1>
         {subtitle ? (
-          <p className="mt-1 text-sm leading-snug text-ink-muted">{subtitle}</p>
+          <p className="mt-1 max-w-[34ch] text-[15px] leading-snug text-ink-muted">
+            {subtitle}
+          </p>
         ) : null}
       </div>
       {action ? <div className="shrink-0">{action}</div> : null}
@@ -63,10 +65,10 @@ export function Section({
   className?: string;
 }) {
   return (
-    <section className={cn("mb-4 sm:mb-5", className)}>
+    <section className={cn("mb-5", className)}>
       {title ? (
-        <div className="mb-2 flex items-center justify-between gap-2 sm:mb-2.5">
-          <h2 className="text-xs font-semibold uppercase tracking-wide text-ink-muted sm:text-sm">
+        <div className="mb-2 flex min-h-6 items-end justify-between gap-2 px-1">
+          <h2 className="text-[12px] font-semibold uppercase tracking-wide text-ink-muted">
             {title}
           </h2>
           {action}

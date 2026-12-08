@@ -84,9 +84,9 @@ export function SegmentedControl<T extends string>({
             onClick={() => onChange(option.value)}
             onKeyDown={(event) => handleKeyDown(event, index)}
             className={cn(
-              "min-h-11 min-w-0 flex-1 rounded-full px-1.5 py-1.5 text-xs font-semibold transition-all duration-200 sm:text-sm",
+              "min-h-11 min-w-0 flex-1 rounded-full px-1.5 py-1.5 text-[13px] font-semibold transition-colors duration-200 sm:text-sm",
               active
-                ? "bg-surface text-ink shadow-[var(--shadow-card)]"
+                ? "bg-surface text-ink shadow-[var(--shadow-thumb)]"
                 : "text-ink-muted hover:text-ink",
               "focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand-600",
             )}

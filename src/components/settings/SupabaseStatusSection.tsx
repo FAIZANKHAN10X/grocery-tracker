@@ -86,7 +86,7 @@ export function SupabaseStatusSection() {
   const allClear = authProbe === "ok" && dbProbe === "ok";
 
   return (
-    <div className="overflow-hidden rounded-[var(--radius-xl)] border border-line bg-surface shadow-[var(--shadow-card)]">
+    <div className="overflow-hidden rounded-[var(--radius-xl)] bg-surface">
       <div className="flex items-center justify-between gap-3 px-4 py-3.5">
         <div className="flex items-center gap-3">
           <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-surface-sunken text-brand-700">

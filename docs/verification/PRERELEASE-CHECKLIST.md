@@ -224,7 +224,49 @@ Mark each item pass/fail and record the build SHA, browser, device and date.
 - [ ] **Version display.** Settings footer still reports the
       `NEXT_PUBLIC_APP_VERSION` derived from `package.json`.
 
-## F. Build and regression gate
+## F. Phase 6 — System Ledger visual verification
+
+These checks require the owner’s authenticated browser and real hardware.
+
+- [ ] **Home lead.** At 360 px, 390 px and desktop widths, light and dark, the
+      outstanding balance is the first content lead and stays fully readable,
+      including the split paise.
+- [ ] **Metric strip.** Spent, paid and trips show the selected period’s real
+      values; changing Week / This month / All time updates the strip and the
+      recent-trip scope without layout shift or clipped amounts.
+- [ ] **Signature toolbar.** Scroll Home down until the title leaves: the frosted
+      compact bar fades in with the greeting and still-owing amount. Scroll back
+      up: it fades out only after the title is visible again. No flicker when
+      parked on the threshold.
+- [ ] **No duplicated title.** With a screen reader, Home exposes one screen
+      title and one readable outstanding amount; the compact bar is not
+      announced again.
+- [ ] **Needs attention.** Open trips appear with their remaining balance; the
+      ledger link reaches the same open set. An account with no open trips hides
+      the section.
+- [ ] **Recent trips and empty state.** Rows navigate to purchase detail. An
+      empty period shows the empty message and Add purchase action, not a
+      skeleton.
+- [ ] **Frost and fallbacks.** The toolbar is the only blurred surface. Enable
+      reduced transparency: it becomes opaque and remains readable. Enable
+      increased contrast: text and dividers strengthen.
+- [ ] **Reduced motion.** Page entrance and sheet motion are suppressed; the
+      dock still snaps; the toolbar still toggles opacity.
+- [ ] **Dock unchanged.** Elastic press, scroll minimisation, indicator travel,
+      re-tap-to-top and `aria-current` match the pre-Phase 6 build.
+- [ ] **Contrast in situ.** `ink-subtle` meta text, amber balances and green
+      settled states meet AA in both themes, including inside the frosted bar.
+- [ ] **Touch and one-handed reach.** Primary Home actions, group links and dock
+      targets are at least 44 × 44 px and reachable with a thumb.
+- [ ] **No horizontal overflow.** At 320 px, long store names, long item previews
+      and large INR amounts do not create horizontal scroll.
+- [ ] **Other screens.** Purchases, Ledger, Reports, Stores, Payments, Settings,
+      Add, and purchase detail still load and function with the new tokens and
+      without the old top bar.
+- [ ] **Real-device performance.** Safari/ProMotion scroll and dock motion feel
+      smooth; the frosted toolbar does not introduce scroll jank.
+
+## G. Build and regression gate
 
 - [ ] `npx tsc --noEmit` passes.
 - [ ] `npm run lint` passes.
