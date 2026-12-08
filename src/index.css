@@ -305,6 +305,22 @@
     -moz-osx-font-smoothing: grayscale;
   }
 
+  ::selection {
+    background: var(--gt-brand-100);
+    color: var(--gt-ink);
+  }
+
+  .dark ::selection {
+    background: var(--gt-brand-300);
+    color: var(--gt-on-brand);
+  }
+
+  input,
+  textarea,
+  [contenteditable] {
+    caret-color: var(--gt-brand-600);
+  }
+
   button,
   input,
   select,

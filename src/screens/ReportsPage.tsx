@@ -2,17 +2,19 @@
 
 import Link from "next/link";
 import {
-  Card,
+  Group,
+  Money,
   Page,
   PageHeader,
-  Section,
   SegmentedControl,
-  StatCard,
 } from "@/components/ui";
 import { ErrorState } from "@/components/layout/ErrorState";
 import { ReportsDataSkeleton } from "@/components/skeletons";
 import { PurchaseListItem } from "@/components/lists/PurchaseListItem";
-import { DATE_RANGE_OPTIONS } from "@/constants/filters";
+import {
+  DATE_RANGE_OPTIONS,
+  DATE_RANGE_OPTIONS_LONG,
+} from "@/constants/filters";
 import { useAuth } from "@/contexts/AuthProvider";
 import { useAsync } from "@/hooks/useAsync";
 import { useSessionState } from "@/hooks/useSessionState";
@@ -43,6 +45,9 @@ export function ReportsPage({
   const displayData = report.data;
   const isInitialLoading = !displayData && report.isLoading;
   const displayError = report.error && !displayData ? report.error : null;
+  const rangeLabel =
+    DATE_RANGE_OPTIONS_LONG.find((option) => option.value === range)?.label ??
+    "This month";
 
   return (
     <Page>
@@ -53,164 +58,256 @@ export function ReportsPage({
 
       <SegmentedControl
         ariaLabel="Date range"
-        className="mb-4"
+        className="mb-5"
         options={DATE_RANGE_OPTIONS}
         value={range}
         onChange={setRange}
       />
 
       {isInitialLoading ? <ReportsDataSkeleton /> : null}
-      {displayError ? <ErrorState message={displayError} onRetry={report.reload} /> : null}
+      {displayError ? (
+        <ErrorState message={displayError} onRetry={report.reload} />
+      ) : null}
       {displayData ? (
         <div
-          className={report.isRefreshing ? "opacity-70 transition-opacity" : undefined}
+          className={
+            report.isRefreshing ? "opacity-70 transition-opacity" : undefined
+          }
           aria-busy={report.isRefreshing || undefined}
         >
-          <Section>
-            <div className="grid grid-cols-2 gap-2 sm:gap-3">
-              <StatCard
-                label="Spent"
-                value={formatCurrency(displayData.summary.totalSpent)}
-                tone="brand"
-                hint={`${displayData.summary.purchaseCount} trips`}
-              />
-              <StatCard
-                label="Paid"
-                value={formatCurrency(displayData.summary.totalPaid)}
-                tone="success"
-              />
-              <StatCard
-                label="Still owing"
-                value={formatCurrency(displayData.summary.openBalances)}
-                tone="warning"
-                hint="All open credit"
-              />
-              <StatCard
-                label="Avg trip"
-                value={
-                  displayData.summary.purchaseCount > 0
-                    ? formatCurrency(displayData.summary.totalSpent / displayData.summary.purchaseCount)
-                    : formatCurrency(0)
-                }
-              />
-            </div>
-          </Section>
-
-          <Section title="Payment mix">
-            <Card className="space-y-3 text-left">
-              <StatusRow
-                label="Paid"
-                count={displayData.summary.paidCount}
-                total={displayData.summary.purchaseCount}
-                color="bg-success"
-              />
-              <StatusRow
-                label="Partial"
-                count={displayData.summary.partialCount}
-                total={displayData.summary.purchaseCount}
-                color="bg-warning"
-              />
-              <StatusRow
-                label="Credit"
-                count={displayData.summary.creditCount}
-                total={displayData.summary.purchaseCount}
-                color="bg-danger"
-              />
-            </Card>
-          </Section>
-
-          <Section title="Top stores by spend">
-            {displayData.topStores.length === 0 ? (
-              <Card>
-                <p className="text-sm text-ink-muted">
-                  No store-tagged trips in this period. Add a store when you log a purchase.
-                </p>
-              </Card>
-            ) : (
-              <Card padding="none" className="overflow-hidden">
-                <ul className="divide-y divide-line">
-                  {displayData.topStores.map((row, index) => (
-                    <li key={row.storeId} className="flex items-center gap-3 px-3 py-3 text-left sm:px-4">
-                      <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-brand-50 text-xs font-bold text-brand-800">
-                        {index + 1}
-                      </span>
-                      <div className="min-w-0 flex-1">
-                        <p className="truncate text-sm font-medium text-ink">{row.storeName}</p>
-                        <p className="text-xs text-ink-muted">
-                          {row.purchaseCount} trip{row.purchaseCount === 1 ? "" : "s"}
-                          {row.totalCredit > 0 ? ` · owe ${formatCurrency(row.totalCredit)}` : ""}
-                        </p>
-                      </div>
-                      <p className="shrink-0 text-sm font-semibold text-ink">{formatCurrency(row.totalSpent)}</p>
-                    </li>
-                  ))}
-                </ul>
-              </Card>
-            )}
-          </Section>
-
-          {displayData.openPurchases.length > 0 ? (
-            <Section
-              title="Open credit"
-              action={
-                <Link href="/ledger" className="text-xs font-semibold text-brand-700">
-                  Full ledger
-                </Link>
-              }
-            >
-              <Card padding="none" className="overflow-hidden">
-                <ul className="divide-y divide-line">
-                  {displayData.openPurchases.map((p) => (
-                    <PurchaseListItem key={p.id} purchase={p} variant="ledger" to={`/purchases/${p.id}`} />
-                  ))}
-                </ul>
-              </Card>
-            </Section>
-          ) : null}
+          <ReportView data={displayData} rangeLabel={rangeLabel} />
         </div>
       ) : null}
       {!displayData && !isInitialLoading && !displayError ? (
-        <Card>
-          <p className="text-sm text-ink-muted">No data yet. Add a few shopping trips to unlock insights.</p>
-        </Card>
+        <p className="rounded-[var(--radius-xl)] bg-surface px-4 py-6 text-sm text-ink-muted">
+          No data yet. Add a few shopping trips to unlock insights.
+        </p>
       ) : null}
     </Page>
   );
 }
 
-function StatusRow({
+function ReportView({
+  data,
+  rangeLabel,
+}: {
+  data: import("@/types").ReportData;
+  rangeLabel: string;
+}) {
+  const { summary, topStores, openPurchases } = data;
+  const avgTrip =
+    summary.purchaseCount > 0 ? summary.totalSpent / summary.purchaseCount : 0;
+  const maxStoreSpend = topStores.reduce(
+    (max, row) => Math.max(max, row.totalSpent),
+    0,
+  );
+
+  const mix = [
+    { label: "Paid", count: summary.paidCount, color: "bg-success" },
+    { label: "Partial", count: summary.partialCount, color: "bg-warning/50" },
+    { label: "Credit", count: summary.creditCount, color: "bg-warning" },
+  ];
+  const mixTotal = mix.reduce((total, row) => total + row.count, 0);
+
+  return (
+    <>
+      <section className="mb-5">
+        <div className="px-1">
+          <p className="text-[12px] font-semibold uppercase tracking-wide text-ink-muted">
+            Spent · {rangeLabel}
+          </p>
+          <Money
+            amount={summary.totalSpent}
+            className="mt-1 block text-[clamp(2.25rem,11vw,3.25rem)] text-ink"
+          />
+          <p className="mt-1.5 text-[15px] text-ink-muted">
+            {summary.purchaseCount}{" "}
+            {summary.purchaseCount === 1 ? "trip" : "trips"} in this period
+          </p>
+        </div>
+
+        <dl className="mt-4 grid grid-cols-3 divide-x divide-line rounded-[var(--radius-xl)] bg-surface py-3 max-[374px]:grid-cols-1 max-[374px]:divide-x-0 max-[374px]:divide-y">
+          <Metric label="Paid">
+            <Money
+              amount={summary.totalPaid}
+              splitDecimals={false}
+              className="text-[12px] font-semibold text-ink sm:text-[14px]"
+            />
+          </Metric>
+          <Metric label="Owing now">
+            <Money
+              amount={summary.openBalances}
+              splitDecimals={false}
+              className="text-[12px] font-semibold text-warning sm:text-[14px]"
+            />
+          </Metric>
+          <Metric label="Avg trip">
+            <Money
+              amount={avgTrip}
+              splitDecimals={false}
+              className="text-[12px] font-semibold text-ink sm:text-[14px]"
+            />
+          </Metric>
+        </dl>
+      </section>
+
+      <Group label="Payment mix" bodyClassName="p-4">
+        {mixTotal > 0 ? (
+          <>
+            <div
+              aria-hidden
+              className="flex h-2.5 overflow-hidden rounded-full bg-surface-sunken"
+            >
+              {mix.map((row) =>
+                row.count > 0 ? (
+                  <div
+                    key={row.label}
+                    className={`h-full ${row.color}`}
+                    style={{
+                      flexGrow: row.count,
+                      flexBasis: 0,
+                      minWidth: 5,
+                    }}
+                  />
+                ) : null,
+              )}
+            </div>
+            <ul className="mt-4 space-y-2.5">
+              {mix.map((row) => {
+                const pct =
+                  mixTotal === 0 ? 0 : Math.round((row.count / mixTotal) * 100);
+                return (
+                  <li
+                    key={row.label}
+                    className="flex items-center gap-2.5 text-sm"
+                  >
+                    <span
+                      aria-hidden
+                      className={`size-2 shrink-0 rounded-full ${row.color}`}
+                    />
+                    <span className="flex-1 font-medium text-ink">
+                      {row.label}
+                    </span>
+                    <span className="tabular-nums text-ink-muted">
+                      {row.count}
+                    </span>
+                    <span className="w-10 text-right font-medium tabular-nums text-ink">
+                      {pct}%
+                    </span>
+                  </li>
+                );
+              })}
+            </ul>
+            <p className="mt-3 text-[12px] text-ink-muted">
+              Share of {mixTotal} {mixTotal === 1 ? "trip" : "trips"}
+            </p>
+          </>
+        ) : (
+          <p className="text-sm text-ink-muted">
+            No trips in this period, so there is no payment mix to show.
+          </p>
+        )}
+      </Group>
+
+      <Group label="Top stores by spend">
+        {topStores.length === 0 ? (
+          <p className="px-4 py-6 text-sm text-ink-muted">
+            No store-tagged trips in this period. Add a store when you log a
+            purchase.
+          </p>
+        ) : (
+          <ul className="grouped-list">
+            {topStores.map((row, index) => (
+              <li key={row.storeId} className="px-4 py-3.5">
+                <div className="flex items-center gap-3">
+                  <span
+                    aria-hidden
+                    className="flex size-6 shrink-0 items-center justify-center rounded-full bg-brand-50 text-[11px] font-bold tabular-nums text-brand-700"
+                  >
+                    {index + 1}
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-[15px] font-medium text-ink">
+                      {row.storeName}
+                    </p>
+                    <p className="mt-0.5 truncate text-xs text-ink-muted">
+                      {row.purchaseCount}{" "}
+                      {row.purchaseCount === 1 ? "trip" : "trips"}
+                      {row.totalCredit > 0
+                        ? ` · ${formatCurrency(row.totalCredit)} owed`
+                        : ""}
+                    </p>
+                  </div>
+                  <Money
+                    amount={row.totalSpent}
+                    splitDecimals={false}
+                    className="shrink-0 text-[14px] font-semibold text-ink"
+                  />
+                </div>
+                <div
+                  aria-hidden
+                  className="mt-2.5 h-1.5 overflow-hidden rounded-full bg-surface-sunken"
+                >
+                  <div
+                    className="h-full rounded-full bg-brand-600"
+                    style={{
+                      width: `${
+                        maxStoreSpend > 0
+                          ? Math.max(4, (row.totalSpent / maxStoreSpend) * 100)
+                          : 0
+                      }%`,
+                    }}
+                  />
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
+      </Group>
+
+      {openPurchases.length > 0 ? (
+        <Group
+          label="Open credit"
+          action={
+            <Link
+              href="/ledger"
+              className="-my-2.5 inline-flex min-h-11 items-center text-[13px] font-semibold text-brand-600"
+            >
+              Full ledger
+            </Link>
+          }
+        >
+          <ul className="grouped-list">
+            {openPurchases.map((purchase) => (
+              <PurchaseListItem
+                key={purchase.id}
+                purchase={purchase}
+                variant="ledger"
+                to={`/purchases/${purchase.id}`}
+              />
+            ))}
+          </ul>
+        </Group>
+      ) : null}
+    </>
+  );
+}
+
+function Metric({
   label,
-  count,
-  total,
-  color,
+  children,
 }: {
   label: string;
-  count: number;
-  total: number;
-  color: string;
+  children: React.ReactNode;
 }) {
-  const pct = total === 0 ? 0 : Math.round((count / total) * 100);
   return (
-    <div>
-      <div className="mb-1 flex items-center justify-between text-sm">
-        <span className="font-medium text-ink">{label}</span>
-        <span className="text-ink-muted">
-          {count} · {pct}%
-        </span>
-      </div>
-      <div
-        className="h-2 overflow-hidden rounded-full bg-surface-sunken"
-        role="meter"
-        aria-label={`${label} share`}
-        aria-valuenow={pct}
-        aria-valuemin={0}
-        aria-valuemax={100}
-      >
-        <div
-          className={`h-full rounded-full ${color} transition-[width]`}
-          style={{ width: `${pct}%` }}
-        />
-      </div>
+    <div className="min-w-0 px-2 py-3 first:pl-3.5 last:pr-3.5 max-[374px]:flex max-[374px]:items-baseline max-[374px]:justify-between max-[374px]:gap-3 max-[374px]:px-4 max-[374px]:py-2.5">
+      <dt className="truncate text-[12px] font-medium text-ink-muted">
+        {label}
+      </dt>
+      <dd className="mt-1 min-w-0 truncate max-[374px]:mt-0 max-[374px]:text-right">
+        {children}
+      </dd>
     </div>
   );
 }

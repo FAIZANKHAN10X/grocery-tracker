@@ -4,6 +4,7 @@ export { Card, CardHeader } from "./Card";
 export { Group } from "./Group";
 export { Input } from "./Input";
 export { Money } from "./Money";
+export { Monogram } from "./Monogram";
 export { Overlay } from "./Overlay";
 export { Page, PageHeader, Section } from "./Page";
 export { ScreenHeader } from "./ScreenHeader";

@@ -1,13 +1,7 @@
 "use client";
 
 import { Search, Store as StoreIcon } from "lucide-react";
-import {
-  Card,
-  Input,
-  Page,
-  PageHeader,
-  Section,
-} from "@/components/ui";
+import { Input, Page, PageHeader, Monogram } from "@/components/ui";
 import { AsyncContent } from "@/components/feedback/AsyncContent";
 import { FilteredEmpty } from "@/components/feedback/FilteredEmpty";
 import { StoresDataSkeleton } from "@/components/skeletons";
@@ -20,7 +14,6 @@ import { CACHE_STALE_MS, cacheKey } from "@/lib/session-cache";
 import { getStores } from "@/services";
 import type { Store } from "@/types";
 import { formatCurrency } from "@/utils/format";
-import { initials } from "@/utils/string";
 
 export function StoresPage({
   initialData,
@@ -64,71 +57,79 @@ export function StoresPage({
         />
       </div>
 
-      <Section>
-        <AsyncContent
-          state={stores}
-          loadingLabel="Loading stores…"
-          loadingFallback={<StoresDataSkeleton />}
-          emptyTitle="No stores yet"
-          emptyDescription="Stores appear when you add a store name on a purchase."
-        >
-          {() =>
-            filtered.length === 0 ? (
-              search.trim() ? (
-                <FilteredEmpty
-                  message={`No stores match “${search.trim()}”.`}
-                />
-              ) : (
-                <EmptyState
-                  title="No stores yet"
-                  description="Add a store when you log your next shopping trip."
-                  icon={<StoreIcon className="size-6" aria-hidden />}
-                />
-              )
+      <AsyncContent
+        state={stores}
+        loadingLabel="Loading stores…"
+        loadingFallback={<StoresDataSkeleton />}
+        emptyTitle="No stores yet"
+        emptyDescription="Stores appear when you add a store name on a purchase."
+      >
+        {() =>
+          filtered.length === 0 ? (
+            search.trim() ? (
+              <FilteredEmpty message={`No stores match “${search.trim()}”.`} />
             ) : (
-              <Card padding="none" className="overflow-hidden">
-                <ul className="divide-y divide-line">
-                  {filtered.map((store) => (
-                    <li
-                      key={store.id}
-                      className="flex min-h-14 items-center gap-3 px-3 py-3 text-left sm:px-4"
-                    >
-                      <span
-                        className="flex size-10 shrink-0 items-center justify-center rounded-full bg-brand-100 text-sm font-semibold text-brand-800"
-                        aria-hidden
-                      >
-                        {initials(store.name)}
-                      </span>
-                      <div className="min-w-0 flex-1">
-                        <p className="truncate text-sm font-medium text-ink">
-                          {store.name}
-                        </p>
-                        <p className="truncate text-xs text-ink-muted">
-                          {store.purchaseCount} trip
-                          {store.purchaseCount === 1 ? "" : "s"}
-                          {store.notes ? ` · ${store.notes}` : ""}
-                        </p>
-                      </div>
-                      <div className="shrink-0 text-right">
-                        <p className="text-xs text-ink-muted">Owe</p>
-                        <p
-                          className={`text-sm font-semibold ${
-                            store.totalCredit > 0
-                              ? "text-warning"
-                              : "text-ink"
-                          }`}
-                        >
-                          {formatCurrency(store.totalCredit)}
-                        </p>
-                      </div>
-                    </li>
-                  ))}
-                </ul>
-              </Card>
+              <EmptyState
+                title="No stores yet"
+                description="Add a store when you log your next shopping trip."
+                icon={<StoreIcon className="size-6" aria-hidden />}
+              />
             )
-          }
-        </AsyncContent>
-      </Section>
+          ) : (
+            <>
+              <div className="mb-2 flex items-center justify-between gap-2 px-1">
+                <h2 className="text-[12px] font-semibold uppercase tracking-wide text-ink-muted">
+                  All stores
+                </h2>
+                <span className="text-[12px] font-medium text-ink-muted">
+                  {filtered.length}{" "}
+                  {filtered.length === 1 ? "store" : "stores"}
+                </span>
+              </div>
+              <div className="overflow-hidden rounded-[var(--radius-xl)] bg-surface">
+                <ul className="grouped-list [--group-divider-inset:4.25rem]">
+                  {filtered.map((store) => {
+                    const owes = store.totalCredit > 0;
+                    return (
+                      <li
+                        key={store.id}
+                        className="flex min-h-[64px] items-center gap-3 px-4 py-3 text-left"
+                      >
+                        <Monogram name={store.name} />
+                        <div className="min-w-0 flex-1">
+                          <p className="truncate text-[15px] font-medium text-ink">
+                            {store.name}
+                          </p>
+                          <p className="mt-0.5 truncate text-xs text-ink-muted">
+                            {store.purchaseCount}{" "}
+                            {store.purchaseCount === 1 ? "trip" : "trips"} ·{" "}
+                            {formatCurrency(store.totalSpent)} spent
+                            {store.notes ? ` · ${store.notes}` : ""}
+                          </p>
+                        </div>
+                        <div className="shrink-0 text-right">
+                          <p
+                            className={`text-[13px] font-semibold tabular-nums ${
+                              owes ? "text-warning" : "text-success"
+                            }`}
+                          >
+                            {owes
+                              ? formatCurrency(store.totalCredit)
+                              : "Settled"}
+                          </p>
+                          <p className="mt-0.5 text-[11px] text-ink-muted">
+                            {owes ? "owed" : "paid in full"}
+                          </p>
+                        </div>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </div>
+            </>
+          )
+        }
+      </AsyncContent>
     </Page>
   );
 }

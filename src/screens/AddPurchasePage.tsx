@@ -6,11 +6,11 @@ import { Pencil, Plus, Trash2 } from "lucide-react";
 import { format } from "date-fns";
 import {
   Button,
-  Card,
+  Group,
   Input,
+  Money,
   Page,
-  PageHeader,
-  Section,
+  ScreenHeader,
   SegmentedControl,
   Select,
   StatusBadge,
@@ -21,7 +21,6 @@ import { CACHE_STALE_MS, cacheKey, invalidateFinancialCaches } from "@/lib/sessi
 import { getStores } from "@/services";
 import { createPurchaseAction } from "@/app/actions/purchases";
 import type { PaymentMode } from "@/types";
-import { formatCurrency } from "@/utils/format";
 import { deriveStatus, roundMoney, sumItemPrices } from "@/utils/money";
 import { formatQty, qtyUnitLabel } from "@/utils/purchase";
 
@@ -220,18 +219,13 @@ export function AddPurchasePage() {
 
   return (
     <Page>
-      <PageHeader
+      <ScreenHeader
         title="New purchase"
         subtitle="Log a shopping trip like a receipt"
       />
 
-      <form
-        className="flex flex-col gap-4"
-        onSubmit={handleSubmit}
-        noValidate
-      >
-        {/* Trip meta */}
-        <Card className="space-y-3">
+      <form className="flex flex-col gap-5" onSubmit={handleSubmit} noValidate>
+        <Group label="Trip" bodyClassName="space-y-3 p-4">
           <Input
             label="Date"
             name="date"
@@ -260,7 +254,7 @@ export function AddPurchasePage() {
           </Select>
 
           {stores.error ? (
-            <p className="text-xs text-ink-muted">
+            <p className="text-xs leading-snug text-ink-muted">
               Couldn’t load stores. You can still add a new store name below or
               skip.
             </p>
@@ -284,60 +278,72 @@ export function AddPurchasePage() {
             value={notes}
             onChange={(e) => setNotes(e.target.value)}
           />
-        </Card>
+        </Group>
 
-        {/* Items */}
-        <Section title="Items on this receipt">
-          <Card className="space-y-3">
-            {items.length === 0 ? (
-              <p className="text-sm text-ink-muted">
-                No items yet. Add groceries below.
-              </p>
-            ) : (
-              <ul className="divide-y divide-line rounded-[var(--radius-md)] border border-line">
-                {items.map((item) => (
-                  <li
-                    key={item.localId}
-                    className="flex items-center gap-2 px-3 py-2.5"
-                  >
-                    <div className="min-w-0 flex-1 text-left">
-                      <p className="truncate text-sm font-medium text-ink">
-                        {item.name}
-                      </p>
-                      {item.quantity !== 1 ? (
-                        <p className="text-xs text-ink-muted">
-                          {qtyUnitLabel(item.quantity, item.unitPrice)}
-                        </p>
-                      ) : null}
-                    </div>
-                    <p className="shrink-0 text-sm font-medium tabular-nums text-ink">
-                      {formatCurrency(item.price)}
+        <Group label="Items">
+          {items.length === 0 ? (
+            <p className="px-4 py-5 text-sm leading-snug text-ink-muted">
+              No items yet. Add groceries below — each line becomes part of the
+              receipt.
+            </p>
+          ) : (
+            <ul className="grouped-list">
+              {items.map((item) => (
+                <li
+                  key={item.localId}
+                  className="flex items-center gap-1 py-2 pr-1 pl-4"
+                >
+                  <div className="min-w-0 flex-1 text-left">
+                    <p className="truncate text-[15px] font-medium text-ink">
+                      {item.name}
                     </p>
-                    <button
-                      type="button"
-                      className="flex size-11 items-center justify-center rounded-lg text-ink-muted hover:bg-surface-sunken hover:text-ink"
-                      aria-label={`Edit ${item.name}`}
-                      onClick={() => startEditItem(item)}
-                    >
-                      <Pencil className="size-4" aria-hidden />
-                    </button>
-                    <button
-                      type="button"
-                      className="flex size-11 items-center justify-center rounded-lg text-ink-muted hover:bg-danger-soft hover:text-danger"
-                      aria-label={`Remove ${item.name}`}
-                      onClick={() => removeItem(item.localId)}
-                    >
-                      <Trash2 className="size-4" aria-hidden />
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            )}
+                    <p className="mt-0.5 truncate text-xs text-ink-muted">
+                      {qtyUnitLabel(item.quantity, item.unitPrice)}
+                    </p>
+                  </div>
+                  <Money
+                    amount={item.price}
+                    splitDecimals={false}
+                    className="shrink-0 text-[14px] font-semibold text-ink"
+                  />
+                  <button
+                    type="button"
+                    className="flex size-11 shrink-0 items-center justify-center rounded-lg text-ink-muted transition-colors hover:bg-surface-sunken hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600"
+                    aria-label={`Edit ${item.name}`}
+                    onClick={() => startEditItem(item)}
+                  >
+                    <Pencil className="size-4" aria-hidden />
+                  </button>
+                  <button
+                    type="button"
+                    className="flex size-11 shrink-0 items-center justify-center rounded-lg text-ink-muted transition-colors hover:bg-danger-soft hover:text-danger focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600"
+                    aria-label={`Remove ${item.name}`}
+                    onClick={() => removeItem(item.localId)}
+                  >
+                    <Trash2 className="size-4" aria-hidden />
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
 
-            <div className="space-y-2 border-t border-line pt-3">
-              <p className="text-xs font-semibold uppercase tracking-wide text-ink-muted">
+          <div className="border-t border-line p-4">
+            <div className="mb-3 flex min-h-6 items-center justify-between gap-2">
+              <p className="text-[12px] font-semibold uppercase tracking-wide text-ink-muted">
                 {editingId ? "Edit item" : "Add item"}
               </p>
+              {editingId ? (
+                <button
+                  type="button"
+                  onClick={resetItemDraft}
+                  className="-my-2 inline-flex min-h-11 items-center text-[13px] font-semibold text-brand-600"
+                >
+                  Cancel
+                </button>
+              ) : null}
+            </div>
+
+            <div className="space-y-3">
               <Input
                 label="Item name"
                 name="draftName"
@@ -371,54 +377,48 @@ export function AddPurchasePage() {
                   onChange={(e) => setDraftUnitPrice(e.target.value)}
                 />
               </div>
+
               {draftLineTotal ? (
-                <p className="text-xs text-ink-muted">
+                <p className="text-[13px] text-ink-muted">
                   Line total{" "}
-                  <span className="font-semibold tabular-nums text-ink">
-                    {formatCurrency(draftLineTotal)}
-                  </span>
+                  <Money
+                    amount={draftLineTotal}
+                    splitDecimals={false}
+                    className="font-semibold text-ink"
+                  />
                 </p>
               ) : null}
+
               {itemError ? (
-                <p className="text-xs text-danger" role="alert">
+                <p className="text-xs font-medium text-danger" role="alert">
                   {itemError}
                 </p>
               ) : null}
-              <div className="flex gap-2">
-                <Button
-                  type="button"
-                  variant="secondary"
-                  className="flex-1"
-                  onClick={handleAddOrUpdateItem}
-                >
-                  <Plus className="size-4" aria-hidden />
-                  {editingId ? "Update item" : "Add item"}
-                </Button>
-                {editingId ? (
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    onClick={resetItemDraft}
-                  >
-                    Cancel
-                  </Button>
-                ) : null}
-              </div>
-            </div>
-          </Card>
-        </Section>
 
-        {/* Totals + payment */}
-        <Card className="space-y-3">
-          <div className="flex items-center justify-between gap-3">
-            <div>
-              <p className="text-xs font-medium text-ink-muted">
+              <Button
+                type="button"
+                variant="secondary"
+                fullWidth
+                onClick={handleAddOrUpdateItem}
+              >
+                <Plus className="size-4" aria-hidden />
+                {editingId ? "Update item" : "Add item"}
+              </Button>
+            </div>
+          </div>
+        </Group>
+
+        <Group label="Payment" bodyClassName="space-y-4 p-4">
+          <div className="flex items-start justify-between gap-3">
+            <div className="min-w-0">
+              <p className="text-[12px] font-medium text-ink-muted">
                 Running total
               </p>
-              <p className="money-display mt-1 text-3xl text-ink sm:text-4xl">
-                {formatCurrency(totalAmount)}
-              </p>
-              <p className="mt-0.5 text-xs text-ink-subtle">
+              <Money
+                amount={totalAmount}
+                className="mt-1 block text-[2rem] font-semibold tracking-[-0.02em] text-ink"
+              />
+              <p className="mt-0.5 text-[12px] text-ink-subtle">
                 {items.length === 0
                   ? "Add items to continue"
                   : `${items.length} item${items.length === 1 ? "" : "s"}`}
@@ -457,40 +457,49 @@ export function AddPurchasePage() {
           ) : null}
 
           {totalAmount > 0 ? (
-            <div className="grid grid-cols-2 gap-2 rounded-[var(--radius-md)] bg-surface-muted p-3 text-sm">
-              <div>
-                <p className="text-xs text-ink-muted">Paid now</p>
-                <p className="font-semibold text-ink">
-                  {formatCurrency(amountPaidPreview)}
-                </p>
+            <dl className="grid grid-cols-2 gap-3 rounded-[var(--radius-lg)] bg-surface-sunken p-3">
+              <div className="min-w-0">
+                <dt className="text-[12px] text-ink-muted">Paid now</dt>
+                <dd className="mt-0.5 min-w-0">
+                  <Money
+                    amount={amountPaidPreview}
+                    splitDecimals={false}
+                    className="text-[14px] font-semibold text-ink"
+                  />
+                </dd>
               </div>
-              <div className="text-right">
-                <p className="text-xs text-ink-muted">Still owing</p>
-                <p className="font-semibold text-warning">
-                  {formatCurrency(remainingPreview)}
-                </p>
+              <div className="min-w-0 text-right">
+                <dt className="text-[12px] text-ink-muted">Still owing</dt>
+                <dd className="mt-0.5 min-w-0">
+                  <Money
+                    amount={remainingPreview}
+                    splitDecimals={false}
+                    className="text-[14px] font-semibold text-warning"
+                  />
+                </dd>
               </div>
-            </div>
+            </dl>
           ) : null}
-        </Card>
+        </Group>
 
-        {formError ? (
-          <p
-            className="rounded-[var(--radius-md)] bg-danger-soft px-3 py-2 text-sm text-danger"
-            role="alert"
+        <div className="sticky bottom-[var(--bottom-nav-clearance)] z-20 space-y-2 pt-1">
+          {formError ? (
+            <p
+              className="rounded-[var(--radius-md)] bg-danger-soft px-3 py-2.5 text-sm font-medium text-danger"
+              role="alert"
+            >
+              {formError}
+            </p>
+          ) : null}
+          <Button
+            type="submit"
+            fullWidth
+            size="lg"
+            disabled={submitting || items.length === 0 || !ready}
           >
-            {formError}
-          </p>
-        ) : null}
-
-        <Button
-          type="submit"
-          fullWidth
-          size="lg"
-          disabled={submitting || items.length === 0 || !ready}
-        >
-          {submitting ? "Saving…" : "Save purchase"}
-        </Button>
+            {submitting ? "Saving…" : "Save purchase"}
+          </Button>
+        </div>
       </form>
     </Page>
   );

@@ -2,7 +2,7 @@ import Link from "next/link";
 import type { AppHref } from "@/types/routes";
 import { Check } from "lucide-react";
 import type { Purchase, PurchaseWithStore } from "@/types";
-import { StatusBadge } from "@/components/ui";
+import { Money, StatusBadge } from "@/components/ui";
 import { formatCurrency, formatShortDate } from "@/utils/format";
 import {
   itemCountLabel,
@@ -54,32 +54,45 @@ export function PurchaseListItem({
     variant === "ledger" ? (
       <>
         <div className="flex items-start justify-between gap-3">
-          <div className="min-w-0">
-            <p className="truncate text-sm font-medium text-ink">{title}</p>
-            <p className="mt-0.5 text-xs text-ink-muted">{metaLine(purchase)}</p>
+          <div className="min-w-0 flex-1">
+            <p className="truncate text-[15px] font-semibold text-ink">
+              {title}
+            </p>
+            <p className="mt-0.5 truncate text-xs text-ink-muted">
+              {metaLine(purchase)}
+            </p>
             <p className="mt-1 truncate text-xs text-ink-subtle">
               {itemsPreview(purchase.items)}
             </p>
           </div>
-          <StatusBadge status={purchase.status} />
+          <div className="shrink-0 text-right">
+            <Money
+              amount={purchase.balanceRemaining}
+              splitDecimals={false}
+              className="text-[15px] font-semibold text-warning"
+            />
+            <p className="mt-0.5 text-[11px] font-medium text-ink-muted">
+              left
+            </p>
+            <div className="mt-1.5 flex justify-end">
+              <StatusBadge status={purchase.status} />
+            </div>
+          </div>
         </div>
-        <div className="mt-2 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-xs">
-          <span className="text-ink-muted">
+        <div className="mt-2.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[12px] text-ink-muted">
+          <span>
             Total{" "}
-            <span className="font-medium text-ink">
+            <span className="font-medium tabular-nums text-ink">
               {formatCurrency(purchase.totalAmount)}
             </span>
           </span>
-          <span className="text-ink-muted">
-            Paid{" "}
-            <span className="font-medium text-ink">
-              {formatCurrency(purchase.amountPaid)}
-            </span>
+          <span aria-hidden className="text-line-strong">
+            ·
           </span>
-          <span className="text-ink-muted">
-            Left{" "}
-            <span className="font-semibold text-warning">
-              {formatCurrency(purchase.balanceRemaining)}
+          <span>
+            Paid{" "}
+            <span className="font-medium tabular-nums text-ink">
+              {formatCurrency(purchase.amountPaid)}
             </span>
           </span>
         </div>
@@ -106,21 +119,25 @@ export function PurchaseListItem({
     ) : (
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0 flex-1">
-          <p className="truncate text-sm font-semibold text-ink">{title}</p>
-          <p className="mt-0.5 text-xs text-ink-muted">{metaLine(purchase)}</p>
+          <p className="truncate text-[15px] font-semibold text-ink">{title}</p>
+          <p className="mt-0.5 truncate text-xs text-ink-muted">
+            {metaLine(purchase)}
+          </p>
           <p className="mt-1.5 truncate text-xs text-ink-subtle">
             {itemsPreview(purchase.items)}
           </p>
         </div>
         <div className="shrink-0 text-right">
-          <p className="text-sm font-semibold text-ink">
-            {formatCurrency(purchase.totalAmount)}
-          </p>
+          <Money
+            amount={purchase.totalAmount}
+            splitDecimals={false}
+            className="text-[15px] font-semibold text-ink"
+          />
           <div className="mt-1 flex justify-end">
             <StatusBadge status={purchase.status} />
           </div>
           {purchase.balanceRemaining > 0 ? (
-            <p className="mt-1 text-[11px] font-medium text-warning">
+            <p className="mt-1 text-[11px] font-medium tabular-nums text-warning">
               Left {formatCurrency(purchase.balanceRemaining)}
             </p>
           ) : null}

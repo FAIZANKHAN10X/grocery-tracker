@@ -9,7 +9,7 @@ import {
   Sparkles,
   Store,
 } from "lucide-react";
-import { Page, PageHeader } from "@/components/ui";
+import { Page, ScreenHeader } from "@/components/ui";
 import { AccountHeader } from "@/components/settings/AccountHeader";
 import { AIFunctionsPanel } from "@/components/settings/AIFunctionsPanel";
 import { AppearanceRow } from "@/components/settings/AppearanceRow";
@@ -100,7 +100,7 @@ export function SettingsPage() {
 
   return (
     <Page>
-      <PageHeader
+      <ScreenHeader
         title="Settings"
         subtitle="Account, appearance, and connections"
       />
@@ -147,29 +147,18 @@ export function SettingsPage() {
           description="message on whatsapp"
           externalHref={WHATSAPP_URL}
         />
-        <div className="pt-3">
-          <button
-            type="button"
-            onClick={() => setAiOpen(true)}
-            className="group relative flex w-full items-center gap-3 overflow-hidden rounded-[var(--radius-xl)] bg-surface px-4 py-3.5 text-left transition-colors hover:bg-surface-muted active:bg-surface-sunken"
-          >
-            <span className="flex size-9 shrink-0 items-center justify-center rounded-[var(--radius-md)] bg-brand-50 text-brand-700 transition-transform group-hover:scale-[1.03]">
-              <Sparkles className="size-4" aria-hidden />
+        <SettingsRow
+          divider
+          icon={Sparkles}
+          label="AI Functions"
+          description="Upcoming intelligence layer"
+          onClick={() => setAiOpen(true)}
+          right={
+            <span className="shrink-0 rounded-full bg-brand-700 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-on-brand">
+              New
             </span>
-            <span className="min-w-0 flex-1">
-              <span className="flex items-center gap-2">
-                <span className="text-sm font-semibold tracking-tight text-ink">AI Functions</span>
-                <span className="rounded-full bg-brand-700 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-on-brand">
-                  New
-                </span>
-              </span>
-              <span className="mt-0.5 block text-xs text-ink-muted">Upcoming intelligence layer</span>
-            </span>
-            <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-surface-sunken text-ink-subtle transition-colors group-hover:bg-brand-50 group-hover:text-brand-700">
-              <ArrowUpRight className="size-3.5" aria-hidden />
-            </span>
-          </button>
-        </div>
+          }
+        />
       </SettingsGroup>
 
       <AIFunctionsPanel open={aiOpen} onClose={() => setAiOpen(false)} />

@@ -6,10 +6,9 @@ import { useParams, useRouter } from "next/navigation";
 import { ArrowLeft, Pencil, Trash2 } from "lucide-react";
 import {
   Button,
-  Card,
+  Group,
+  Money,
   Page,
-  PageHeader,
-  Section,
   StatusBadge,
 } from "@/components/ui";
 import { AsyncContent } from "@/components/feedback/AsyncContent";
@@ -25,7 +24,7 @@ import { getPurchaseDetail, getStores, ok } from "@/services";
 import { deletePurchaseAction } from "@/app/actions/purchases";
 import { deletePaymentAction } from "@/app/actions/payments";
 import type { PurchaseDetail, Store } from "@/types";
-import { formatCurrency, formatDate, formatShortDate } from "@/utils/format";
+import { formatDate, formatShortDate } from "@/utils/format";
 import { purchaseLabel, qtyUnitLabel } from "@/utils/purchase";
 
 export function PurchaseDetailPage({
@@ -114,10 +113,10 @@ export function PurchaseDetailPage({
 
           return (
             <>
-              <div className="mb-3 flex items-center justify-between gap-2">
+              <div className="mb-4 flex items-center justify-between gap-2">
                 <Link
                   href="/purchases"
-                  className="inline-flex min-h-10 items-center gap-1 text-sm font-medium text-brand-700"
+                  className="inline-flex min-h-10 items-center gap-1 text-[13px] font-semibold text-brand-600"
                 >
                   <ArrowLeft className="size-4" aria-hidden /> Purchases
                 </Link>
@@ -143,148 +142,187 @@ export function PurchaseDetailPage({
                 </div>
               </div>
 
-              <PageHeader
-                title={purchaseLabel(purchase)}
-                subtitle={
-                  purchase.storeName
-                    ? `${purchase.storeName} · ${formatDate(purchase.date)}`
-                    : formatDate(purchase.date)
-                }
-                action={<StatusBadge status={purchase.status} />}
-              />
-
               {actionError ? (
                 <p
-                  className="mb-3 rounded-[var(--radius-md)] bg-danger-soft px-3 py-2 text-sm text-danger"
+                  className="mb-4 rounded-[var(--radius-md)] bg-danger-soft px-3 py-2.5 text-sm font-medium text-danger"
                   role="alert"
                 >
                   {actionError}
                 </p>
               ) : null}
 
-              <Section>
-                <Card className="space-y-3 text-left">
-                  <div className="grid grid-cols-2 gap-3 text-sm">
-                    <Meta label="Store" value={purchase.storeName ?? "Not set"} />
-                    <Meta label="Date" value={formatDate(purchase.date)} />
-                    <Meta
-                      label="Total"
-                      value={formatCurrency(purchase.totalAmount)}
-                    />
-                    <Meta
-                      label="Paid"
-                      value={formatCurrency(purchase.amountPaid)}
-                    />
-                    <Meta
-                      label="Remaining"
-                      value={formatCurrency(purchase.balanceRemaining)}
-                      emphasize={purchase.balanceRemaining > 0}
-                    />
-                    <Meta
-                      label="Status"
-                      value={
-                        purchase.status === "paid"
-                          ? "Paid"
-                          : purchase.status === "partial"
-                            ? "Partial"
-                            : "Credit"
-                      }
-                    />
-                  </div>
-                  {purchase.notes ? (
-                    <p className="border-t border-line pt-3 text-sm text-ink-muted">
-                      <span className="font-medium text-ink">Notes: </span>
-                      {purchase.notes}
+              <header className="mb-5 px-1">
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <h1 className="truncate text-[22px] font-semibold tracking-[-0.02em] text-ink">
+                      {purchase.storeName ?? purchaseLabel(purchase)}
+                    </h1>
+                    <p className="mt-1 text-[13px] text-ink-muted">
+                      {formatDate(purchase.date)}
                     </p>
-                  ) : null}
-                </Card>
-              </Section>
+                  </div>
+                  <StatusBadge status={purchase.status} />
+                </div>
 
-              <Section title="Items">
-                <Card padding="none" className="overflow-hidden">
-                  <ul className="divide-y divide-line">
-                    {purchase.items.map((item) => (
+                <Money
+                  amount={purchase.totalAmount}
+                  className="mt-4 block text-[clamp(2.25rem,11vw,3.25rem)] font-semibold tracking-[-0.03em] text-ink"
+                />
+                <p className="mt-1 text-[13px] text-ink-muted">
+                  {purchase.items.length}{" "}
+                  {purchase.items.length === 1 ? "item" : "items"}
+                  {purchase.storeName ? ` · ${purchaseLabel(purchase)}` : ""}
+                </p>
+
+                <dl className="mt-5 grid grid-cols-2 divide-x divide-line rounded-[var(--radius-xl)] bg-surface py-3">
+                  <div className="min-w-0 px-4">
+                    <dt className="text-[12px] font-medium text-ink-muted">
+                      Paid
+                    </dt>
+                    <dd className="mt-1 min-w-0">
+                      <Money
+                        amount={purchase.amountPaid}
+                        splitDecimals={false}
+                        className="text-[15px] font-semibold text-success"
+                      />
+                    </dd>
+                  </div>
+                  <div className="min-w-0 px-4">
+                    <dt className="text-[12px] font-medium text-ink-muted">
+                      Remaining
+                    </dt>
+                    <dd className="mt-1 min-w-0">
+                      {canPay ? (
+                        <Money
+                          amount={purchase.balanceRemaining}
+                          splitDecimals={false}
+                          className="text-[15px] font-semibold text-warning"
+                        />
+                      ) : (
+                        <span className="text-[15px] font-semibold text-success">
+                          Settled
+                        </span>
+                      )}
+                    </dd>
+                  </div>
+                </dl>
+              </header>
+
+              {purchase.notes ? (
+                <Group label="Note">
+                  <p className="px-4 py-3.5 text-sm leading-relaxed text-ink">
+                    {purchase.notes}
+                  </p>
+                </Group>
+              ) : null}
+
+              <Group label="Items">
+                <ul className="grouped-list">
+                  {purchase.items.map((item) => (
+                    <li
+                      key={item.id}
+                      className="flex items-start justify-between gap-3 px-4 py-3 text-left"
+                    >
+                      <div className="min-w-0">
+                        <p className="truncate text-[15px] font-medium text-ink">
+                          {item.name}
+                        </p>
+                        <p className="mt-0.5 truncate text-xs text-ink-muted">
+                          {qtyUnitLabel(item.quantity, item.unitPrice)}
+                        </p>
+                      </div>
+                      <Money
+                        amount={item.price}
+                        splitDecimals={false}
+                        className="shrink-0 text-[14px] font-medium text-ink"
+                      />
+                    </li>
+                  ))}
+                </ul>
+                <div className="flex items-center justify-between gap-3 border-t border-line bg-surface-sunken px-4 py-3">
+                  <span className="text-[13px] font-semibold text-ink-muted">
+                    Total
+                  </span>
+                  <Money
+                    amount={purchase.totalAmount}
+                    splitDecimals={false}
+                    className="text-[15px] font-semibold text-ink"
+                  />
+                </div>
+              </Group>
+
+              <Group
+                label="Payments"
+                action={
+                  payments.length > 0 ? (
+                    <span className="text-[12px] font-medium tabular-nums text-ink-muted">
+                      {payments.length}
+                    </span>
+                  ) : undefined
+                }
+              >
+                {payments.length === 0 ? (
+                  <div className="px-4 py-5">
+                    <p className="text-sm font-medium text-ink">
+                      No payments yet
+                    </p>
+                    {canPay ? (
+                      <p className="mt-1 text-[13px] leading-snug text-ink-muted">
+                        Record a payment below to reduce what you still owe.
+                      </p>
+                    ) : null}
+                  </div>
+                ) : (
+                  <ul className="grouped-list">
+                    {payments.map((pay) => (
                       <li
-                        key={item.id}
-                        className="flex items-start justify-between gap-3 px-3 py-3 text-left sm:px-4"
+                        key={pay.id}
+                        className="flex items-center justify-between gap-2 py-2.5 pr-1 pl-4 text-left"
                       >
                         <div className="min-w-0">
-                          <p className="text-sm font-medium text-ink">
-                            {item.name}
-                          </p>
-                          <p className="mt-0.5 text-xs text-ink-muted">
-                            {qtyUnitLabel(item.quantity, item.unitPrice)}
+                          <Money
+                            amount={pay.amount}
+                            splitDecimals={false}
+                            className="text-[15px] font-semibold text-ink"
+                          />
+                          <p className="mt-0.5 truncate text-xs text-ink-muted">
+                            {formatShortDate(pay.date)}
+                            {pay.note ? ` · ${pay.note}` : ""}
                           </p>
                         </div>
-                        <p className="shrink-0 text-sm font-semibold text-ink">
-                          {formatCurrency(item.price)}
-                        </p>
+                        <button
+                          type="button"
+                          className="flex size-11 shrink-0 items-center justify-center rounded-lg text-ink-subtle transition-colors hover:bg-danger-soft hover:text-danger focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600"
+                          aria-label="Delete payment"
+                          onClick={() => setPaymentToDelete(pay.id)}
+                        >
+                          <Trash2 className="size-4" aria-hidden />
+                        </button>
                       </li>
                     ))}
                   </ul>
-                  <div className="flex items-center justify-between border-t border-line bg-surface-muted px-3 py-2.5 text-sm sm:px-4">
-                    <span className="font-medium text-ink-muted">Total</span>
-                    <span className="font-semibold text-ink">
-                      {formatCurrency(purchase.totalAmount)}
-                    </span>
-                  </div>
-                </Card>
-              </Section>
-
-              <Section title="Payments">
-                {payments.length === 0 ? (
-                  <Card>
-                    <p className="text-sm text-ink-muted">
-                      No payments yet.
-                      {canPay
-                        ? " Record a payment to reduce what you still owe."
-                        : null}
-                    </p>
-                  </Card>
-                ) : (
-                  <Card padding="none" className="overflow-hidden">
-                    <ul className="divide-y divide-line">
-                      {payments.map((pay) => (
-                        <li
-                          key={pay.id}
-                          className="flex items-start justify-between gap-2 px-3 py-3 text-left sm:px-4"
-                        >
-                          <div className="min-w-0">
-                            <p className="text-sm font-semibold text-ink">
-                              {formatCurrency(pay.amount)}
-                            </p>
-                            <p className="mt-0.5 text-xs text-ink-muted">
-                              {formatShortDate(pay.date)}
-                              {pay.note ? ` · ${pay.note}` : ""}
-                            </p>
-                          </div>
-                          <button
-                            type="button"
-                            className="flex size-11 shrink-0 items-center justify-center rounded-lg text-ink-subtle hover:bg-danger-soft hover:text-danger"
-                            aria-label="Delete payment"
-                            onClick={() => setPaymentToDelete(pay.id)}
-                          >
-                            <Trash2 className="size-4" aria-hidden />
-                          </button>
-                        </li>
-                      ))}
-                    </ul>
-                  </Card>
                 )}
-              </Section>
+              </Group>
 
               {canPay ? (
-                <div className="sticky bottom-[var(--bottom-nav-clearance)] z-20 space-y-2 pt-1">
+                <div className="sticky bottom-[var(--bottom-nav-clearance)] z-20 pt-1">
                   <Button
                     fullWidth
                     size="lg"
                     onClick={() => setPayOpen(true)}
                   >
                     Record payment
+                    <span aria-hidden className="font-normal opacity-70">
+                      ·
+                    </span>
+                    <Money
+                      amount={purchase.balanceRemaining}
+                      splitDecimals={false}
+                    />
                   </Button>
                 </div>
               ) : (
-                <p className="text-center text-sm font-medium text-success">
+                <p className="pb-2 text-center text-[13px] font-medium text-success">
                   Fully paid
                 </p>
               )}
@@ -331,28 +369,5 @@ export function PurchaseDetailPage({
         }}
       </AsyncContent>
     </Page>
-  );
-}
-
-function Meta({
-  label,
-  value,
-  emphasize,
-}: {
-  label: string;
-  value: string;
-  emphasize?: boolean;
-}) {
-  return (
-    <div>
-      <p className="text-xs text-ink-muted">{label}</p>
-      <p
-        className={
-          emphasize ? "font-semibold text-warning" : "font-medium text-ink"
-        }
-      >
-        {value}
-      </p>
-    </div>
   );
 }

@@ -91,8 +91,8 @@ shadow.
 There is no persistent brand top bar. Every screen starts with a large content
 title via `PageHeader`, or `ScreenHeader` when it needs the signature.
 
-**The signature (Home now; Ledger when its screen pass lands):** the outstanding
-balance condenses into a compact scroll-edge toolbar. `ScreenHeader` renders:
+**The signature (Home and Ledger):** the outstanding balance condenses into a
+compact scroll-edge toolbar. `ScreenHeader` renders:
 
 - the large title in normal flow;
 - a fixed, 48px frosted toolbar that fades in once the title scrolls out;
@@ -114,6 +114,39 @@ expensive than moving an opaque surface. Frost recipe: opaque fallback first,
 then `backdrop-filter: blur(16px) saturate(160%)` at 82% white / 85% dark.
 `prefers-reduced-transparency: reduce` swaps in the opaque surface and removes
 the filter. `prefers-contrast: more` strengthens text and divider tokens.
+
+## Screen compositions
+
+Every screen inherits the tokens but earns its own composition. No screen is a
+recoloured copy of another, and no page is a grid of identical cards.
+
+- **Home**: the working hero is the outstanding balance, with the scroll-edge
+  signature, period filter, a three-metric strip (stacked under 375px), needs
+  attention, and recent trips.
+- **Ledger**: the same balance anchor as Home, but selection-first. The
+  outstanding total, a Select control, a selection card (count, selected due,
+  page/all actions), ledger rows with owed amount and status, total/paid beneath,
+  a settlement bar fixed above the dock, and the existing pager.
+- **Purchases**: title, one integrated filter surface (search + range + status),
+  consecutive date sections with day totals, money-forward rows, compact pager.
+- **Purchase detail**: receipt anatomy — date eyebrow, store title, full total,
+  paid/remaining split, grouped line items with a total footer, payment history,
+  and a sticky pay CTA carrying the remaining amount.
+- **Add / edit purchase**: native grouped form (Trip, Items, Payment), a receipt
+  composer with live line total, and a sticky save control above the dock.
+- **Payments**: chronological date groups with negative day totals, store/note
+  meta, success-toned money, and the same paging contract.
+- **Stores**: one grouped list; `Monogram` for every store; trips, spend and owed
+  amount come only from denormalized store fields.
+- **Reports**: period hero + three metrics, payment mix with labelled rows,
+  ranked store bars, and open credit. Figures come from the report service only.
+- **Settings**: inset grouped sections; appearance stays a stacked block;
+  integrations keep their own container; AI is a standard row with a badge;
+  sign-out sits last.
+
+Density rule: section labels 12px, row titles 15px/500, row money 15px/600, hero
+money `clamp(2.25rem, 11vw, 3.25rem)` so long INR values survive 320px. Lists use
+`grouped-list` dividers; surfaces stay opaque and flat.
 
 ## Motion
 
@@ -158,6 +191,8 @@ and the larger reverse threshold provides hysteresis.
 - **PageHeader**: large title + subtitle + optional action; one `<h1>` per screen.
 - **Group**: 24px opaque container with an inset divider list (`grouped-list`).
 - **Money**: INR display with split paise and one accessible full string.
+- **Monogram**: the one store/purchase monogram — a tinted circle with initials,
+  fixed brand tint so stores, receipts and report rows read as one system.
 - **Button**: pill; primary cobalt fill; secondary sunken fill; ghost tinted text.
 - **Card**: flat 24px surface, no border or shadow; use `Group` for lists.
 - **StatCard**: tonal block for period stats, not for the Home hero.
@@ -184,9 +219,11 @@ Typecheck, lint, the full Vitest suite and the production build pass. Impeccable
 `detect` reports zero anti-patterns on the changed UI source; its three advisory
 notes are the pre-existing elastic easing in the approved dock motion. Regex
 detection did not run element-level contrast/tiny-text rules; those were checked
-by computing every token pair instead.
+by computing every token pair instead. Phase 7 extended the same tokens and
+shell to Ledger, Purchases, Purchase detail, Add/Edit purchase, Payments, Stores,
+Reports and Settings, and every skeleton was updated to the final composition.
 
-Not verifiable in this environment: authenticated Home rendering at real device
-sizes, Safari/ProMotion performance, and GPU layer counts. Those remain manual
-pre-release checks. This document describes the built system, not a claim that
-static analysis proved the visual result.
+Not verifiable in this environment: authenticated rendering of the redesigned
+pages at real device sizes, Safari/ProMotion performance, and GPU layer counts.
+Those remain manual pre-release checks. This document describes the built
+system, not a claim that static analysis proved the visual result.

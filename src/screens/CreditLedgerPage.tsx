@@ -6,10 +6,9 @@ import { format } from "date-fns";
 import { BOTTOM_NAV_STICKY_OFFSET } from "@/components/layout/BottomNav";
 import {
   Button,
-  Card,
+  Money,
   Page,
-  PageHeader,
-  Section,
+  ScreenHeader,
   SegmentedControl,
 } from "@/components/ui";
 import { AsyncContent } from "@/components/feedback/AsyncContent";
@@ -144,30 +143,22 @@ export function CreditLedgerPage({
 
   return (
     <Page>
-      <PageHeader
+      <ScreenHeader
         title="Credit ledger"
         subtitle="Trips you still owe money on"
-        action={
-          openCount > 0 ? (
-            selecting ? null : (
-              <button
-                type="button"
-                onClick={() => {
-                  setResultNote(null);
-                  setSelecting(true);
-                }}
-                className="inline-flex min-h-11 items-center rounded-full border border-line px-3 py-1.5 text-xs font-semibold text-brand-700 transition-colors hover:bg-brand-50"
-              >
-                Select
-              </button>
-            )
-          ) : null
+        signature={
+          data && openCount > 0
+            ? {
+                label: "Still owing",
+                value: <Money amount={totalOwing} />,
+              }
+            : undefined
         }
       />
 
       <SegmentedControl
         ariaLabel="Date range"
-        className="mb-3"
+        className="mb-5"
         options={DATE_RANGE_OPTIONS}
         value={range}
         onChange={(next) => {
@@ -179,62 +170,108 @@ export function CreditLedgerPage({
 
       {resultNote ? (
         <p
-          className="mb-3 rounded-[var(--radius-md)] bg-success-soft px-3 py-2 text-sm font-medium text-success"
+          className="mb-4 rounded-[var(--radius-md)] bg-success-soft px-3 py-2.5 text-sm font-medium text-success"
           role="status"
         >
           {resultNote}
         </p>
       ) : null}
 
-      {openCount > 0 && selecting ? (
-        <div className="mb-2 flex flex-wrap items-center justify-between gap-1 px-1">
-          <span className="text-xs font-medium text-ink-muted">
-            {selectedCount} of {openCount} selected · {selectedOnPage} on this
-            page
-          </span>
-          <div className="flex flex-wrap justify-end gap-1">
-            {allSelected ? (
+      {openCount > 0 ? (
+        <section className="mb-5">
+          <div className="mb-2 flex min-h-6 items-center justify-between gap-2 px-1">
+            <h2 className="text-[12px] font-semibold uppercase tracking-wide text-ink-muted">
+              Outstanding
+            </h2>
+            {!selecting ? (
               <Button
                 size="sm"
                 variant="ghost"
-                onClick={() => setSelectedIds(new Set())}
+                className="-my-2 min-h-11"
+                onClick={() => {
+                  setResultNote(null);
+                  setSelecting(true);
+                }}
               >
-                Clear selection
+                Select
               </Button>
-            ) : (
-              <>
+            ) : null}
+          </div>
+
+          {selecting ? (
+            <div className="rounded-[var(--radius-xl)] bg-surface p-4">
+              <div className="flex items-start justify-between gap-3">
+                <div className="min-w-0">
+                  <p className="text-[13px] font-medium text-ink-muted">
+                    {selectedCount} of {openCount} selected · {selectedOnPage}{" "}
+                    on this page
+                  </p>
+                  <Money
+                    amount={totalDue}
+                    className="mt-1 block text-[2rem] text-ink"
+                  />
+                </div>
                 <Button
                   size="sm"
                   variant="ghost"
-                  disabled={
-                    pageIds.length === 0 || selectedOnPage === pageIds.length
-                  }
-                  onClick={selectPage}
+                  className="min-h-11 shrink-0"
+                  onClick={exitSelectionMode}
                 >
-                  Select this page
+                  Done
                 </Button>
-                <Button size="sm" variant="ghost" onClick={selectAll}>
-                  Select all {openCount} open
-                </Button>
-              </>
-            )}
-            <Button size="sm" variant="ghost" onClick={exitSelectionMode}>
-              Done
-            </Button>
-          </div>
-        </div>
+              </div>
+
+              <div className="mt-3 flex flex-wrap gap-2">
+                {allSelected ? (
+                  <Button
+                    size="sm"
+                    variant="secondary"
+                    className="min-h-11"
+                    onClick={() => setSelectedIds(new Set())}
+                  >
+                    Clear selection
+                  </Button>
+                ) : (
+                  <>
+                    <Button
+                      size="sm"
+                      variant="secondary"
+                      className="min-h-11"
+                      disabled={
+                        pageIds.length === 0 ||
+                        selectedOnPage === pageIds.length
+                      }
+                      onClick={selectPage}
+                    >
+                      Select page
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant="secondary"
+                      className="min-h-11"
+                      onClick={selectAll}
+                    >
+                      Select all {openCount}
+                    </Button>
+                  </>
+                )}
+              </div>
+            </div>
+          ) : (
+            <div className="px-1">
+              <Money
+                amount={totalOwing}
+                className="block text-[clamp(2.25rem,11vw,3.25rem)] text-warning"
+              />
+              <p className="mt-1.5 text-[15px] text-ink-muted">
+                Across {openCount} open {openCount === 1 ? "trip" : "trips"}
+              </p>
+            </div>
+          )}
+        </section>
       ) : null}
 
-      {openCount > 0 && !selecting ? (
-        <p className="mb-3 rounded-[var(--radius-md)] border border-warning/20 bg-warning-soft/70 px-3 py-2 text-sm text-ink">
-          Still owing{" "}
-          <span className="font-semibold text-warning">
-            {formatCurrency(totalOwing)}
-          </span>
-        </p>
-      ) : null}
-
-      <Section className={selecting ? "pb-28" : undefined}>
+      <div className={selecting ? "pb-24" : undefined}>
         <AsyncContent
           state={ledger}
           loadingLabel="Loading ledger…"
@@ -244,87 +281,94 @@ export function CreditLedgerPage({
           emptyActionLabel="View purchases"
           onEmptyAction={() => router.push("/purchases")}
         >
-          {(ledgerData) => (
-            <>
-              <Card padding="none" className="overflow-hidden">
-                <ul className="divide-y divide-line">
-                  {ledgerData.items.map((item) => (
-                    <PurchaseListItem
-                      key={item.id}
-                      purchase={item}
-                      variant="ledger"
-                      to={selecting ? undefined : `/purchases/${item.id}`}
-                      selectable={selecting}
-                      selected={selectedIds.has(item.id)}
-                      onToggleSelect={() => {
-                        setResultNote(null);
-                        setBarError(null);
-                        setSelectedIds((prev) => toggleId(prev, item.id));
-                      }}
-                    />
-                  ))}
-                </ul>
-              </Card>
-              {ledgerData.openCount > 0 ? (
-                <div className="mt-3 flex items-center justify-between gap-2">
-                  <span className="text-xs text-ink-muted">
-                    {ledgerData.items.length === 0
-                      ? 0
-                      : ledgerData.page * ledgerData.pageSize + 1}
-                    –
-                    {Math.min(
-                      ledgerData.page * ledgerData.pageSize +
-                        ledgerData.items.length,
-                      ledgerData.openCount,
-                    )}{" "}
-                    of {ledgerData.openCount} · Page {ledgerData.page + 1} of{" "}
-                    {Math.max(
-                      1,
-                      Math.ceil(
-                        ledgerData.openCount / ledgerData.pageSize,
-                      ),
-                    )}{" "}
-                    · {ledgerData.pageSize}/page
-                  </span>
-                  <div className="flex gap-1">
-                    <Button
-                      size="sm"
-                      variant="secondary"
-                      disabled={ledgerData.page === 0}
-                      onClick={() => setPage((p) => Math.max(0, p - 1))}
-                    >
-                      Previous
-                    </Button>
-                    <Button
-                      size="sm"
-                      variant="secondary"
-                      disabled={!ledgerData.hasMore}
-                      onClick={() => setPage((p) => p + 1)}
-                    >
-                      Next
-                    </Button>
-                  </div>
+        {(ledgerData) => (
+          <>
+            <div className="mb-2 flex items-center justify-between gap-2 px-1">
+              <h2 className="text-[12px] font-semibold uppercase tracking-wide text-ink-muted">
+                Open trips
+              </h2>
+              <span className="text-[12px] font-medium text-ink-muted">
+                {ledgerData.openCount}{" "}
+                {ledgerData.openCount === 1 ? "trip" : "trips"}
+              </span>
+            </div>
+
+            <div className="overflow-hidden rounded-[var(--radius-xl)] bg-surface">
+              <ul className="grouped-list">
+                {ledgerData.items.map((item) => (
+                  <PurchaseListItem
+                    key={item.id}
+                    purchase={item}
+                    variant="ledger"
+                    to={selecting ? undefined : `/purchases/${item.id}`}
+                    selectable={selecting}
+                    selected={selectedIds.has(item.id)}
+                    onToggleSelect={() => {
+                      setResultNote(null);
+                      setBarError(null);
+                      setSelectedIds((prev) => toggleId(prev, item.id));
+                    }}
+                  />
+                ))}
+              </ul>
+            </div>
+
+            {ledgerData.openCount > 0 ? (
+              <div className="mt-4 flex items-center justify-between gap-3 px-1">
+                <span className="text-[12px] leading-snug text-ink-muted">
+                  {ledgerData.items.length === 0
+                    ? 0
+                    : ledgerData.page * ledgerData.pageSize + 1}
+                  –
+                  {Math.min(
+                    ledgerData.page * ledgerData.pageSize +
+                      ledgerData.items.length,
+                    ledgerData.openCount,
+                  )}{" "}
+                  of {ledgerData.openCount} · Page {ledgerData.page + 1} of{" "}
+                  {Math.max(
+                    1,
+                    Math.ceil(ledgerData.openCount / ledgerData.pageSize),
+                  )}
+                </span>
+                <div className="flex shrink-0 gap-1">
+                  <Button
+                    size="sm"
+                    variant="secondary"
+                    className="min-h-11"
+                    disabled={ledgerData.page === 0}
+                    onClick={() => setPage((p) => Math.max(0, p - 1))}
+                  >
+                    Prev
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant="secondary"
+                    className="min-h-11"
+                    disabled={!ledgerData.hasMore}
+                    onClick={() => setPage((p) => p + 1)}
+                  >
+                    Next
+                  </Button>
                 </div>
-              ) : null}
-            </>
-          )}
+              </div>
+            ) : null}
+          </>
+        )}
         </AsyncContent>
-      </Section>
+      </div>
 
       {selecting ? (
         <div
           className={`fixed ${BOTTOM_NAV_STICKY_OFFSET} inset-x-0 z-40 px-3 pt-2`}
         >
-          <div className="mx-auto flex max-w-lg items-center gap-2 rounded-[var(--radius-xl)] border border-line bg-surface p-2.5 shadow-[var(--shadow-card)]">
-            {barError ? (
-              <p
-                role="alert"
-                className="min-w-0 flex-1 truncate px-1 text-xs font-medium text-danger"
-              >
-                {barError}
-              </p>
-            ) : (
+          <div className="mx-auto max-w-lg rounded-[var(--radius-xl)] bg-surface p-2 shadow-[var(--shadow-nav)]">
+            <div className="flex items-center gap-2">
+              <label htmlFor="ledger-pay-date" className="sr-only">
+                Payment date
+              </label>
               <input
+                id="ledger-pay-date"
                 type="date"
                 aria-label="Payment date"
                 value={payDate}
@@ -332,19 +376,28 @@ export function CreditLedgerPage({
                   setPayDate(e.target.value);
                   setBarError(null);
                 }}
-                className="h-10 min-w-0 flex-1 rounded-[var(--radius-md)] border border-line bg-surface-muted px-2.5 text-sm text-ink"
+                className="h-11 min-w-0 flex-1 rounded-[var(--radius-md)] bg-surface-sunken px-3 text-sm text-ink focus:outline-2 focus:-outline-offset-2 focus:outline-brand-600"
               />
-            )}
-            <Button
-              size="sm"
-              disabled={selectedCount === 0 || !payDate || clearing}
-              onClick={() => {
-                setBarError(null);
-                setConfirmOpen(true);
-              }}
-            >
-              {clearing ? "Clearing…" : `Pay ${formatCurrency(totalDue)}`}
-            </Button>
+              <Button
+                size="sm"
+                className="min-h-11 shrink-0"
+                disabled={selectedCount === 0 || !payDate || clearing}
+                onClick={() => {
+                  setBarError(null);
+                  setConfirmOpen(true);
+                }}
+              >
+                {clearing ? "Clearing…" : `Pay ${formatCurrency(totalDue)}`}
+              </Button>
+            </div>
+            {barError ? (
+              <p
+                role="alert"
+                className="mt-1.5 px-1 text-xs font-medium text-danger"
+              >
+                {barError}
+              </p>
+            ) : null}
           </div>
         </div>
       ) : null}

@@ -4,11 +4,9 @@ import { useRouter } from "next/navigation";
 import { Search } from "lucide-react";
 import {
   Button,
-  Card,
   Input,
   Page,
   PageHeader,
-  Section,
   SegmentedControl,
 } from "@/components/ui";
 import { AsyncContent } from "@/components/feedback/AsyncContent";
@@ -24,6 +22,8 @@ import { useAsync } from "@/hooks/useAsync";
 import { useDebouncedValue } from "@/hooks/useDebouncedValue";
 import { useSessionState } from "@/hooks/useSessionState";
 import { CACHE_STALE_MS, cacheKey } from "@/lib/session-cache";
+import { groupByDate } from "@/utils/date-groups";
+import { formatCurrency } from "@/utils/format";
 import {
   getPurchasesPage,
   PURCHASE_PAGE_SIZE,
@@ -98,6 +98,11 @@ export function PurchasesPage({
 
   // Dataset-level search is now database-backed (search_purchases RPC)
   const filtered = purchasesPage.data?.items ?? [];
+  const dateGroups = groupByDate(
+    filtered,
+    (purchase) => purchase.date,
+    (purchase) => purchase.totalAmount,
+  );
 
   const hasActiveFilters =
     range !== "all" || status !== "all" || search.trim().length > 0;
@@ -115,7 +120,7 @@ export function PurchasesPage({
         subtitle="Shopping trips you’ve logged"
       />
 
-      <div className="mb-3 space-y-2">
+      <div className="mb-5 space-y-2.5 rounded-[var(--radius-xl)] bg-surface p-3">
         <Input
           name="search"
           placeholder="Search items, store, notes…"
@@ -138,61 +143,94 @@ export function PurchasesPage({
         />
       </div>
 
-      <Section>
-        <AsyncContent
-          state={purchasesPage}
-          loadingLabel="Loading purchases…"
-          loadingFallback={<PurchasesDataSkeleton />}
-          emptyTitle={
-            hasActiveFilters ? "No trips match" : "No purchases yet"
-          }
-          emptyDescription={
-            hasActiveFilters
-              ? "Try a different week, status, or search."
-              : "Add a shopping trip with your grocery items to start tracking."
-          }
-          emptyActionLabel={hasActiveFilters ? undefined : "New purchase"}
-          onEmptyAction={
-            hasActiveFilters ? undefined : () => router.push("/purchases/new")
-          }
-        >
-          {() =>
-            filtered.length === 0 ? (
-              <FilteredEmpty message={`No trips match “${search.trim()}”.`} />
-            ) : (
-              <>
-                <Card padding="none" className="overflow-hidden">
-                  <ul className="divide-y divide-line">
-                    {filtered.map((purchase) => (
-                      <PurchaseListItem
-                        key={purchase.id}
-                        purchase={purchase}
-                        to={`/purchases/${purchase.id}`}
-                      />
-                    ))}
-                  </ul>
-                </Card>
-                <div className="mt-3 flex items-center justify-between gap-2">
-                  <span className="text-xs text-ink-muted">
-                    {totalCount != null ? (
-                      <>{Math.min((currentPage + 1) * PURCHASE_PAGE_SIZE, totalCount)} of {totalCount} · </>
-                    ) : null}
-                    Page {currentPage + 1} · {PURCHASE_PAGE_SIZE}/page
-                  </span>
-                  <div className="flex gap-1">
-                    <Button size="sm" variant="secondary" disabled={!canPrev} onClick={() => goToPage(Math.max(0, currentPage - 1))}>
-                      Previous
-                    </Button>
-                    <Button size="sm" variant="secondary" disabled={!canNext} onClick={() => goToPage(currentPage + 1)}>
-                      Next
-                    </Button>
+      <AsyncContent
+        state={purchasesPage}
+        loadingLabel="Loading purchases…"
+        loadingFallback={<PurchasesDataSkeleton />}
+        emptyTitle={hasActiveFilters ? "No trips match" : "No purchases yet"}
+        emptyDescription={
+          hasActiveFilters
+            ? "Try a different week, status, or search."
+            : "Add a shopping trip with your grocery items to start tracking."
+        }
+        emptyActionLabel={hasActiveFilters ? undefined : "New purchase"}
+        onEmptyAction={
+          hasActiveFilters ? undefined : () => router.push("/purchases/new")
+        }
+      >
+        {() =>
+          filtered.length === 0 ? (
+            <FilteredEmpty message={`No trips match “${search.trim()}”.`} />
+          ) : (
+            <>
+              {dateGroups.map((group) => (
+                <section key={group.key} className="mb-4 last:mb-0">
+                  <div className="mb-2 flex items-baseline justify-between gap-2 px-1">
+                    <h2 className="text-[13px] font-semibold text-ink">
+                      {group.label}
+                      {group.meta ? (
+                        <span className="ml-1.5 font-normal text-ink-muted">
+                          {group.meta}
+                        </span>
+                      ) : null}
+                    </h2>
+                    <span className="shrink-0 text-[12px] font-medium tabular-nums text-ink-muted">
+                      {formatCurrency(group.total)}
+                    </span>
                   </div>
+                  <div className="overflow-hidden rounded-[var(--radius-xl)] bg-surface">
+                    <ul className="grouped-list">
+                      {group.items.map((purchase) => (
+                        <PurchaseListItem
+                          key={purchase.id}
+                          purchase={purchase}
+                          to={`/purchases/${purchase.id}`}
+                        />
+                      ))}
+                    </ul>
+                  </div>
+                </section>
+              ))}
+
+              <div className="mt-4 flex items-center justify-between gap-3 px-1">
+                <span className="text-[12px] leading-snug text-ink-muted">
+                  {totalCount != null ? (
+                    <>
+                      {Math.min(
+                        (currentPage + 1) * PURCHASE_PAGE_SIZE,
+                        totalCount,
+                      )}{" "}
+                      of {totalCount}
+                    </>
+                  ) : (
+                    <>Page {currentPage + 1}</>
+                  )}
+                </span>
+                <div className="flex shrink-0 gap-1">
+                  <Button
+                    size="sm"
+                    variant="secondary"
+                    className="min-h-11"
+                    disabled={!canPrev}
+                    onClick={() => goToPage(Math.max(0, currentPage - 1))}
+                  >
+                    Prev
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant="secondary"
+                    className="min-h-11"
+                    disabled={!canNext}
+                    onClick={() => goToPage(currentPage + 1)}
+                  >
+                    Next
+                  </Button>
                 </div>
-              </>
-            )
-          }
-        </AsyncContent>
-      </Section>
+              </div>
+            </>
+          )
+        }
+      </AsyncContent>
     </Page>
   );
 }

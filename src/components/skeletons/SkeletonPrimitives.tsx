@@ -275,12 +275,15 @@ export function PurchaseRowSkeleton({
             <SkeletonBlock className="h-3 w-2/3" />
             <SkeletonBlock className="h-3 w-4/5" />
           </div>
-          <SkeletonBlock className="h-5 w-14 rounded-full" />
+          <div className="flex shrink-0 flex-col items-end gap-2">
+            <SkeletonBlock className="h-3.5 w-14" />
+            <SkeletonBlock className="h-2.5 w-8" />
+            <SkeletonBlock className="h-5 w-14 rounded-full" />
+          </div>
         </div>
-        <div className="mt-3 flex items-center justify-between gap-3">
+        <div className="mt-3 flex items-center gap-3">
+          <SkeletonBlock className="h-3 w-20" />
           <SkeletonBlock className="h-3 w-16" />
-          <SkeletonBlock className="h-3 w-16" />
-          <SkeletonBlock className="h-3 w-14" />
         </div>
       </li>
     );
@@ -329,15 +332,15 @@ export function PaymentRowSkeleton() {
 /** Mirrors the store rows on the Stores page. */
 export function StoreRowSkeleton() {
   return (
-    <li className="flex min-h-14 items-center gap-3 px-3 py-3 sm:px-4">
+    <li className="flex min-h-[64px] items-center gap-3 px-3 py-3 sm:px-4">
       <SkeletonCircle className="size-10 shrink-0" />
       <div className="min-w-0 flex-1 space-y-2">
         <SkeletonBlock className="h-3.5 w-2/5" />
         <SkeletonBlock className="h-3 w-3/5" />
       </div>
       <div className="shrink-0 space-y-1.5">
-        <SkeletonBlock className="ml-auto h-2.5 w-8" />
         <SkeletonBlock className="ml-auto h-3.5 w-14" />
+        <SkeletonBlock className="ml-auto h-2.5 w-10" />
       </div>
     </li>
   );
@@ -346,7 +349,7 @@ export function StoreRowSkeleton() {
 /** Mirrors the ranked rows in Reports → Top stores. */
 export function TopStoreRowSkeleton() {
   return (
-    <li className="flex min-h-[60px] items-center gap-3 px-3 py-3 sm:px-4">
+    <li className="flex min-h-[64px] items-center gap-3 px-3 py-3 sm:px-4">
       <SkeletonCircle className="size-8 shrink-0" />
       <div className="min-w-0 flex-1 space-y-2">
         <SkeletonBlock className="h-3.5 w-2/5" />
