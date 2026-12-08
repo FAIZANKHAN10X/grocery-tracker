@@ -101,7 +101,7 @@ export function SupabaseStatusSection() {
             type="button"
             onClick={recheck}
             disabled={authProbe === "checking" || dbProbe === "checking"}
-            className="inline-flex min-h-11 shrink-0 items-center rounded-full border border-line px-3 text-xs font-medium text-ink-muted transition-colors hover:bg-surface-muted disabled:opacity-50"
+            className="tap inline-flex min-h-11 shrink-0 items-center rounded-full border border-line px-3 text-xs font-medium text-ink-muted hover:bg-surface-muted disabled:opacity-50"
           >
             Recheck
           </button>

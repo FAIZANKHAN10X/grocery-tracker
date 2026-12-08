@@ -96,7 +96,7 @@ export function DashboardPage({
         <div
           className={
             dashboard.isRefreshing
-              ? "opacity-70 transition-opacity"
+              ? "opacity-70 transition-opacity duration-[var(--duration-base)] ease-[var(--ease-standard)] motion-reduce:transition-none"
               : undefined
           }
           aria-busy={dashboard.isRefreshing || undefined}

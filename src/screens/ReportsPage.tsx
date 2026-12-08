@@ -71,7 +71,9 @@ export function ReportsPage({
       {displayData ? (
         <div
           className={
-            report.isRefreshing ? "opacity-70 transition-opacity" : undefined
+            report.isRefreshing
+              ? "opacity-70 transition-opacity duration-[var(--duration-base)] ease-[var(--ease-standard)] motion-reduce:transition-none"
+              : undefined
           }
           aria-busy={report.isRefreshing || undefined}
         >

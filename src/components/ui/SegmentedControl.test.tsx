@@ -33,4 +33,11 @@ describe("SegmentedControl", () => {
   it("meets the 44px touch target height", () => {
     expect(html).toContain("min-h-11");
   });
+
+  it("positions the selection thumb from the selected index", () => {
+    expect(html).toContain("segmented-thumb");
+    expect(html).toContain("translateX(100%)");
+    expect(html).toContain("calc(100% / 3)");
+    expect(html).toContain('aria-hidden="true"');
+  });
 });

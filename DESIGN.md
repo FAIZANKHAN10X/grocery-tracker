@@ -150,14 +150,45 @@ money `clamp(2.25rem, 11vw, 3.25rem)` so long INR values survive 320px. Lists us
 
 ## Motion
 
-- `--ease-spring: cubic-bezier(.34,1.56,.64,1)` for press release and sheets.
-- `--ease-out-quart: cubic-bezier(.25,1,.5,1)` for entrances (220–300ms).
-- Pressed controls scale to `.97`; the money hero does not animate.
-- The page entrance is one 220ms fade/translate, `backwards` fill so no
-  transform lingers and breaks `position: fixed`.
-- BottomNav remains the one spring-driven exception; its geometry, hit-target
-  and accessibility contract is unchanged. See “Elastic dock contract” below.
-- `prefers-reduced-motion: reduce` removes page/pop/sheet animation.
+Motion communicates state, continuity and press feedback; it never decorates.
+The elastic dock keeps its own spring integrator and `--ease-spring`.
+Everything else uses short, interruptible conventional curves:
+
+- `--ease-out-quart` (entrances, list/bars), `--ease-out-quint`, and
+  `--ease-drawer: cubic-bezier(.32,.72,0,1)` for sheets (decelerates, no
+  overshoot). `--ease-spring` is reserved for the dock and the login card.
+- `--duration-press: 90ms`, `--duration-fast: 150ms`,
+  `--duration-base: 220ms`, `--duration-sheet: 300ms`.
+
+Interaction rules:
+
+- **Press** (`.tap`): scale to `0.96` in 90ms, release in 150ms, composed on the
+  individual `scale` property so it never fights a component's `transform`.
+  Colours transition on the same clock. Hit-target geometry is untouched.
+- **Rows**: tonal `active` feedback with a 60ms press duration; no compression
+  of full-width rows.
+- **Segmented control**: a transform-only thumb positioned by percentages.
+  Rapid selections retarget from the current computed transform; no measuring,
+  no width animation, radiogroup semantics unchanged.
+- **Sheets**: 150ms backdrop fade plus a 300ms decelerating rise, `backwards`
+  fill so no transform lingers. Dismissal is immediate because sheets unmount
+  on close; deferring unmount to animate exit would keep form state, focus
+  restoration and the scroll lock alive past the close signal.
+- **Ledger selection**: the selection card fades in over 4px and the fixed
+  settlement bar rises from the dock edge; the check mark pops in. No row is
+  animated during filtering, paging or selection.
+- **Loading**: the refresh dim uses 220ms `--ease-standard`; skeleton pulses
+  are `motion-safe`. No double entrance animation when data replaces a
+  skeleton.
+- **Route changes** have no page-wide entrance. Content paints immediately: a
+  transformed wrapper would trap the Ledger's fixed bar, and fading from zero
+  after a skeleton reads as a flash.
+
+Only transform, scale and opacity animate. There is no animated blur, no
+continuous idle loop, no new rAF driver, no layout-property animation, and no
+new dependency. `prefers-reduced-motion: reduce` removes movement (page, sheet,
+selection, rise, check, thumb, press scale) while keeping colour/opacity state
+feedback.
 
 ### Elastic dock contract
 
@@ -198,10 +229,11 @@ and the larger reverse threshold provides hysteresis.
 - **StatCard**: tonal block for period stats, not for the Home hero.
 - **StatusBadge**: tonal pill with a dot and a label; credit uses solid amber.
 - **Input / Select**: filled sunken field, 14px radius, focus ring on brand.
-- **SegmentedControl**: sunken pill track, raised surface thumb.
+- **SegmentedControl**: sunken pill track with a transform-only raised thumb.
 - **BottomNav**: floating opaque dock with elastic geometry (contract above).
-- **Sheets / dialogs**: `rounded-t-[var(--radius-2xl)]`, slide-up spring, 44px
-  controls, focus trap and restore.
+- **Sheets / dialogs**: `rounded-t-[var(--radius-2xl)]`, 150ms backdrop fade +
+  300ms decelerating rise, 44px controls, focus trap and restore. Dismissal is
+  immediate; nothing waits on an exit animation.
 
 ## Accessibility
 
@@ -216,14 +248,24 @@ and the larger reverse threshold provides hysteresis.
 ## Verification and limits
 
 Typecheck, lint, the full Vitest suite and the production build pass. Impeccable
-`detect` reports zero anti-patterns on the changed UI source; its three advisory
-notes are the pre-existing elastic easing in the approved dock motion. Regex
-detection did not run element-level contrast/tiny-text rules; those were checked
-by computing every token pair instead. Phase 7 extended the same tokens and
-shell to Ledger, Purchases, Purchase detail, Add/Edit purchase, Payments, Stores,
-Reports and Settings, and every skeleton was updated to the final composition.
+`detect` reports zero anti-patterns on the changed UI source; its two advisory
+notes are the intentional spring easing in the approved dock motion and the
+login card pop. Regex detection did not run element-level contrast/tiny-text
+rules; those were checked by computing every token pair instead. Phase 7
+extended the same tokens and shell to Ledger, Purchases, Purchase detail,
+Add/Edit purchase, Payments, Stores, Reports and Settings, and every skeleton
+was updated to the final composition. Phase 8 added the motion language above:
+press feedback, the segmented thumb, sheet entrances, ledger selection motion
+and reduced-motion guards.
+
+A non-authenticated headless Chrome probe of the public login surface confirmed:
+no idle animations after entrance, no page transform, press scale `0.96`, and
+under emulated `prefers-reduced-motion: reduce` the entrance animation is
+`none` and the press scale is absent while colour feedback remains. This is
+computed-style instrumentation, not physical-device performance.
 
 Not verifiable in this environment: authenticated rendering of the redesigned
-pages at real device sizes, Safari/ProMotion performance, and GPU layer counts.
-Those remain manual pre-release checks. This document describes the built
-system, not a claim that static analysis proved the visual result.
+pages at real device sizes, real frame timings on 60/90/120Hz hardware,
+Safari/ProMotion performance, and GPU layer counts. Those remain manual
+pre-release checks. This document describes the built system, not a claim that
+static analysis proved the visual result.

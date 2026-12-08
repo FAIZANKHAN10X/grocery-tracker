@@ -199,7 +199,7 @@ export function CreditLedgerPage({
           </div>
 
           {selecting ? (
-            <div className="rounded-[var(--radius-xl)] bg-surface p-4">
+            <div className="animate-selection rounded-[var(--radius-xl)] bg-surface p-4">
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
                   <p className="text-[13px] font-medium text-ink-muted">
@@ -360,7 +360,7 @@ export function CreditLedgerPage({
 
       {selecting ? (
         <div
-          className={`fixed ${BOTTOM_NAV_STICKY_OFFSET} inset-x-0 z-40 px-3 pt-2`}
+          className={`animate-rise fixed ${BOTTOM_NAV_STICKY_OFFSET} inset-x-0 z-40 px-3 pt-2`}
         >
           <div className="mx-auto max-w-lg rounded-[var(--radius-xl)] bg-surface p-2 shadow-[var(--shadow-nav)]">
             <div className="flex items-center gap-2">

@@ -292,7 +292,7 @@ export function PurchaseDetailPage({
                         </div>
                         <button
                           type="button"
-                          className="flex size-11 shrink-0 items-center justify-center rounded-lg text-ink-subtle transition-colors hover:bg-danger-soft hover:text-danger focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600"
+                          className="tap flex size-11 shrink-0 items-center justify-center rounded-lg text-ink-subtle hover:bg-danger-soft hover:text-danger focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600"
                           aria-label="Delete payment"
                           onClick={() => setPaymentToDelete(pay.id)}
                         >

@@ -98,7 +98,7 @@ export function SettingsRow({
   );
 
   const base = cn(
-    "relative flex min-h-[52px] w-full items-center gap-3 px-4 py-2.5 text-left transition-colors",
+    "relative flex min-h-[52px] w-full items-center gap-3 px-4 py-2.5 text-left transition-colors active:duration-[60ms]",
     interactive &&
       "focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand-600",
     interactive && !danger

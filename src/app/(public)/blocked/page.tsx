@@ -64,7 +64,7 @@ function WhatsAppCta() {
       href={WHATSAPP_URL}
       target="_blank"
       rel="noopener noreferrer"
-      className="inline-flex h-12 w-full items-center justify-center gap-3 rounded-full border border-line bg-surface px-5 shadow-[var(--shadow-card)] transition-colors duration-150 hover:bg-surface-muted active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600"
+      className="tap inline-flex h-12 w-full items-center justify-center gap-3 rounded-full border border-line bg-surface px-5 shadow-[var(--shadow-card)] hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600"
     >
       <span
         aria-hidden

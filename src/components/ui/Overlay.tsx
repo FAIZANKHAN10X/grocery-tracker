@@ -17,6 +17,11 @@ import { cn } from "@/utils/cn";
  * - focus moved into the panel and restored to the trigger on close
  * - Tab / Shift+Tab cycling inside the panel
  * - background scroll lock, reference-counted for nested overlays
+ *
+ * Motion: the backdrop fades in and the caller supplies the panel entrance.
+ * Dismissal is immediate on purpose — every sheet returns null when closed,
+ * so deferring unmount to play an exit animation would keep form state,
+ * focus restoration and the scroll lock alive past the close signal.
  */
 
 const FOCUSABLE = [
@@ -161,12 +166,12 @@ export function Overlay({
         <button
           type="button"
           tabIndex={-1}
-          className="absolute inset-0 bg-overlay"
+          className="animate-fade absolute inset-0 bg-overlay"
           aria-label={backdropLabel}
           onClick={onClose}
         />
       ) : (
-        <div aria-hidden className="absolute inset-0 bg-overlay" />
+        <div aria-hidden className="animate-fade absolute inset-0 bg-overlay" />
       )}
 
       <div

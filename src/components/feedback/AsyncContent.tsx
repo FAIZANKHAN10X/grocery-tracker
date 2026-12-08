@@ -57,7 +57,9 @@ export function AsyncContent<T>({
   return (
     <div
       className={
-        state.isRefreshing ? "opacity-70 transition-opacity" : undefined
+        state.isRefreshing
+          ? "opacity-70 transition-opacity duration-[var(--duration-base)] ease-[var(--ease-standard)] motion-reduce:transition-none"
+          : undefined
       }
       aria-busy={state.isRefreshing || undefined}
     >

@@ -155,21 +155,21 @@ export function PurchaseListItem({
           aria-pressed={selected}
           onClick={onToggleSelect}
           className={cn(
-            "flex w-full items-start gap-3 transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand-600 hover:bg-surface-muted active:bg-surface-sunken",
+            "flex w-full items-start gap-3 transition-colors active:duration-[60ms] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand-600 hover:bg-surface-muted active:bg-surface-sunken",
             pad,
           )}
         >
           <span
             aria-hidden
             className={cn(
-              "mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-full border",
+              "mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-full border transition-colors duration-150",
               selected
                 ? "border-brand-600 bg-brand-600 text-on-brand"
                 : "border-line-strong bg-surface",
             )}
           >
             {selected ? (
-              <Check className="size-3.5" strokeWidth={3} />
+              <Check className="animate-check size-3.5" strokeWidth={3} />
             ) : null}
           </span>
           {body}
@@ -184,7 +184,7 @@ export function PurchaseListItem({
         <Link
           href={to}
           className={cn(
-            "block transition-colors hover:bg-surface-muted active:bg-surface-sunken",
+            "block transition-colors active:duration-[60ms] hover:bg-surface-muted active:bg-surface-sunken",
             pad,
           )}
         >

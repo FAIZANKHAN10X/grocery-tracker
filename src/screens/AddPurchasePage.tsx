@@ -308,7 +308,7 @@ export function AddPurchasePage() {
                   />
                   <button
                     type="button"
-                    className="flex size-11 shrink-0 items-center justify-center rounded-lg text-ink-muted transition-colors hover:bg-surface-sunken hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600"
+                    className="tap flex size-11 shrink-0 items-center justify-center rounded-lg text-ink-muted hover:bg-surface-sunken hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600"
                     aria-label={`Edit ${item.name}`}
                     onClick={() => startEditItem(item)}
                   >
@@ -316,7 +316,7 @@ export function AddPurchasePage() {
                   </button>
                   <button
                     type="button"
-                    className="flex size-11 shrink-0 items-center justify-center rounded-lg text-ink-muted transition-colors hover:bg-danger-soft hover:text-danger focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600"
+                    className="tap flex size-11 shrink-0 items-center justify-center rounded-lg text-ink-muted hover:bg-danger-soft hover:text-danger focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600"
                     aria-label={`Remove ${item.name}`}
                     onClick={() => removeItem(item.localId)}
                   >

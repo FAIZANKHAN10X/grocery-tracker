@@ -85,7 +85,7 @@ export function ScreenHeader({
               aria-hidden="true"
               className={cn(
                 "gt-frosted fixed inset-x-0 top-0 z-30 pt-safe",
-                "motion-safe:transition-opacity motion-safe:duration-200",
+                "motion-safe:transition-opacity motion-safe:duration-[var(--duration-base)]",
                 condensed ? "opacity-100" : "pointer-events-none opacity-0",
               )}
             >

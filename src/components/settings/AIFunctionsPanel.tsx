@@ -80,7 +80,7 @@ export function AIFunctionsPanel({
               type="button"
               onClick={onClose}
               aria-label="Close"
-              className="flex size-11 shrink-0 items-center justify-center rounded-full bg-surface-sunken text-ink-muted transition-colors hover:bg-surface-muted hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600"
+              className="tap flex size-11 shrink-0 items-center justify-center rounded-full bg-surface-sunken text-ink-muted hover:bg-surface-muted hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600"
             >
               <X className="size-5" aria-hidden />
             </button>

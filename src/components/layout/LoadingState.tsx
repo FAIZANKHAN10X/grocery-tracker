@@ -42,7 +42,7 @@ export function SkeletonCard({ className }: { className?: string }) {
   return (
     <div
       className={cn(
-        "animate-pulse rounded-[var(--radius-lg)] bg-surface p-4",
+        "motion-safe:animate-pulse rounded-[var(--radius-lg)] bg-surface p-4",
         className,
       )}
     >
@@ -59,12 +59,12 @@ export function SkeletonList({ rows = 3 }: { rows?: number }) {
       <ul className="divide-y divide-line">
         {Array.from({ length: rows }).map((_, i) => (
           <li key={i} className="flex items-center gap-3 px-4 py-3.5">
-            <div className="size-10 shrink-0 animate-pulse rounded-full bg-surface-sunken" />
+            <div className="size-10 shrink-0 motion-safe:animate-pulse rounded-full bg-surface-sunken" />
             <div className="flex-1 space-y-2">
-              <div className="h-3.5 w-2/3 animate-pulse rounded bg-line-strong/40" />
-              <div className="h-3 w-1/2 animate-pulse rounded bg-surface-sunken" />
+              <div className="h-3.5 w-2/3 motion-safe:animate-pulse rounded bg-line-strong/40" />
+              <div className="h-3 w-1/2 motion-safe:animate-pulse rounded bg-surface-sunken" />
             </div>
-            <div className="h-4 w-16 animate-pulse rounded bg-line-strong/30" />
+            <div className="h-4 w-16 motion-safe:animate-pulse rounded bg-line-strong/30" />
           </li>
         ))}
       </ul>
@@ -75,12 +75,12 @@ export function SkeletonList({ rows = 3 }: { rows?: number }) {
 export function SkeletonStats({ className }: { className?: string }) {
   return (
     <div className={cn("grid grid-cols-2 gap-2 sm:gap-3", className)}>
-      <div className="animate-pulse rounded-[var(--radius-lg)] bg-surface p-4">
+      <div className="motion-safe:animate-pulse rounded-[var(--radius-lg)] bg-surface p-4">
         <div className="mb-2 h-3 w-1/3 rounded bg-line-strong/40" />
         <div className="h-6 w-2/3 rounded bg-surface-sunken" />
         <div className="mt-2 h-3 w-1/2 rounded bg-line-strong/20" />
       </div>
-      <div className="animate-pulse rounded-[var(--radius-lg)] bg-surface p-4">
+      <div className="motion-safe:animate-pulse rounded-[var(--radius-lg)] bg-surface p-4">
         <div className="mb-2 h-3 w-1/3 rounded bg-line-strong/40" />
         <div className="h-6 w-2/3 rounded bg-surface-sunken" />
         <div className="mt-2 h-3 w-1/2 rounded bg-line-strong/20" />
@@ -93,7 +93,7 @@ export function SkeletonHero({ className }: { className?: string }) {
   return (
     <div
       className={cn(
-        "animate-pulse rounded-[var(--radius-xl)] bg-surface p-5",
+        "motion-safe:animate-pulse rounded-[var(--radius-xl)] bg-surface p-5",
         className,
       )}
     >

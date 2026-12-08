@@ -81,9 +81,26 @@
   --radius-2xl: 2.125rem;
   --radius-full: 9999px;
 
-  /* Motion springs (CSS-only; reduced-motion guarded below) */
+  /*
+   * Motion language (Phase 8).
+   *
+   * The elastic dock keeps its own spring integrator and `--ease-spring`;
+   * everything else uses these curves. Springs are for physical continuity
+   * (the dock). Presses, selection and surface transitions use short,
+   * interruptible conventional easing so low-end devices never wait on a
+   * bounce.
+   */
   --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
   --ease-out-quart: cubic-bezier(0.25, 1, 0.5, 1);
+  --ease-out-quint: cubic-bezier(0.22, 1, 0.36, 1);
+  /* Decelerating drawer curve (no overshoot) for sheets and bars. */
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+  --ease-standard: cubic-bezier(0.2, 0, 0, 1);
+
+  --duration-press: 90ms;
+  --duration-fast: 150ms;
+  --duration-base: 220ms;
+  --duration-sheet: 300ms;
 
   /*
    * Floating bottom nav clearance (must match BottomNav geometry):
@@ -216,6 +233,61 @@
   height: 1px;
   background: var(--gt-line);
   pointer-events: none;
+}
+
+/*
+ * Press feedback for discrete controls (buttons, icon buttons, pills).
+ *
+ * Composed on the individual `scale` property so it never competes with a
+ * component that already owns `transform` (the dock, the segmented thumb).
+ * The press is faster than the release: immediate compression, a short
+ * decelerating recovery. Colours transition on the same clock so a press
+ * never produces a two-speed flash.
+ *
+ * Only scale is motion; reduced motion keeps the colour/opacity feedback.
+ */
+@layer components {
+  .tap {
+    transition-property: scale, background-color, color, border-color,
+      box-shadow, opacity;
+    transition-duration: var(--duration-fast);
+    transition-timing-function: var(--ease-out-quint);
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .tap:active:not(:disabled) {
+      scale: 0.96;
+      transition-duration: var(--duration-press);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .tap {
+      transition-property: background-color, color, border-color, opacity;
+    }
+  }
+
+  /*
+   * Segmented control thumb. Positioned by inline width/translate so rapid
+   * selections retarget from the current computed transform — no measuring
+   * loop and no layout work. Transform only; never width animation.
+   */
+  .segmented-thumb {
+    position: absolute;
+    inset-block: 0;
+    inset-inline-start: 0;
+    border-radius: var(--radius-full);
+    background: var(--gt-surface);
+    box-shadow: var(--shadow-thumb);
+    pointer-events: none;
+    transition: transform var(--duration-base) var(--ease-out-quart);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .segmented-thumb {
+      transition: none;
+    }
+  }
 }
 
 /*
@@ -568,16 +640,14 @@
   letter-spacing: -0.01em;
 }
 
-@keyframes fade-in-up {
-  from {
-    opacity: 0;
-    transform: translateY(6px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
+/*
+ * Route changes intentionally have no full-screen entrance animation.
+ *
+ * Content must paint immediately: a transformed wrapper would trap the
+ * Ledger's `position: fixed` settlement bar, and fading a page from zero
+ * after a skeleton reads as a flash/double animation. Navigation is instant;
+ * motion inside a screen communicates the state change instead.
+ */
 
 @keyframes pop-in {
   from {
@@ -590,10 +660,11 @@
   }
 }
 
-@keyframes slide-up-spring {
+/* Sheets: a short decelerating rise, no overshoot. */
+@keyframes sheet-in {
   from {
     opacity: 0;
-    transform: translateY(16px);
+    transform: translateY(14px);
   }
   to {
     opacity: 1;
@@ -601,27 +672,88 @@
   }
 }
 
-/*
- * `backwards` (not `both`) so the final transform is dropped once the
- * entrance finishes. A lingering transform would keep the page as the
- * containing block for `position: fixed` descendants.
- */
-@utility animate-page {
-  animation: fade-in-up 0.22s var(--ease-out-quart) backwards;
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
 }
 
+/* Ledger selection: the card replaces the balance anchor, so only a small
+ * fade/offset — no height or scale animation. */
+@keyframes selection-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Fixed action bars rise from the dock edge. */
+@keyframes rise-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes check-in {
+  from {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+/*
+ * `backwards` (not `both`) so the final transform is dropped once the
+ * entrance finishes. A lingering transform would keep the animated element as
+ * the containing block for any `position: fixed` descendant and hold an extra
+ * composited layer open.
+ */
 @utility animate-pop {
-  animation: pop-in 0.26s var(--ease-spring) both;
+  animation: pop-in 0.26s var(--ease-spring) backwards;
 }
 
 @utility animate-slide-up {
-  animation: slide-up-spring 0.3s var(--ease-out-quart) both;
+  animation: sheet-in var(--duration-sheet) var(--ease-drawer) backwards;
+}
+
+@utility animate-fade {
+  animation: fade-in var(--duration-fast) var(--ease-out-quart) backwards;
+}
+
+@utility animate-selection {
+  animation: selection-in var(--duration-base) var(--ease-out-quart) backwards;
+}
+
+@utility animate-rise {
+  animation: rise-in var(--duration-base) var(--ease-out-quart) backwards;
+}
+
+@utility animate-check {
+  animation: check-in var(--duration-fast) var(--ease-out-quart) backwards;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .animate-page,
   .animate-pop,
-  .animate-slide-up {
+  .animate-slide-up,
+  .animate-fade,
+  .animate-selection,
+  .animate-rise,
+  .animate-check {
     animation: none;
   }
 }

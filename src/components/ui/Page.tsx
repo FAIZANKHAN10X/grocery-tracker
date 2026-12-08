@@ -11,7 +11,7 @@ export function Page({
   return (
     <div
       className={cn(
-        "animate-page mx-auto w-full max-w-lg px-4 py-4 sm:px-5 sm:py-5",
+        "mx-auto w-full max-w-lg px-4 py-4 sm:px-5 sm:py-5",
         className,
       )}
     >

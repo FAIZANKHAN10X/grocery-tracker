@@ -2,6 +2,7 @@
 
 import { useRef, type KeyboardEvent as ReactKeyboardEvent } from "react";
 import { cn } from "@/utils/cn";
+import { segmentThumbFrame } from "@/utils/motion";
 
 export interface SegmentOption<T extends string> {
   value: T;
@@ -27,6 +28,10 @@ export function SegmentedControl<T extends string>({
   ariaLabel?: string;
 }) {
   const buttons = useRef<Array<HTMLButtonElement | null>>([]);
+  const activeIndex = options.findIndex((option) => option.value === value);
+  // Percentage geometry only: no measurement, no layout reads, so rapid
+  // selections retarget from the current computed transform.
+  const thumb = segmentThumbFrame(activeIndex, options.length);
 
   function handleKeyDown(
     event: ReactKeyboardEvent<HTMLButtonElement>,
@@ -65,10 +70,18 @@ export function SegmentedControl<T extends string>({
       role="radiogroup"
       aria-label={ariaLabel}
       className={cn(
-        "inline-flex w-full rounded-full bg-surface-sunken p-1",
+        "relative inline-flex w-full rounded-full bg-surface-sunken p-1",
         className,
       )}
     >
+      <div aria-hidden className="pointer-events-none absolute inset-1">
+        {thumb.visible ? (
+          <span
+            className="segmented-thumb"
+            style={{ width: thumb.width, transform: thumb.transform }}
+          />
+        ) : null}
+      </div>
       {options.map((option, index) => {
         const active = option.value === value;
         return (
@@ -84,10 +97,8 @@ export function SegmentedControl<T extends string>({
             onClick={() => onChange(option.value)}
             onKeyDown={(event) => handleKeyDown(event, index)}
             className={cn(
-              "min-h-11 min-w-0 flex-1 rounded-full px-1.5 py-1.5 text-[13px] font-semibold transition-colors duration-200 sm:text-sm",
-              active
-                ? "bg-surface text-ink shadow-[var(--shadow-thumb)]"
-                : "text-ink-muted hover:text-ink",
+              "relative z-10 min-h-11 min-w-0 flex-1 rounded-full px-1.5 py-1.5 text-[13px] font-semibold transition-colors duration-150 sm:text-sm",
+              active ? "text-ink" : "text-ink-muted hover:text-ink",
               "focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand-600",
             )}
           >
