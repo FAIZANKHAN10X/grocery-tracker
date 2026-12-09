@@ -6,8 +6,8 @@ Code under test: `bddb9c1` (verification changes committed on top)
 Base: `main` @ `3a978ce` (v3.0.0)  
 Environment: macOS (darwin x64), Node v24.16.0, npm 11.13.0
 
-Status: **release candidate — awaiting owner approval. Nothing was pushed,
-merged, deployed or version-bumped.**
+Status: **v4.0.0 approved and applied. Release commit created locally.
+Nothing was pushed, merged or deployed.**
 
 Legend: **PASS** = executed and observed in this environment. **UNVERIFIED**
 = needs a signed-in browser, a real device or a deployment; not claimed as
@@ -179,9 +179,11 @@ shortcuts, iOS/Safari and an update installed over an existing app remain
 
 ---
 
-## 6. Version recommendation
+## 6. Version — applied
 
-**Recommended: `4.0.0`.**
+**`4.0.0` approved and applied** with
+`npm version 4.0.0 --no-git-tag-version`. `package.json` and
+`package-lock.json` both report `4.0.0`; no git tag was created.
 
 Rationale: this release replaces the visual system, adds a native motion
 language and an installed-app lifecycle, and changes the rendering/caching
@@ -190,16 +192,9 @@ The unreleased `3.1.0` number belonged to the abandoned modernization line and
 is not a useful base for this scope. `4.0.0` communicates a new product
 surface rather than a patch.
 
-`3.1.0` would also be defensible if major numbers are reserved for data or API
-breaks. It is not applied: `package.json` remains `3.1.0` pending approval.
-
-When approved, the only canonical change is:
-
-```json
-"version": "4.0.0"
-```
-
-No other version string is duplicated in the codebase.
+`package.json` remains the only release version. Settings reads it through
+`NEXT_PUBLIC_APP_VERSION`; the manifest and service worker carry no release
+version (the worker is keyed by build id).
 
 ---
 
@@ -212,6 +207,7 @@ No other version string is duplicated in the codebase.
 | `npm run lint` | PASS — no warnings |
 | `npm test` | PASS — 269 tests in 22 files |
 | `npm run build` | PASS — optimized build, 17 routes generated |
+| Canonical version | PASS — `package.json` and lock both `4.0.0`; Settings derives from `NEXT_PUBLIC_APP_VERSION`; manifest and SW carry no release version |
 | `npm audit --omit=dev` | PASS — 0 vulnerabilities |
 | `npm audit` | PASS — 0 vulnerabilities |
 | Dock/spring/PWA/version subset | PASS — 59 tests in 5 files |
@@ -236,8 +232,7 @@ No warning was suppressed.
    `PRERELEASE-CHECKLIST.md` sections A–G. The code and local gates pass, but
    authenticated rendering, real PWA install/update, iOS/Safari, two-account
    RLS and deployed edge behaviour were not executed here.
-2. **Version bump to `4.0.0`** — recommended above, not applied.
-3. **Push / merge / deploy** — not performed; see the release report.
+2. **Push / merge / deploy** — not performed; awaiting explicit approval.
 
 ### Non-blocking
 
@@ -267,28 +262,25 @@ Nothing below has been executed.
 
 ### Merge
 
-```bash
-# 1. Approve and apply the version bump on the release branch
-cd /Users/faizan/Projects/grocery-tracker
-# edit package.json: "version": "4.0.0"
-npm install --package-lock-only   # keep package-lock in sync
-npm run lint && npx tsc --noEmit && npm test && npm run build
-git add package.json package-lock.json
-git commit -m "chore(release): v4.0.0"
+Version `4.0.0` is already committed on the release branch. Nothing below has
+been executed.
 
-# 2. Push the branch
+```bash
+cd /Users/faizan/Projects/grocery-tracker
+
+# 1. Push the release branch
 git push origin feat/nav-motion
 
-# 3. Merge to main (fast-forward keeps the linear history)
+# 2. Merge to main (linear history, fast-forward — no merge commit)
 git checkout main
 git pull --ff-only origin main
 git merge --ff-only feat/nav-motion
 git push origin main
 ```
 
-If the owner prefers a pull request, open one from `feat/nav-motion` to `main`
-after the version commit, wait for CI (lint, typegen, typecheck, test, build)
-and merge with a merge commit or fast-forward.
+If the owner prefers a pull request, open one from `feat/nav-motion` to `main`,
+wait for CI (lint, typegen, typecheck, test, build) and merge. A fast-forward
+merge creates no merge commit; a merge-commit strategy would.
 
 ### Vercel deployment
 
@@ -298,8 +290,8 @@ and merge with a merge commit or fast-forward.
    `NEXT_PUBLIC_SUPABASE_ANON_KEY`, and at least one of
    `ALLOWED_USER_IDS` / `ALLOWED_USER_EMAILS`. If both allowlists are empty,
    the private-app gate is disabled by design.
-3. Let Vercel build the merge commit. Do not override the build id; it is
-   derived from `VERCEL_DEPLOYMENT_ID` or the commit SHA.
+3. Let Vercel build the resulting `main` commit. Do not override the build id;
+   it is derived from `VERCEL_DEPLOYMENT_ID` or the commit SHA.
 4. After the deployment is Ready, open `/version` and confirm it returns the
    new build id with `Cache-Control: no-store`.
 
@@ -330,8 +322,12 @@ and merge with a merge commit or fast-forward.
 1. In Vercel → Deployments, promote the previous production deployment
    (Instant Rollback). This restores the previous build id, so clients detect
    it as an update and cache the previous static assets.
-2. If the rollback must happen in Git, revert the merge commit on `main` and
-   push; let Vercel redeploy.
+2. If the rollback must happen in Git, do not rewrite or force-push `main`.
+   The merge is a fast-forward, so there is **no merge commit to revert**.
+   Instead revert the release range with normal revert commits and push:
+   `git revert --no-commit <base-before-release>..<release-commit>` then
+   `git commit -m "revert: roll back v4.0.0"` and `git push origin main`.
+   Vercel redeploys the resulting commit.
 3. Do not delete Supabase data, run a down-migration or edit production rows
    as part of a rollback. This release adds no migration.
 4. After rollback, confirm `/version` returns the previous build id and the

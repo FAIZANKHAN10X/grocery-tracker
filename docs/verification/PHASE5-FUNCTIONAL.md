@@ -169,7 +169,12 @@ defect.
 
 ## 5. Duplicated app version declarations
 
-Version `3.1.0` is currently declared in three places:
+> **Superseded by Phase 9/10.** The manifest `version` field was removed and
+> the service worker is now keyed by a per-commit build id, not the release
+> version. `package.json` is the only release version (`4.0.0` at release).
+> The text below is kept as the Phase 5 record.
+
+Version `3.1.0` was declared in three places at the time of this phase:
 
 - `package.json` → `version`;
 - `public/manifest.webmanifest` → `version`;

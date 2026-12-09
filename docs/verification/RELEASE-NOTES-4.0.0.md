@@ -1,9 +1,8 @@
-# Release notes — v4.0.0 (proposed)
+# Release notes — v4.0.0
 
-Status: **release candidate. Not pushed, merged, deployed or version-bumped.**
+Status: **approved and committed locally. Not pushed, merged or deployed.**
 Base: `main` @ `3a978ce` (v3.0.0)  
-Branch: `feat/nav-motion`  
-Code verified: `bddb9c1`
+Branch: `feat/nav-motion`
 
 No database migration is required. No production financial data was read,
 written or migrated during verification.
@@ -76,5 +75,7 @@ written or migrated during verification.
 
 ## Version
 
-Recommended `4.0.0`. `package.json` is the single source; it remains `3.1.0`
-until the owner approves the bump.
+`4.0.0` is applied to `package.json` and `package-lock.json` with
+`npm version 4.0.0 --no-git-tag-version`. Settings displays it through
+`NEXT_PUBLIC_APP_VERSION`; the manifest and service worker carry no release
+version.

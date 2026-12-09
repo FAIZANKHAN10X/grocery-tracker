@@ -91,6 +91,7 @@ Executed 2026-12-09 at `bddb9c1` on Node 24.16.0. Full detail:
 | Full test suite | PASS | 269 tests in 22 files. |
 | Production build | PASS | 17 routes generated; expected dynamic/static split. |
 | Dependency audit | PASS | 0 vulnerabilities, full tree and production-only. |
+| Canonical version | PASS | `package.json`/lock `4.0.0`; Settings reads `NEXT_PUBLIC_APP_VERSION`; no manifest/SW release copy. |
 | Impeccable source scan | PASS | 0 anti-patterns over 166 files; 3 advisories. |
 | Impeccable public-page scan | PASS | 0 anti-patterns on `/login`, `/blocked`, `/offline`. |
 | Local production TTFB | PASS | Public routes 3.3–4.5 ms warm; unauth app routes still `307 → /login`. |

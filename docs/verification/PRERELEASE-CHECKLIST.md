@@ -353,8 +353,9 @@ Automated checks were executed on 2026-12-09 at `bddb9c1` and are recorded in
 - [x] Repository audit finds no tracked secrets, temp files or debugging
       leftovers; generated files stay ignored.
 - [x] Purchase-edit server-client defect fixed, with a regression test.
-- [ ] Apply the approved version bump (`4.0.0` recommended) and re-run the
-      full gate.
+- [x] Version bump to `4.0.0` applied with `npm version --no-git-tag-version`;
+      Settings derives it from `package.json`, and no other release version is
+      duplicated.
 - [ ] Approve the merge, deployment and rollback plan.
 - [ ] Run the post-deploy smoke checklist in
       `PHASE10-FINAL-VERIFICATION.md` §9.
