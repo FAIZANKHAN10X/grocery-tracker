@@ -245,6 +245,47 @@ and the larger reverse threshold provides hysteresis.
 - Reduced motion and reduced transparency are honoured.
 - No low-opacity text for supporting financial information.
 
+## Installed app
+
+The PWA is the same System Ledger surface, not a second product. Installation
+adds launch and lifecycle behaviour only; it never changes screen composition.
+
+- **Manifest**: standalone, portrait, id/start/scope `/`, cobalt
+  `theme_color` and light `background_color`. 192/512 icons plus maskable
+  192/512 and a 180px Apple touch icon. Shortcuts stay “Add purchase” and
+  “Credit ledger”. The manifest carries no version field.
+- **Version**: `package.json` is the only release version. `next.config.ts`
+  exposes it as `NEXT_PUBLIC_APP_VERSION` for Settings. The service worker is
+  keyed by a separate per-commit build id (`NEXT_PUBLIC_APP_BUILD_ID`), so a
+  redeploy cannot keep an old static cache just because the release number did
+  not change. A public, no-store `/version` endpoint returns only that build
+  id so a long-lived page can notice a new deployment.
+- **Startup**: no splash screen, startup animation or artificial delay.
+  `ThemeScript` runs before paint and applies the stored light/dark preference
+  to `<html>` and every `theme-color` meta, so the status bar matches the
+  canvas from the first frame. The manifest colours remain the platform
+  fallback because it cannot read the in-app preference.
+- **Safe areas and viewport**: `viewport-fit=cover`, `env(safe-area-inset-*)`
+  on the app shell, `dvh` sizing and the dock clearance. No user-agent or
+  hardware detection.
+- **Updates**: a new worker installs and waits; it never calls `skipWaiting`
+  on its own. The app shows one quiet banner with a 44px Reload action only
+  when a worker is waiting. Reload is always user-initiated, warns that
+  unsaved changes are discarded, and is blocked while a form or dialog is
+  `aria-busy`. Update checks run on visibility/focus/online/pageshow, at most
+  once per 30 minutes — no polling. The page compares its build id with the
+  no-store `/version` endpoint; a newer deployment is registered as a waiting
+  worker. Applying the update reloads exactly once.
+- **Offline**: navigations and RSC payloads are network-only. `/offline`, its
+  static chunks and the icons are precached; a self-contained inline fallback
+  exists if that document is unavailable. The offline banner and page say
+  plainly that nothing is stored or queued on the device. No financial data,
+  auth response, HTML or mutation is cached. Returning online removes the
+  banner without a background refresh storm.
+- **Session resume**: the existing `SessionBoundary` revalidates on focus and
+  visibility after a throttle. Expired sessions still clear the in-memory
+  cache and replace the document; rejected accounts go to `/blocked`.
+
 ## Verification and limits
 
 Typecheck, lint, the full Vitest suite and the production build pass. Impeccable
@@ -256,16 +297,26 @@ extended the same tokens and shell to Ledger, Purchases, Purchase detail,
 Add/Edit purchase, Payments, Stores, Reports and Settings, and every skeleton
 was updated to the final composition. Phase 8 added the motion language above:
 press feedback, the segmented thumb, sheet entrances, ledger selection motion
-and reduced-motion guards.
+and reduced-motion guards. Phase 9 added the installed-app lifecycle: a
+per-commit service-worker cache, manifest validation, an explicit update
+banner, precached offline document/chunks and pre-paint theme colours.
 
-A non-authenticated headless Chrome probe of the public login surface confirmed:
-no idle animations after entrance, no page transform, press scale `0.96`, and
-under emulated `prefers-reduced-motion: reduce` the entrance animation is
-`none` and the press scale is absent while colour feedback remains. This is
-computed-style instrumentation, not physical-device performance.
+A non-authenticated headless Chrome probe confirmed: the manifest parses with
+no errors and reports zero installability errors; the worker registers with
+`scope: /`; the only Cache Storage entry is the build-scoped `gt-<build id>`
+cache holding `/offline`, its static chunks and icons; no navigation HTML,
+auth response or Supabase path is cached; stopping the server and navigating
+rendered the styled offline page; a modified worker installed to `waiting` and
+only activated after an explicit `SKIP_WAITING` message; a simulated new build
+id was detected through `/version` and registered as a waiting worker without
+changing the active controller; and light/dark preferences applied the correct
+canvas and theme-colour before content painted. This is browser
+instrumentation, not physical-device testing.
 
 Not verifiable in this environment: authenticated rendering of the redesigned
 pages at real device sizes, real frame timings on 60/90/120Hz hardware,
-Safari/ProMotion performance, and GPU layer counts. Those remain manual
+Safari/ProMotion performance, GPU layer counts, real Android/iOS installation,
+home-screen shortcuts, standalone status bar, keyboard-open sheets and an
+update installed over an existing home-screen app. Those remain manual
 pre-release checks. This document describes the built system, not a claim that
-static analysis proved the visual result.
+static analysis proved the visual or native result.

@@ -2,6 +2,12 @@ export type ThemePreference = "system" | "light" | "dark";
 
 export const THEME_STORAGE_KEY = "grocery-tracker.theme";
 
+/** Must match the canvas tokens in index.css and the viewport metadata. */
+export const THEME_COLORS = {
+  light: "#f2f2f7",
+  dark: "#000000",
+} as const;
+
 export const THEME_OPTIONS: { value: ThemePreference; label: string }[] = [
   { value: "system", label: "System" },
   { value: "light", label: "Light" },
@@ -39,7 +45,7 @@ export function applyThemeClass(resolved: "light" | "dark"): void {
 
   const metas = document.querySelectorAll('meta[name="theme-color"]');
   if (metas.length > 0) {
-    const color = resolved === "dark" ? "#000000" : "#f2f2f7";
+    const color = THEME_COLORS[resolved];
     metas.forEach((meta) => meta.setAttribute("content", color));
   }
 }

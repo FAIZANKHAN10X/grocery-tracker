@@ -31,6 +31,7 @@ export function ConfirmDialog({
       open={open}
       onClose={onClose}
       dismissible={!busy}
+      busy={busy}
       role="alertdialog"
       labelledBy={titleId}
       backdropLabel="Dismiss"

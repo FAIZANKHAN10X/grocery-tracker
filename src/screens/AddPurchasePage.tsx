@@ -224,7 +224,12 @@ export function AddPurchasePage() {
         subtitle="Log a shopping trip like a receipt"
       />
 
-      <form className="flex flex-col gap-5" onSubmit={handleSubmit} noValidate>
+      <form
+        className="flex flex-col gap-5"
+        onSubmit={handleSubmit}
+        aria-busy={submitting || undefined}
+        noValidate
+      >
         <Group label="Trip" bodyClassName="space-y-3 p-4">
           <Input
             label="Date"

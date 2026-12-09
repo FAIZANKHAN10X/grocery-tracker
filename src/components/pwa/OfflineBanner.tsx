@@ -1,28 +1,15 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useOnlineStatus } from "@/hooks/useOnlineStatus";
 
 /**
  * Non-intrusive banner when the device reports offline.
  * Does not block the UI; data screens still show last in-memory state if any.
  */
 export function OfflineBanner() {
-  const [offline, setOffline] = useState(false);
+  const online = useOnlineStatus();
 
-  useEffect(() => {
-    function sync() {
-      setOffline(!navigator.onLine);
-    }
-    sync();
-    window.addEventListener("online", sync);
-    window.addEventListener("offline", sync);
-    return () => {
-      window.removeEventListener("online", sync);
-      window.removeEventListener("offline", sync);
-    };
-  }, []);
-
-  if (!offline) return null;
+  if (online) return null;
 
   return (
     <div

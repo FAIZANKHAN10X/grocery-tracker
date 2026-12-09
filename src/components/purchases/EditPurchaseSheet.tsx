@@ -93,6 +93,7 @@ function EditPurchaseSheetForm({
       open
       onClose={requestClose}
       dismissible={!submitting}
+      busy={submitting}
       labelledBy={titleId}
       backdropLabel="Close"
       rootClassName="sm:items-center"

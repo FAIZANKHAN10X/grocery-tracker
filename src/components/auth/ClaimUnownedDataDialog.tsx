@@ -54,6 +54,7 @@ export function ClaimUnownedDataDialog() {
       open={open}
       onClose={handleCancel}
       dismissible={false}
+      busy={busy}
       labelledBy="claim-unowned-title"
       rootClassName="z-[60]"
       panelClassName="w-full max-w-md animate-slide-up rounded-t-[var(--radius-2xl)] bg-surface p-5 shadow-[var(--shadow-float)] sm:rounded-[var(--radius-xl)] pb-[max(1.25rem,env(safe-area-inset-bottom))]"

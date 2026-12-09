@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { Page } from "@/components/ui";
 
 export const metadata: Metadata = {
@@ -21,15 +20,16 @@ export default function OfflinePage() {
         <p className="text-sm text-ink-muted">
           Reconnect to load live data and save changes. Purchases, balances and
           payments need a network connection, and nothing new is stored on this
-          device while you are offline. The app shell you already loaded still
-          works.
+          device while you are offline.
         </p>
-        <Link
-          href="/"
-          className="inline-flex min-h-11 items-center justify-center rounded-[var(--radius-md)] bg-brand-700 px-4 text-sm font-medium text-on-brand"
-        >
-          Try home
-        </Link>
+        <form action="/" method="get">
+          <button
+            type="submit"
+            className="inline-flex min-h-11 items-center justify-center rounded-[var(--radius-md)] bg-brand-700 px-4 text-sm font-medium text-on-brand"
+          >
+            Reload app
+          </button>
+        </form>
       </div>
     </Page>
   );

@@ -66,6 +66,7 @@ export function Overlay({
   open,
   onClose,
   dismissible = true,
+  busy = false,
   role = "dialog",
   labelledBy,
   describedBy,
@@ -78,6 +79,8 @@ export function Overlay({
   onClose: () => void;
   /** Escape and backdrop close while true (false during a mutation). */
   dismissible?: boolean;
+  /** Announced to assistive tech and used to defer app updates. */
+  busy?: boolean;
   role?: "dialog" | "alertdialog";
   labelledBy?: string;
   describedBy?: string;
@@ -178,6 +181,7 @@ export function Overlay({
         ref={panelRef}
         role={role}
         aria-modal="true"
+        aria-busy={busy || undefined}
         aria-labelledby={labelledBy}
         aria-describedby={describedBy}
         tabIndex={-1}

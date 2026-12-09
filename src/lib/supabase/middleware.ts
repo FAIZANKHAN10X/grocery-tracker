@@ -114,6 +114,7 @@ export async function updateSession(request: NextRequest) {
     path.startsWith("/auth/") ||
     path === "/blocked" ||
     path === "/offline" ||
+    path === "/version" ||
     path === "/manifest.webmanifest" ||
     path === "/sw.js" ||
     path.startsWith("/icons/") ||

@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { BottomNav } from "@/components/layout/BottomNav";
 import { OfflineBanner } from "@/components/pwa/OfflineBanner";
+import { UpdateBanner } from "@/components/pwa/UpdateBanner";
 
 /** Shared app chrome: content + floating dock. Brand lives in settings. */
 export function AppLayout({ children }: { children: ReactNode }) {
@@ -13,6 +14,7 @@ export function AppLayout({ children }: { children: ReactNode }) {
         Skip to content
       </a>
       <OfflineBanner />
+      <UpdateBanner />
       {/*
         Padding uses CSS var --bottom-nav-clearance (index.css) so content
         always clears the floating pill — not dependent on Tailwind scanning.

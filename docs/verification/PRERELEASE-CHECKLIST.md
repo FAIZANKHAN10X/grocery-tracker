@@ -221,8 +221,9 @@ Mark each item pass/fail and record the build SHA, browser, device and date.
       then return within 30 s. Paid and remaining totals are already correct.
 - [ ] **Reduced motion.** With `prefers-reduced-motion: reduce`, page and sheet
       entrance animations do not run; dialogs still open and close correctly.
-- [ ] **Version display.** Settings footer still reports the
-      `NEXT_PUBLIC_APP_VERSION` derived from `package.json`.
+- [ ] **Version display.** Settings footer reports the release version from
+      `NEXT_PUBLIC_APP_VERSION`, derived only from `package.json`; the manifest
+      carries no separate version copy.
 
 ## F. Phase 6 — System Ledger visual verification
 
@@ -266,12 +267,72 @@ These checks require the owner’s authenticated browser and real hardware.
 - [ ] **Real-device performance.** Safari/ProMotion scroll and dock motion feel
       smooth; the frosted toolbar does not introduce scroll jank.
 
-## G. Build and regression gate
+## G. Phase 9 — installed app lifecycle
+
+These checks require a real install where noted; the code-level and
+non-authenticated browser checks are recorded in `PHASE9-PWA-LIFECYCLE.md`.
+
+- [ ] **Manifest installability.** In Chrome DevTools → Application →
+      Manifest, the manifest has zero errors and an install prompt is offered.
+      Name, short name, standalone display, theme/background colours, both
+      `any` icons and both `maskable` icons are present.
+- [ ] **Home-screen identity.** On Android and iOS, the installed icon is the
+      cobalt squircle with the white basket, with no white tile or clipping in
+      the maskable crop; the label is “Groceries”. The Apple touch icon is not
+      blank or stretched.
+- [ ] **Shortcuts.** Long-press the installed Android icon: “Add purchase”
+      opens `/purchases/new` and “Ledger” opens `/ledger` after signing in.
+- [ ] **Standalone launch, light and dark.** Launch from the home screen with
+      the system in light, then dark. The status bar matches the canvas from
+      the first frame; no white flash, splash animation or artificial loading
+      delay. In-app theme preference still wins over the system.
+- [ ] **Safe areas and viewport.** On a notched iPhone and a gesture-navigation
+      Android, the toolbar, sheets, dock and offline page clear the status bar
+      and home indicator. Rotating or resizing does not clip content.
+- [ ] **Update prompt.** Deploy a new commit while the installed app is open.
+      Re-open or resume the app: one quiet “A new version is ready” banner
+      appears with a 44px Reload action. It does not reload on its own and does
+      not repeat or loop.
+- [ ] **Update while saving.** Start a purchase or payment, leave it in flight,
+      and confirm the banner cannot be actioned until the form/dialog is no
+      longer busy; an update never interrupts a save.
+- [ ] **Unsaved form protection.** With text in Add purchase or an edit sheet,
+      tap Reload in the update banner. The warning is visible and only an
+      explicit confirmation reloads; no automatic reload discards the draft.
+- [ ] **Old cache cleanup.** After the update reloads, Application → Cache
+      Storage shows only the new `gt-<build id>` cache. No old `gt-*` cache and
+      no navigation HTML remain.
+- [ ] **Offline truthfulness.** Turn on airplane mode and open the installed
+      app. The offline page and banner appear, both say nothing is stored or
+      queued, and no cached purchase/balance/payment figure is presented.
+      Attempt a mutation: it fails visibly; nothing is queued.
+- [ ] **Offline recovery.** Reconnect. The banner disappears; navigating loads
+      live data. No automatic request storm or stale screen is shown as fresh.
+- [ ] **Resume after backgrounding.** Background the app for over a minute,
+      then resume. Session revalidation runs once; an expired session goes to
+      `/login`, a revoked account to `/blocked`, and no protected content or
+      in-memory cache survives.
+- [ ] **Sign-out and return.** Sign out, then relaunch the installed app. It
+      opens at `/login` with no protected shell, dock or cached financial data.
+- [ ] **Keyboard and overscroll.** On iOS, open a sheet and focus a field with
+      the keyboard open: the sheet stays usable and the background does not
+      scroll. Confirm pull-to-refresh does not fire inside the installed app.
+- [ ] **Reduced preferences.** With reduced motion, reduced transparency and
+      increased contrast enabled, launch and update the app: motion is absent,
+      the frosted surface stays opaque/readable, and no lifecycle UI relies on
+      animation.
+- [ ] **No new network chatter.** With DevTools idle, confirm no periodic
+      update polling or background Supabase requests; checks happen only on
+      resume/focus/online/pageshow.
+
+## H. Build and regression gate
 
 - [ ] `npx tsc --noEmit` passes.
 - [ ] `npm run lint` passes.
-- [ ] `npm test` passes.
-- [ ] `npm run build` passes.
+- [ ] `npm test` passes, including the manifest/service-worker contracts in
+      `src/lib/pwa.test.ts`.
+- [ ] `npm run build` passes and the generated `sw.js?v=` uses the build id,
+      not the release version.
 - [ ] Route table still contains all nine app routes, `/login`, `/blocked`,
-      `/offline`, `/auth/session` and `/auth/signout`.
+      `/offline`, `/version`, `/auth/session` and `/auth/signout`.
 - [ ] No new dependencies were added.

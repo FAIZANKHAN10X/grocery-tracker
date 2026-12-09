@@ -102,6 +102,7 @@ function RecordPaymentSheetForm({
       open
       onClose={requestClose}
       dismissible={!submitting}
+      busy={submitting}
       labelledBy={titleId}
       backdropLabel="Close payment form"
       rootClassName="sm:items-center"

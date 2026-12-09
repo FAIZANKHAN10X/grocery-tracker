@@ -35,8 +35,8 @@ No real financial records, credentials, cookies, or tokens are recorded here.
 | 10 | Reports range switch | UNVERIFIED | Requires session. |
 | 11 | Settings theme toggle + sign out | UNVERIFIED | Requires session. |
 | 12 | Blocked user path | UNVERIFIED | Requires a blocked account; allowlist must not be changed for testing. |
-| 13 | Offline banner, navigation, `/offline` | UNVERIFIED | `/offline` returns 200; SW runtime not inspected. |
-| 14 | PWA install, launch, shortcut, upgrade | UNVERIFIED | Requires real device/browser. |
+| 13 | Offline banner, navigation, `/offline` | UNVERIFIED (real network loss); PASS (browser, Phase 9) | Stopping the local server and navigating rendered the styled `/offline` page with the banner copy. Real airplane-mode/cellular transition still needs the owner. |
+| 14 | PWA install, launch, shortcut, upgrade | UNVERIFIED | Requires real device/browser. Worker waiting→explicit-activation handshake is verified in Phase 9. |
 | 15 | Sign out → Back; sign out → refresh; tab A → tab B | UNVERIFIED | Requires session and browser bfcache inspection. |
 | 16 | 320px overflow, keyboard focus in sheets | UNVERIFIED | Requires browser viewport testing. |
 | 17 | Supabase responses not served from disk/memory cache | UNVERIFIED | Requires signed-in DevTools Network panel. |
@@ -47,8 +47,8 @@ No real financial records, credentials, cookies, or tokens are recorded here.
 |---|---|---|
 | Public `/login` and `/offline` cache headers | PASS | `s-maxage=31536000`, data-free static pages. |
 | `/sw.js`, manifest revalidation headers | PASS | `public, max-age=0` observed locally; Vercel adds `must-revalidate`. |
-| SW Cache Storage contains no HTML | PASS (code inspection, Phase 1) | Navigation responses are no longer written to Cache Storage; only `/offline` and static assets are cached. Runtime Cache Storage inspection: UNVERIFIED. |
-| Old cache purged on SW upgrade | UNVERIFIED | `CACHE_VERSION` bumped to `gt-v3.1.0`; `activate` deletes every other cache. Runtime upgrade not exercised. |
+| SW Cache Storage contains no HTML | PASS (code inspection + browser, Phase 9) | Navigation responses are network-only; the build-scoped cache contains `/offline`, its static chunks and icons. No `/login`, app route, auth or Supabase path. |
+| Old cache purged on SW upgrade | PARTIAL (Phase 9) | Cache name is now `gt-<build id>`; `activate` deletes older `gt-*` caches. Waiting→explicit activation verified in Chrome. A real installed-app upgrade still needs the owner. |
 | Supabase requests bypass SW | PASS (code inspection) | `isSupabaseRequest` returns early. |
 | Supabase REST not cached by CDN | PASS (live header check) | `cf-cache-status: DYNAMIC` on `/rest/v1/purchases`. |
 | Anon REST cannot read app tables | PASS | `stores`, `purchases`, `purchase_items`, `payments` all returned `[]`; `get_ledger_summary` returned `401 permission denied`. |
@@ -60,7 +60,7 @@ No real financial records, credentials, cookies, or tokens are recorded here.
 | List data visible with JavaScript disabled | UNVERIFIED | Requires a signed-in browser to load the server HTML. |
 | Per-route tab titles | PASS (Phase 7) | Server HTML titles verified for `/purchases`, `/purchases/new`, `/ledger`, `/stores`, `/payments`, `/reports`, `/settings`, matching the previous client titles. Client-navigation duplicate-title/hydration warnings: UNVERIFIED. |
 | Typed routes build | PASS (Phase 7) | `typedRoutes: true`; 3 prop types changed to `AppHref` (one alias, 0 casts); `next typegen && tsc` clean. |
-| Manifest parses and stays installable | PASS (Phase 8) | Served as `application/manifest+json`; name, short_name, start_url, display, 192/512 icons present; shortcuts `/purchases/new` and `/ledger`. |
+| Manifest parses and stays installable | PASS (Phase 9) | `Page.getAppManifest` reports no errors and `Page.getInstallabilityErrors` is empty; name, short_name, start_url, display, colours, 192/512 + maskable icons and shortcuts present. |
 | Installed-app long-press shortcuts | UNVERIFIED | Requires a real Android install; no device available. |
 | Vercel CDN does not `HIT` authenticated HTML | UNVERIFIED | Requires deployment/session; no deployment performed. |
 | Mutation then back navigation shows fresh totals | UNVERIFIED | Requires a signed-in browser. |
