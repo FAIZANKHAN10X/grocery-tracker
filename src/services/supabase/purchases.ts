@@ -655,7 +655,7 @@ export async function updatePurchase(
 ): Promise<ServiceResult<Purchase>> {
   try {
     const db = client ?? supabase;
-    const existingResult = await getPurchaseById(id);
+    const existingResult = await getPurchaseById(id, db);
     if (!existingResult.ok) return existingResult;
     if (!existingResult.data) return err("Purchase not found.");
     const existing = existingResult.data;
@@ -706,7 +706,7 @@ export async function updatePurchase(
 
     if (uErr) return err(uErr.message);
 
-    const full = await getPurchaseById(id);
+    const full = await getPurchaseById(id, db);
     if (!full.ok) return full;
     if (!full.data) return err("Purchase not found.");
     return ok(full.data);

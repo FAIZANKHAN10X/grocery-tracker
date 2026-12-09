@@ -24,20 +24,21 @@ Every payment is attached to a specific purchase, so each receipt keeps one hone
 - Currency is INR; all money display goes through the existing formatter.
 - Purchases contain line items, an optional store, a date, and a settlement state.
 - Payments are recorded against one purchase and keep a chronological history.
-- Reports use week / month / year periods over the same financial data.
+- Reports use week / month / all-time periods over the same financial data.
 - Supabase is authoritative; offline use is a shell only, with no editing queue.
 - Google sign-in and row-level security scope all rows to the one owner.
 
 ## Capabilities and Constraints
 
 - Purchases: list, search, filter, add with multiple items, view, edit, delete.
-- Payments: list, record against a purchase, edit or delete with recomputed totals.
-- Stores: list, detail, spend and credit totals, create or rename.
+- Payments: list, record against a purchase, and delete with recomputed totals.
+- Stores: list, detail, spend and credit totals; a new store is created from Add purchase.
 - Ledger: open balances, multi-select summary, per-store filtering.
 - Reports: period-scoped spend, paid, credit, payment-status counts, top stores.
 - Dashboard: period summary, live open credit, needs-attention rows, recent trips.
 - Settings: appearance (system/light/dark), integration status, account actions.
 - PWA shell cached for offline launch; financial reads and all writes require network.
+- Installed app offers an explicit update banner; a deploy never reloads the page on its own or interrupts a save.
 - No multi-user accounts, bank aggregation, inventory, recipes, or export in v1.
 - Money math runs in transactional Postgres RPCs; the UI never applies optimistic monetary updates.
 - Stack: Next.js App Router, React 19, TypeScript, Tailwind CSS v4, Supabase.

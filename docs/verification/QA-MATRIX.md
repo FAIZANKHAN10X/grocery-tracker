@@ -78,3 +78,28 @@ No real financial records, credentials, cookies, or tokens are recorded here.
 | Live UI totals vs golden record | UNVERIFIED | Requires owner signed-in capture. |
 | Payment history sum vs amountPaid | UNVERIFIED | Requires owner signed-in capture. |
 | Ledger open total vs sum of open balances | UNVERIFIED | Requires owner signed-in capture. |
+
+## Phase 10 release gate
+
+Executed 2026-12-09 at `bddb9c1` on Node 24.16.0. Full detail:
+`PHASE10-FINAL-VERIFICATION.md`.
+
+| Check | Status | Notes |
+|---|---|---|
+| Typegen + TypeScript | PASS | `next typegen` and `tsc --noEmit`. |
+| ESLint | PASS | No warnings suppressed. |
+| Full test suite | PASS | 269 tests in 22 files. |
+| Production build | PASS | 17 routes generated; expected dynamic/static split. |
+| Dependency audit | PASS | 0 vulnerabilities, full tree and production-only. |
+| Impeccable source scan | PASS | 0 anti-patterns over 166 files; 3 advisories. |
+| Impeccable public-page scan | PASS | 0 anti-patterns on `/login`, `/blocked`, `/offline`. |
+| Local production TTFB | PASS | Public routes 3.3–4.5 ms warm; unauth app routes still `307 → /login`. |
+| Purchase edit uses server client | PASS | Regression test asserts two reads and one write through the injected client. |
+| Payments search uses server client | PASS | Fixed latent missing-client call; covered by query tests. |
+| `/version` build identity | PASS | Returns `{"buildId":"bddb9c1868ef"}` with `no-store`. |
+| SW cache/build identity | PASS | `gt-<build id>` cache; new build replaces old cache on activate. |
+| Update detection/activation | PASS (code + Phase 9 browser) | Waiting worker, explicit Reload, no auto-reload. |
+| Real-device install/update | UNVERIFIED | Requires owner device. |
+| Deployed production performance | UNVERIFIED | Requires deployment; no numbers claimed. |
+| Two-account RLS isolation | UNVERIFIED | Single-user allowlist. |
+| Production allowlist env | UNVERIFIED | Must confirm both lists are set (or intentionally disabled). |

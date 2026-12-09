@@ -297,8 +297,9 @@ non-authenticated browser checks are recorded in `PHASE9-PWA-LIFECYCLE.md`.
       and confirm the banner cannot be actioned until the form/dialog is no
       longer busy; an update never interrupts a save.
 - [ ] **Unsaved form protection.** With text in Add purchase or an edit sheet,
-      tap Reload in the update banner. The warning is visible and only an
-      explicit confirmation reloads; no automatic reload discards the draft.
+      tap Reload in the update banner. The banner warns that unsaved changes
+      are discarded and the tap is the explicit action; nothing reloads on its
+      own. (There is no second confirmation dialog.)
 - [ ] **Old cache cleanup.** After the update reloads, Application → Cache
       Storage shows only the new `gt-<build id>` cache. No old `gt-*` cache and
       no navigation HTML remain.
@@ -336,3 +337,24 @@ non-authenticated browser checks are recorded in `PHASE9-PWA-LIFECYCLE.md`.
 - [ ] Route table still contains all nine app routes, `/login`, `/blocked`,
       `/offline`, `/version`, `/auth/session` and `/auth/signout`.
 - [ ] No new dependencies were added.
+
+## I. Phase 10 — final release gate
+
+Automated checks were executed on 2026-12-09 at `bddb9c1` and are recorded in
+`PHASE10-FINAL-VERIFICATION.md`. Owner-executed items remain unchecked.
+
+- [x] `npx next typegen` passes.
+- [x] `npx tsc --noEmit` passes.
+- [x] `npm run lint` passes with no warnings.
+- [x] `npm test` passes — 269 tests in 22 files.
+- [x] `npm run build` passes; route table and `/version` build id verified.
+- [x] `npm audit` and `npm audit --omit=dev` report 0 vulnerabilities.
+- [x] Impeccable `detect` reports 0 anti-patterns on source and public pages.
+- [x] Repository audit finds no tracked secrets, temp files or debugging
+      leftovers; generated files stay ignored.
+- [x] Purchase-edit server-client defect fixed, with a regression test.
+- [ ] Apply the approved version bump (`4.0.0` recommended) and re-run the
+      full gate.
+- [ ] Approve the merge, deployment and rollback plan.
+- [ ] Run the post-deploy smoke checklist in
+      `PHASE10-FINAL-VERIFICATION.md` §9.

@@ -288,10 +288,12 @@ adds launch and lifecycle behaviour only; it never changes screen composition.
 
 ## Verification and limits
 
-Typecheck, lint, the full Vitest suite and the production build pass. Impeccable
-`detect` reports zero anti-patterns on the changed UI source; its two advisory
-notes are the intentional spring easing in the approved dock motion and the
-login card pop. Regex detection did not run element-level contrast/tiny-text
+Typecheck, lint, the full Vitest suite (269 tests in 22 files) and the production
+build pass; `npm audit` reports 0 vulnerabilities. Impeccable `detect` reports
+zero anti-patterns across 166 source files and the public `/login`, `/blocked`
+and `/offline` pages. Its advisory notes are the intentional spring easing in
+the approved dock/login motion plus one single-word line on `/blocked`; none is
+a release blocker. Regex detection did not run element-level contrast/tiny-text
 rules; those were checked by computing every token pair instead. Phase 7
 extended the same tokens and shell to Ledger, Purchases, Purchase detail,
 Add/Edit purchase, Payments, Stores, Reports and Settings, and every skeleton
@@ -299,7 +301,10 @@ was updated to the final composition. Phase 8 added the motion language above:
 press feedback, the segmented thumb, sheet entrances, ledger selection motion
 and reduced-motion guards. Phase 9 added the installed-app lifecycle: a
 per-commit service-worker cache, manifest validation, an explicit update
-banner, precached offline document/chunks and pre-paint theme colours.
+banner, precached offline document/chunks and pre-paint theme colours. Phase 10
+re-ran the full gate, added no design changes, and fixed two server-client
+reads so purchase editing and payments search keep the request's session under
+RLS. Bootstrap was unchanged by that fix: it is a data path, not a visual one.
 
 A non-authenticated headless Chrome probe confirmed: the manifest parses with
 no errors and reports zero installability errors; the worker registers with

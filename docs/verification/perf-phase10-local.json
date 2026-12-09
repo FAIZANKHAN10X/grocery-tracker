@@ -1,0 +1,1178 @@
+{
+  "generatedAt": "2026-12-09T11:52:15.908Z",
+  "environment": {
+    "node": "v24.16.0",
+    "platform": "darwin x64",
+    "baseUrl": "http://127.0.0.1:3200",
+    "samplesPerRoute": 7,
+    "perfInstrumentationEnabled": false
+  },
+  "routes": [
+    {
+      "route": "/login",
+      "status": 200,
+      "location": null,
+      "bytes": 10341,
+      "first": {
+        "ttfb": 52.3,
+        "total": 57.2,
+        "serverTiming": {}
+      },
+      "warm": {
+        "ttfb": {
+          "n": 6,
+          "min": 3.6,
+          "median": 4.5,
+          "p95": 5,
+          "max": 5,
+          "mean": 4.4
+        },
+        "total": {
+          "n": 6,
+          "min": 4.3,
+          "median": 5.2,
+          "p95": 5.7,
+          "max": 5.7,
+          "mean": 5.1
+        },
+        "serverTiming": {}
+      },
+      "samples": [
+        {
+          "status": 200,
+          "location": null,
+          "bytes": 10341,
+          "ttfb": 52.3,
+          "total": 57.2,
+          "serverTiming": {},
+          "phase": "first"
+        },
+        {
+          "status": 200,
+          "location": null,
+          "bytes": 10341,
+          "ttfb": 5,
+          "total": 5.7,
+          "serverTiming": {},
+          "phase": "warm"
+        },
+        {
+          "status": 200,
+          "location": null,
+          "bytes": 10341,
+          "ttfb": 4.4,
+          "total": 5.1,
+          "serverTiming": {},
+          "phase": "warm"
+        },
+        {
+          "status": 200,
+          "location": null,
+          "bytes": 10341,
+          "ttfb": 4.9,
+          "total": 5.7,
+          "serverTiming": {},
+          "phase": "warm"
+        },
+        {
+          "status": 200,
+          "location": null,
+          "bytes": 10341,
+          "ttfb": 3.8,
+          "total": 4.7,
+          "serverTiming": {},
+          "phase": "warm"
+        },
+        {
+          "status": 200,
+          "location": null,
+          "bytes": 10341,
+          "ttfb": 4.6,
+          "total": 5.2,
+          "serverTiming": {},
+          "phase": "warm"
+        },
+        {
+          "status": 200,
+          "location": null,
+          "bytes": 10341,
+          "ttfb": 3.6,
+          "total": 4.3,
+          "serverTiming": {},
+          "phase": "warm"
+        }
+      ]
+    },
+    {
+      "route": "/offline",
+      "status": 200,
+      "location": null,
+      "bytes": 10585,
+      "first": {
+        "ttfb": 3.8,
+        "total": 4.5,
+        "serverTiming": {}
+      },
+      "warm": {
+        "ttfb": {
+          "n": 6,
+          "min": 3.4,
+          "median": 3.7,
+          "p95": 4.6,
+          "max": 4.6,
+          "mean": 3.9
+        },
+        "total": {
+          "n": 6,
+          "min": 4,
+          "median": 4.3,
+          "p95": 5.4,
+          "max": 5.4,
+          "mean": 4.5
+        },
+        "serverTiming": {}
+      },
+      "samples": [
+        {
+          "status": 200,
+          "location": null,
+          "bytes": 10585,
+          "ttfb": 3.8,
+          "total": 4.5,
+          "serverTiming": {},
+          "phase": "first"
+        },
+        {
+          "status": 200,
+          "location": null,
+          "bytes": 10585,
+          "ttfb": 3.4,
+          "total": 4,
+          "serverTiming": {},
+          "phase": "warm"
+        },
+        {
+          "status": 200,
+          "location": null,
+          "bytes": 10585,
+          "ttfb": 4.6,
+          "total": 5.4,
+          "serverTiming": {},
+          "phase": "warm"
+        },
+        {
+          "status": 200,
+          "location": null,
+          "bytes": 10585,
+          "ttfb": 4.2,
+          "total": 4.8,
+          "serverTiming": {},
+          "phase": "warm"
+        },
+        {
+          "status": 200,
+          "location": null,
+          "bytes": 10585,
+          "ttfb": 3.5,
+          "total": 4.1,
+          "serverTiming": {},
+          "phase": "warm"
+        },
+        {
+          "status": 200,
+          "location": null,
+          "bytes": 10585,
+          "ttfb": 3.7,
+          "total": 4.3,
+          "serverTiming": {},
+          "phase": "warm"
+        },
+        {
+          "status": 200,
+          "location": null,
+          "bytes": 10585,
+          "ttfb": 3.7,
+          "total": 4.2,
+          "serverTiming": {},
+          "phase": "warm"
+        }
+      ]
+    },
+    {
+      "route": "/blocked",
+      "status": 200,
+      "location": null,
+      "bytes": 20607,
+      "first": {
+        "ttfb": 4.1,
+        "total": 4.9,
+        "serverTiming": {}
+      },
+      "warm": {
+        "ttfb": {
+          "n": 6,
+          "min": 3.1,
+          "median": 3.5,
+          "p95": 4.4,
+          "max": 4.4,
+          "mean": 3.6
+        },
+        "total": {
+          "n": 6,
+          "min": 3.8,
+          "median": 4.2,
+          "p95": 5,
+          "max": 5,
+          "mean": 4.3
+        },
+        "serverTiming": {}
+      },
+      "samples": [
+        {
+          "status": 200,
+          "location": null,
+          "bytes": 20607,
+          "ttfb": 4.1,
+          "total": 4.9,
+          "serverTiming": {},
+          "phase": "first"
+        },
+        {
+          "status": 200,
+          "location": null,
+          "bytes": 20607,
+          "ttfb": 3.2,
+          "total": 3.8,
+          "serverTiming": {},
+          "phase": "warm"
+        },
+        {
+          "status": 200,
+          "location": null,
+          "bytes": 20607,
+          "ttfb": 3.1,
+          "total": 4.5,
+          "serverTiming": {},
+          "phase": "warm"
+        },
+        {
+          "status": 200,
+          "location": null,
+          "bytes": 20607,
+          "ttfb": 3.6,
+          "total": 4.1,
+          "serverTiming": {},
+          "phase": "warm"
+        },
+        {
+          "status": 200,
+          "location": null,
+          "bytes": 20607,
+          "ttfb": 4.4,
+          "total": 5,
+          "serverTiming": {},
+          "phase": "warm"
+        },
+        {
+          "status": 200,
+          "location": null,
+          "bytes": 20607,
+          "ttfb": 3.7,
+          "total": 4.3,
+          "serverTiming": {},
+          "phase": "warm"
+        },
+        {
+          "status": 200,
+          "location": null,
+          "bytes": 20607,
+          "ttfb": 3.3,
+          "total": 3.9,
+          "serverTiming": {},
+          "phase": "warm"
+        }
+      ]
+    },
+    {
+      "route": "/version",
+      "status": 200,
+      "location": null,
+      "bytes": 26,
+      "first": {
+        "ttfb": 3.6,
+        "total": 4.1,
+        "serverTiming": {}
+      },
+      "warm": {
+        "ttfb": {
+          "n": 6,
+          "min": 2.9,
+          "median": 3.3,
+          "p95": 3.5,
+          "max": 3.5,
+          "mean": 3.2
+        },
+        "total": {
+          "n": 6,
+          "min": 3.3,
+          "median": 3.9,
+          "p95": 4.4,
+          "max": 4.4,
+          "mean": 3.9
+        },
+        "serverTiming": {}
+      },
+      "samples": [
+        {
+          "status": 200,
+          "location": null,
+          "bytes": 26,
+          "ttfb": 3.6,
+          "total": 4.1,
+          "serverTiming": {},
+          "phase": "first"
+        },
+        {
+          "status": 200,
+          "location": null,
+          "bytes": 26,
+          "ttfb": 3.1,
+          "total": 4.4,
+          "serverTiming": {},
+          "phase": "warm"
+        },
+        {
+          "status": 200,
+          "location": null,
+          "bytes": 26,
+          "ttfb": 3.3,
+          "total": 3.9,
+          "serverTiming": {},
+          "phase": "warm"
+        },
+        {
+          "status": 200,
+          "location": null,
+          "bytes": 26,
+          "ttfb": 3.3,
+          "total": 3.8,
+          "serverTiming": {},
+          "phase": "warm"
+        },
+        {
+          "status": 200,
+          "location": null,
+          "bytes": 26,
+          "ttfb": 3.2,
+          "total": 3.6,
+          "serverTiming": {},
+          "phase": "warm"
+        },
+        {
+          "status": 200,
+          "location": null,
+          "bytes": 26,
+          "ttfb": 3.5,
+          "total": 4.4,
+          "serverTiming": {},
+          "phase": "warm"
+        },
+        {
+          "status": 200,
+          "location": null,
+          "bytes": 26,
+          "ttfb": 2.9,
+          "total": 3.3,
+          "serverTiming": {},
+          "phase": "warm"
+        }
+      ]
+    },
+    {
+      "route": "/",
+      "status": 307,
+      "location": "/login",
+      "bytes": 6,
+      "first": {
+        "ttfb": 3,
+        "total": 3.2,
+        "serverTiming": {}
+      },
+      "warm": {
+        "ttfb": {
+          "n": 6,
+          "min": 1.8,
+          "median": 2,
+          "p95": 3.3,
+          "max": 3.3,
+          "mean": 2.2
+        },
+        "total": {
+          "n": 6,
+          "min": 1.9,
+          "median": 2.1,
+          "p95": 3.4,
+          "max": 3.4,
+          "mean": 2.3
+        },
+        "serverTiming": {}
+      },
+      "samples": [
+        {
+          "status": 307,
+          "location": "/login",
+          "bytes": 6,
+          "ttfb": 3,
+          "total": 3.2,
+          "serverTiming": {},
+          "phase": "first"
+        },
+        {
+          "status": 307,
+          "location": "/login",
+          "bytes": 6,
+          "ttfb": 3.3,
+          "total": 3.4,
+          "serverTiming": {},
+          "phase": "warm"
+        },
+        {
+          "status": 307,
+          "location": "/login",
+          "bytes": 6,
+          "ttfb": 2.1,
+          "total": 2.3,
+          "serverTiming": {},
+          "phase": "warm"
+        },
+        {
+          "status": 307,
+          "location": "/login",
+          "bytes": 6,
+          "ttfb": 1.8,
+          "total": 1.9,
+          "serverTiming": {},
+          "phase": "warm"
+        },
+        {
+          "status": 307,
+          "location": "/login",
+          "bytes": 6,
+          "ttfb": 1.8,
+          "total": 1.9,
+          "serverTiming": {},
+          "phase": "warm"
+        },
+        {
+          "status": 307,
+          "location": "/login",
+          "bytes": 6,
+          "ttfb": 1.9,
+          "total": 2,
+          "serverTiming": {},
+          "phase": "warm"
+        },
+        {
+          "status": 307,
+          "location": "/login",
+          "bytes": 6,
+          "ttfb": 2,
+          "total": 2.1,
+          "serverTiming": {},
+          "phase": "warm"
+        }
+      ]
+    },
+    {
+      "route": "/purchases",
+      "status": 307,
+      "location": "/login",
+      "bytes": 6,
+      "first": {
+        "ttfb": 2.1,
+        "total": 2.3,
+        "serverTiming": {}
+      },
+      "warm": {
+        "ttfb": {
+          "n": 6,
+          "min": 1.7,
+          "median": 2,
+          "p95": 2.1,
+          "max": 2.1,
+          "mean": 1.9
+        },
+        "total": {
+          "n": 6,
+          "min": 1.8,
+          "median": 2.1,
+          "p95": 2.2,
+          "max": 2.2,
+          "mean": 2
+        },
+        "serverTiming": {}
+      },
+      "samples": [
+        {
+          "status": 307,
+          "location": "/login",
+          "bytes": 6,
+          "ttfb": 2.1,
+          "total": 2.3,
+          "serverTiming": {},
+          "phase": "first"
+        },
+        {
+          "status": 307,
+          "location": "/login",
+          "bytes": 6,
+          "ttfb": 2.1,
+          "total": 2.2,
+          "serverTiming": {},
+          "phase": "warm"
+        },
+        {
+          "status": 307,
+          "location": "/login",
+          "bytes": 6,
+          "ttfb": 2.1,
+          "total": 2.2,
+          "serverTiming": {},
+          "phase": "warm"
+        },
+        {
+          "status": 307,
+          "location": "/login",
+          "bytes": 6,
+          "ttfb": 1.8,
+          "total": 1.8,
+          "serverTiming": {},
+          "phase": "warm"
+        },
+        {
+          "status": 307,
+          "location": "/login",
+          "bytes": 6,
+          "ttfb": 1.8,
+          "total": 1.9,
+          "serverTiming": {},
+          "phase": "warm"
+        },
+        {
+          "status": 307,
+          "location": "/login",
+          "bytes": 6,
+          "ttfb": 2.1,
+          "total": 2.2,
+          "serverTiming": {},
+          "phase": "warm"
+        },
+        {
+          "status": 307,
+          "location": "/login",
+          "bytes": 6,
+          "ttfb": 1.7,
+          "total": 1.8,
+          "serverTiming": {},
+          "phase": "warm"
+        }
+      ]
+    },
+    {
+      "route": "/ledger",
+      "status": 307,
+      "location": "/login",
+      "bytes": 6,
+      "first": {
+        "ttfb": 1.6,
+        "total": 1.7,
+        "serverTiming": {}
+      },
+      "warm": {
+        "ttfb": {
+          "n": 6,
+          "min": 1.6,
+          "median": 1.8,
+          "p95": 1.8,
+          "max": 1.8,
+          "mean": 1.7
+        },
+        "total": {
+          "n": 6,
+          "min": 1.7,
+          "median": 1.9,
+          "p95": 1.9,
+          "max": 1.9,
+          "mean": 1.8
+        },
+        "serverTiming": {}
+      },
+      "samples": [
+        {
+          "status": 307,
+          "location": "/login",
+          "bytes": 6,
+          "ttfb": 1.6,
+          "total": 1.7,
+          "serverTiming": {},
+          "phase": "first"
+        },
+        {
+          "status": 307,
+          "location": "/login",
+          "bytes": 6,
+          "ttfb": 1.6,
+          "total": 1.7,
+          "serverTiming": {},
+          "phase": "warm"
+        },
+        {
+          "status": 307,
+          "location": "/login",
+          "bytes": 6,
+          "ttfb": 1.8,
+          "total": 1.9,
+          "serverTiming": {},
+          "phase": "warm"
+        },
+        {
+          "status": 307,
+          "location": "/login",
+          "bytes": 6,
+          "ttfb": 1.8,
+          "total": 1.9,
+          "serverTiming": {},
+          "phase": "warm"
+        },
+        {
+          "status": 307,
+          "location": "/login",
+          "bytes": 6,
+          "ttfb": 1.6,
+          "total": 1.7,
+          "serverTiming": {},
+          "phase": "warm"
+        },
+        {
+          "status": 307,
+          "location": "/login",
+          "bytes": 6,
+          "ttfb": 1.8,
+          "total": 1.9,
+          "serverTiming": {},
+          "phase": "warm"
+        },
+        {
+          "status": 307,
+          "location": "/login",
+          "bytes": 6,
+          "ttfb": 1.8,
+          "total": 1.9,
+          "serverTiming": {},
+          "phase": "warm"
+        }
+      ]
+    },
+    {
+      "route": "/payments",
+      "status": 307,
+      "location": "/login",
+      "bytes": 6,
+      "first": {
+        "ttfb": 1.9,
+        "total": 2,
+        "serverTiming": {}
+      },
+      "warm": {
+        "ttfb": {
+          "n": 6,
+          "min": 1.8,
+          "median": 2,
+          "p95": 2.5,
+          "max": 2.5,
+          "mean": 2.1
+        },
+        "total": {
+          "n": 6,
+          "min": 1.9,
+          "median": 2.1,
+          "p95": 2.6,
+          "max": 2.6,
+          "mean": 2.2
+        },
+        "serverTiming": {}
+      },
+      "samples": [
+        {
+          "status": 307,
+          "location": "/login",
+          "bytes": 6,
+          "ttfb": 1.9,
+          "total": 2,
+          "serverTiming": {},
+          "phase": "first"
+        },
+        {
+          "status": 307,
+          "location": "/login",
+          "bytes": 6,
+          "ttfb": 2,
+          "total": 2.1,
+          "serverTiming": {},
+          "phase": "warm"
+        },
+        {
+          "status": 307,
+          "location": "/login",
+          "bytes": 6,
+          "ttfb": 1.8,
+          "total": 1.9,
+          "serverTiming": {},
+          "phase": "warm"
+        },
+        {
+          "status": 307,
+          "location": "/login",
+          "bytes": 6,
+          "ttfb": 1.9,
+          "total": 2,
+          "serverTiming": {},
+          "phase": "warm"
+        },
+        {
+          "status": 307,
+          "location": "/login",
+          "bytes": 6,
+          "ttfb": 2.4,
+          "total": 2.5,
+          "serverTiming": {},
+          "phase": "warm"
+        },
+        {
+          "status": 307,
+          "location": "/login",
+          "bytes": 6,
+          "ttfb": 2.5,
+          "total": 2.6,
+          "serverTiming": {},
+          "phase": "warm"
+        },
+        {
+          "status": 307,
+          "location": "/login",
+          "bytes": 6,
+          "ttfb": 1.8,
+          "total": 1.9,
+          "serverTiming": {},
+          "phase": "warm"
+        }
+      ]
+    },
+    {
+      "route": "/stores",
+      "status": 307,
+      "location": "/login",
+      "bytes": 6,
+      "first": {
+        "ttfb": 1.8,
+        "total": 1.9,
+        "serverTiming": {}
+      },
+      "warm": {
+        "ttfb": {
+          "n": 6,
+          "min": 1.8,
+          "median": 2.1,
+          "p95": 2.4,
+          "max": 2.4,
+          "mean": 2.1
+        },
+        "total": {
+          "n": 6,
+          "min": 1.9,
+          "median": 2.2,
+          "p95": 2.5,
+          "max": 2.5,
+          "mean": 2.2
+        },
+        "serverTiming": {}
+      },
+      "samples": [
+        {
+          "status": 307,
+          "location": "/login",
+          "bytes": 6,
+          "ttfb": 1.8,
+          "total": 1.9,
+          "serverTiming": {},
+          "phase": "first"
+        },
+        {
+          "status": 307,
+          "location": "/login",
+          "bytes": 6,
+          "ttfb": 1.8,
+          "total": 1.9,
+          "serverTiming": {},
+          "phase": "warm"
+        },
+        {
+          "status": 307,
+          "location": "/login",
+          "bytes": 6,
+          "ttfb": 1.8,
+          "total": 1.9,
+          "serverTiming": {},
+          "phase": "warm"
+        },
+        {
+          "status": 307,
+          "location": "/login",
+          "bytes": 6,
+          "ttfb": 2.1,
+          "total": 2.2,
+          "serverTiming": {},
+          "phase": "warm"
+        },
+        {
+          "status": 307,
+          "location": "/login",
+          "bytes": 6,
+          "ttfb": 2.4,
+          "total": 2.5,
+          "serverTiming": {},
+          "phase": "warm"
+        },
+        {
+          "status": 307,
+          "location": "/login",
+          "bytes": 6,
+          "ttfb": 2.2,
+          "total": 2.3,
+          "serverTiming": {},
+          "phase": "warm"
+        },
+        {
+          "status": 307,
+          "location": "/login",
+          "bytes": 6,
+          "ttfb": 2.1,
+          "total": 2.2,
+          "serverTiming": {},
+          "phase": "warm"
+        }
+      ]
+    },
+    {
+      "route": "/reports",
+      "status": 307,
+      "location": "/login",
+      "bytes": 6,
+      "first": {
+        "ttfb": 2,
+        "total": 2.1,
+        "serverTiming": {}
+      },
+      "warm": {
+        "ttfb": {
+          "n": 6,
+          "min": 1.8,
+          "median": 2,
+          "p95": 2.4,
+          "max": 2.4,
+          "mean": 2
+        },
+        "total": {
+          "n": 6,
+          "min": 1.9,
+          "median": 2.1,
+          "p95": 2.5,
+          "max": 2.5,
+          "mean": 2.2
+        },
+        "serverTiming": {}
+      },
+      "samples": [
+        {
+          "status": 307,
+          "location": "/login",
+          "bytes": 6,
+          "ttfb": 2,
+          "total": 2.1,
+          "serverTiming": {},
+          "phase": "first"
+        },
+        {
+          "status": 307,
+          "location": "/login",
+          "bytes": 6,
+          "ttfb": 1.8,
+          "total": 1.9,
+          "serverTiming": {},
+          "phase": "warm"
+        },
+        {
+          "status": 307,
+          "location": "/login",
+          "bytes": 6,
+          "ttfb": 1.9,
+          "total": 2,
+          "serverTiming": {},
+          "phase": "warm"
+        },
+        {
+          "status": 307,
+          "location": "/login",
+          "bytes": 6,
+          "ttfb": 1.8,
+          "total": 1.9,
+          "serverTiming": {},
+          "phase": "warm"
+        },
+        {
+          "status": 307,
+          "location": "/login",
+          "bytes": 6,
+          "ttfb": 2,
+          "total": 2.1,
+          "serverTiming": {},
+          "phase": "warm"
+        },
+        {
+          "status": 307,
+          "location": "/login",
+          "bytes": 6,
+          "ttfb": 2.3,
+          "total": 2.5,
+          "serverTiming": {},
+          "phase": "warm"
+        },
+        {
+          "status": 307,
+          "location": "/login",
+          "bytes": 6,
+          "ttfb": 2.4,
+          "total": 2.5,
+          "serverTiming": {},
+          "phase": "warm"
+        }
+      ]
+    },
+    {
+      "route": "/purchases/new",
+      "status": 307,
+      "location": "/login",
+      "bytes": 6,
+      "first": {
+        "ttfb": 2.2,
+        "total": 2.3,
+        "serverTiming": {}
+      },
+      "warm": {
+        "ttfb": {
+          "n": 6,
+          "min": 1.8,
+          "median": 1.9,
+          "p95": 2,
+          "max": 2,
+          "mean": 1.9
+        },
+        "total": {
+          "n": 6,
+          "min": 1.9,
+          "median": 2,
+          "p95": 2.1,
+          "max": 2.1,
+          "mean": 2
+        },
+        "serverTiming": {}
+      },
+      "samples": [
+        {
+          "status": 307,
+          "location": "/login",
+          "bytes": 6,
+          "ttfb": 2.2,
+          "total": 2.3,
+          "serverTiming": {},
+          "phase": "first"
+        },
+        {
+          "status": 307,
+          "location": "/login",
+          "bytes": 6,
+          "ttfb": 1.8,
+          "total": 1.9,
+          "serverTiming": {},
+          "phase": "warm"
+        },
+        {
+          "status": 307,
+          "location": "/login",
+          "bytes": 6,
+          "ttfb": 1.8,
+          "total": 2,
+          "serverTiming": {},
+          "phase": "warm"
+        },
+        {
+          "status": 307,
+          "location": "/login",
+          "bytes": 6,
+          "ttfb": 1.8,
+          "total": 2,
+          "serverTiming": {},
+          "phase": "warm"
+        },
+        {
+          "status": 307,
+          "location": "/login",
+          "bytes": 6,
+          "ttfb": 1.9,
+          "total": 2,
+          "serverTiming": {},
+          "phase": "warm"
+        },
+        {
+          "status": 307,
+          "location": "/login",
+          "bytes": 6,
+          "ttfb": 2,
+          "total": 2.1,
+          "serverTiming": {},
+          "phase": "warm"
+        },
+        {
+          "status": 307,
+          "location": "/login",
+          "bytes": 6,
+          "ttfb": 2,
+          "total": 2.1,
+          "serverTiming": {},
+          "phase": "warm"
+        }
+      ]
+    },
+    {
+      "route": "/settings",
+      "status": 307,
+      "location": "/login",
+      "bytes": 6,
+      "first": {
+        "ttfb": 1.9,
+        "total": 2,
+        "serverTiming": {}
+      },
+      "warm": {
+        "ttfb": {
+          "n": 6,
+          "min": 1.6,
+          "median": 1.8,
+          "p95": 2.1,
+          "max": 2.1,
+          "mean": 1.8
+        },
+        "total": {
+          "n": 6,
+          "min": 1.7,
+          "median": 1.9,
+          "p95": 2.2,
+          "max": 2.2,
+          "mean": 1.9
+        },
+        "serverTiming": {}
+      },
+      "samples": [
+        {
+          "status": 307,
+          "location": "/login",
+          "bytes": 6,
+          "ttfb": 1.9,
+          "total": 2,
+          "serverTiming": {},
+          "phase": "first"
+        },
+        {
+          "status": 307,
+          "location": "/login",
+          "bytes": 6,
+          "ttfb": 1.8,
+          "total": 1.9,
+          "serverTiming": {},
+          "phase": "warm"
+        },
+        {
+          "status": 307,
+          "location": "/login",
+          "bytes": 6,
+          "ttfb": 1.8,
+          "total": 1.9,
+          "serverTiming": {},
+          "phase": "warm"
+        },
+        {
+          "status": 307,
+          "location": "/login",
+          "bytes": 6,
+          "ttfb": 2.1,
+          "total": 2.2,
+          "serverTiming": {},
+          "phase": "warm"
+        },
+        {
+          "status": 307,
+          "location": "/login",
+          "bytes": 6,
+          "ttfb": 1.7,
+          "total": 1.8,
+          "serverTiming": {},
+          "phase": "warm"
+        },
+        {
+          "status": 307,
+          "location": "/login",
+          "bytes": 6,
+          "ttfb": 1.7,
+          "total": 1.8,
+          "serverTiming": {},
+          "phase": "warm"
+        },
+        {
+          "status": 307,
+          "location": "/login",
+          "bytes": 6,
+          "ttfb": 1.6,
+          "total": 1.7,
+          "serverTiming": {},
+          "phase": "warm"
+        }
+      ]
+    }
+  ],
+  "supabase": [
+    {
+      "label": "auth_health",
+      "status": 200,
+      "rtt": {
+        "n": 7,
+        "min": 53.1,
+        "median": 57.1,
+        "p95": 276.2,
+        "max": 276.2,
+        "mean": 88.4
+      }
+    },
+    {
+      "label": "rest_stores_head",
+      "status": 200,
+      "rtt": {
+        "n": 7,
+        "min": 50.5,
+        "median": 66.7,
+        "p95": 678.4,
+        "max": 678.4,
+        "mean": 171.4
+      }
+    }
+  ]
+}

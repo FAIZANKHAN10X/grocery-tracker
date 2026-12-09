@@ -18,6 +18,7 @@ import {
   getLedgerOpenData,
   getPurchases,
   getPurchaseDetail,
+  updatePurchase,
 } from "./purchases";
 import { getPayments } from "./payments";
 import { settlePurchases } from "./ledger";
@@ -603,6 +604,42 @@ describe("getPurchaseDetail", () => {
     if (!result.ok) return;
     expect(result.data?.purchase.id).toBe("p1");
     expect(result.data?.payments).toHaveLength(1);
+  });
+});
+
+describe("updatePurchase — server-client reads", () => {
+  it("uses the injected client for the existing read, write and reload", async () => {
+    let row = makeDbPurchase("p1", {
+      amount_paid: 60,
+      balance_remaining: 40,
+      notes: null,
+    });
+    let reads = 0;
+    let writes = 0;
+
+    const q: Record<string, unknown> = {};
+    const chain = () => q;
+    q.select = chain;
+    q.eq = chain;
+    q.update = (patch: Record<string, unknown>) => {
+      writes += 1;
+      row = { ...row, ...patch };
+      return q;
+    };
+    q.maybeSingle = () => {
+      reads += 1;
+      return Promise.resolve({ data: row, error: null });
+    };
+
+    const client = { from: () => q } as unknown as SupabaseClient;
+
+    const result = await updatePurchase("p1", { notes: "updated" }, client);
+
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.data.notes).toBe("updated");
+    expect(reads).toBe(2);
+    expect(writes).toBe(1);
   });
 });
 

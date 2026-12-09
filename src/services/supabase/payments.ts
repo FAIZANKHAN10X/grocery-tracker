@@ -142,7 +142,7 @@ export async function getPayments(
         );
       }
 
-      const dbRows = await fetchPaymentsByIds(ids) as unknown as (DbPayment & { purchases: DbPurchase | null })[];
+      const dbRows = await fetchPaymentsByIds(ids, db) as unknown as (DbPayment & { purchases: DbPurchase | null })[];
       const list: PaymentWithDetails[] = dbRows.map((r) => {
         const rowAny = r as unknown as DbPayment & { purchases: DbPurchase | null };
         const payment = mapPayment(rowAny as DbPayment);
