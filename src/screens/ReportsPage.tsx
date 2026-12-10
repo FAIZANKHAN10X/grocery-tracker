@@ -50,7 +50,7 @@ export function ReportsPage({
     "This month";
 
   return (
-    <Page>
+    <Page className="velto-page">
       <PageHeader
         title="Reports"
         subtitle="Where your grocery money goes"
@@ -58,7 +58,7 @@ export function ReportsPage({
 
       <SegmentedControl
         ariaLabel="Date range"
-        className="mb-5"
+        className="velto-report-range mb-5"
         options={DATE_RANGE_OPTIONS}
         value={range}
         onChange={setRange}
@@ -112,15 +112,15 @@ function ReportView({
   const mixTotal = mix.reduce((total, row) => total + row.count, 0);
 
   return (
-    <>
-      <section className="mb-5">
-        <div className="px-1">
-          <p className="text-[12px] font-semibold uppercase tracking-wide text-ink-muted">
+    <div className="velto-report-grid">
+      <section className="velto-receipt">
+        <div>
+          <p className="text-[13px] font-semibold text-ink-muted">
             Spent · {rangeLabel}
           </p>
           <Money
             amount={summary.totalSpent}
-            className="mt-1 block text-[clamp(2.25rem,11vw,3.25rem)] text-ink"
+            className="velto-display mt-3"
           />
           <p className="mt-1.5 text-[15px] text-ink-muted">
             {summary.purchaseCount}{" "}
@@ -128,7 +128,7 @@ function ReportView({
           </p>
         </div>
 
-        <dl className="mt-4 grid grid-cols-3 divide-x divide-line rounded-[var(--radius-xl)] bg-surface py-3 max-[374px]:grid-cols-1 max-[374px]:divide-x-0 max-[374px]:divide-y">
+        <dl className="velto-note mt-5 grid grid-cols-3 divide-x divide-line py-1 max-[374px]:grid-cols-1 max-[374px]:divide-x-0 max-[374px]:divide-y">
           <Metric label="Paid">
             <Money
               amount={summary.totalPaid}
@@ -251,7 +251,7 @@ function ReportView({
                   className="mt-2.5 h-1.5 overflow-hidden rounded-full bg-surface-sunken"
                 >
                   <div
-                    className="h-full rounded-full bg-brand-600"
+                    className="h-full rounded-full bg-success"
                     style={{
                       width: `${
                         maxStoreSpend > 0
@@ -291,7 +291,7 @@ function ReportView({
           </ul>
         </Group>
       ) : null}
-    </>
+    </div>
   );
 }
 

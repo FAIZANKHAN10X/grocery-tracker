@@ -31,6 +31,10 @@ No dependency versions changed in this phase.
 | `npm test` | PASS — 88 tests |
 | `npm run build` | PASS — route table unchanged |
 
-## Pending manual step — NOT performed
+## v5.0.0 Vercel resolution
 
-The Vercel project setting is unchanged. To run 24.x in production, the project owner must set **Settings → General → Node.js Version → 24.x** in the Vercel dashboard. This was intentionally left untouched: no live project configuration change or deployment is authorized.
+`package.json` declares `"engines": { "node": "24.x" }`. Current Vercel
+documentation says a valid `engines.node` major overrides the project Node.js
+selection, so the dashboard does not need a separate change. Verify the actual
+build's Node version in its Vercel log. The project setting and a deployment
+were not inspected or changed for this release preparation.

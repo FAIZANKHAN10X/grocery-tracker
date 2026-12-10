@@ -218,19 +218,19 @@ export function AddPurchasePage() {
   }
 
   return (
-    <Page>
+    <Page className="velto-page">
       <ScreenHeader
         title="New purchase"
         subtitle="Log a shopping trip like a receipt"
       />
 
       <form
-        className="flex flex-col gap-5"
+        className="velto-compose"
         onSubmit={handleSubmit}
         aria-busy={submitting || undefined}
         noValidate
       >
-        <Group label="Trip" bodyClassName="space-y-3 p-4">
+        <Group label="Trip" className="!mb-0" bodyClassName="space-y-3 p-4">
           <Input
             label="Date"
             name="date"
@@ -285,7 +285,7 @@ export function AddPurchasePage() {
           />
         </Group>
 
-        <Group label="Items">
+        <Group label="Items" className="velto-compose-items !mb-0">
           {items.length === 0 ? (
             <p className="px-4 py-5 text-sm leading-snug text-ink-muted">
               No items yet. Add groceries below — each line becomes part of the
@@ -413,7 +413,7 @@ export function AddPurchasePage() {
           </div>
         </Group>
 
-        <Group label="Payment" bodyClassName="space-y-4 p-4">
+        <Group label="Payment" className="velto-compose-payment !mb-0" bodyClassName="space-y-4 p-4">
           <div className="flex items-start justify-between gap-3">
             <div className="min-w-0">
               <p className="text-[12px] font-medium text-ink-muted">
@@ -421,7 +421,7 @@ export function AddPurchasePage() {
               </p>
               <Money
                 amount={totalAmount}
-                className="mt-1 block text-[2rem] font-semibold tracking-[-0.02em] text-ink"
+                className="velto-display mt-1"
               />
               <p className="mt-0.5 text-[12px] text-ink-subtle">
                 {items.length === 0
@@ -487,7 +487,7 @@ export function AddPurchasePage() {
           ) : null}
         </Group>
 
-        <div className="sticky bottom-[var(--bottom-nav-clearance)] z-20 space-y-2 pt-1">
+        <div className="velto-compose-submit sticky bottom-[var(--bottom-nav-clearance)] z-20 space-y-2 pt-1">
           {formError ? (
             <p
               className="rounded-[var(--radius-md)] bg-danger-soft px-3 py-2.5 text-sm font-medium text-danger"
@@ -500,6 +500,7 @@ export function AddPurchasePage() {
             type="submit"
             fullWidth
             size="lg"
+            className="velto-cta"
             disabled={submitting || items.length === 0 || !ready}
           >
             {submitting ? "Saving…" : "Save purchase"}

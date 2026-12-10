@@ -65,10 +65,10 @@ export function AIFunctionsPanel({
                 <span className="flex size-8 items-center justify-center rounded-xl bg-ink text-surface shadow-sm">
                   <Sparkles className="size-4" aria-hidden />
                 </span>
-                <h2 id={titleId} className="text-[17px] font-semibold tracking-tight text-ink">
+                <h2 id={titleId} className="text-[23px] font-semibold leading-tight tracking-tight text-ink">
                   AI Functions
                 </h2>
-                <span className="rounded-full border border-brand-200 bg-brand-50 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-brand-700">
+                <span className="rounded-full bg-brand-50 px-2 py-0.5 text-[10px] font-bold text-brand-700">
                   Upcoming
                 </span>
               </div>
@@ -88,13 +88,13 @@ export function AIFunctionsPanel({
         </div>
 
         <div className="flex-1 overflow-y-auto overscroll-contain px-4 py-4 sm:px-5">
-          <ul className="space-y-3">
+          <ul className="divide-y divide-line border-y border-line">
             {FEATURES.map((f) => (
               <li
                 key={f.title}
-                className="flex gap-3 rounded-[var(--radius-lg)] bg-surface-sunken px-3.5 py-3.5 transition-colors"
+                className="velto-row flex items-start gap-3 py-3.5"
               >
-                <span className="flex size-9 shrink-0 items-center justify-center rounded-[var(--radius-md)] bg-surface text-ink-muted">
+                <span className="velto-tile">
                   <f.icon className="size-4" aria-hidden />
                 </span>
                 <div className="min-w-0">

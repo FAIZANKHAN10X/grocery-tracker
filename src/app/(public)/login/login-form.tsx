@@ -1,10 +1,11 @@
 "use client";
 
+import { ShoppingBasket } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Button, Card } from "@/components/ui";
+import { Button } from "@/components/ui";
 import { GoogleIcon } from "@/components/auth/GoogleIcon";
-import { BrandMark } from "@/components/layout/BrandMark";
+
 import { useAuth } from "@/contexts/AuthProvider";
 import { useDocumentTitle } from "@/hooks/useDocumentTitle";
 
@@ -35,49 +36,51 @@ export function LoginForm() {
 
   if (loading || user) {
     return (
-      <main className="flex min-h-dvh items-center justify-center px-4">
+      <main className="velto-theme velto-public grid place-items-center">
         <p className="text-sm text-ink-muted">Loading…</p>
       </main>
     );
   }
 
   return (
-    <main className="flex min-h-dvh flex-col items-center justify-center px-4 py-10">
-      <Card className="w-full max-w-sm animate-pop space-y-6 text-center">
-        <div className="flex flex-col items-center gap-3">
-          <BrandMark className="size-16 drop-shadow-md" />
-          <div>
-            <h1 className="text-2xl font-extrabold tracking-tight text-ink">
-              Grocery Tracker
-            </h1>
-            <p className="mt-1.5 text-sm text-ink-muted">
-              Track purchases, credit, and payments. Signed in securely with
-              Google.
+    <main className="velto-theme velto-public">
+      <div className="velto-public-frame">
+        <p className="velto-public-brand">
+          <span className="velto-brand-icon"><ShoppingBasket size={18} strokeWidth={1.65} aria-hidden /></span>
+          Grocery Tracker
+        </p>
+        <div className="velto-public-grid">
+          <section className="velto-forest velto-public-hero">
+            <h1>Your groceries, in view.</h1>
+            <p className="velto-minor max-w-sm text-sm leading-relaxed">
+              Track purchases, see what you owe, and keep your payments in one place.
             </p>
-          </div>
+          </section>
+          <section className="velto-public-paper" aria-labelledby="sign-in-title">
+            <h2 id="sign-in-title" className="text-[23px] font-semibold tracking-tight text-ink">Sign in</h2>
+            <p className="mt-2 mb-5 text-sm leading-relaxed text-ink-muted">
+              Use your Google account to open your private grocery ledger.
+            </p>
+
+            {error ? (
+              <p className="mb-4 rounded-[var(--radius-md)] bg-danger-soft px-3 py-2 text-sm text-danger" role="alert">
+                {error}
+              </p>
+            ) : null}
+
+            <Button
+              type="button"
+              fullWidth
+              disabled={busy}
+              onClick={() => void handleGoogle()}
+              className="velto-cta gap-3"
+            >
+              {!busy ? <GoogleIcon className="size-5 shrink-0" /> : null}
+              {busy ? "Redirecting…" : "Continue with Google"}
+            </Button>
+          </section>
         </div>
-
-        {error ? (
-          <p
-            className="rounded-[var(--radius-md)] bg-danger-soft px-3 py-2 text-left text-sm text-danger"
-            role="alert"
-          >
-            {error}
-          </p>
-        ) : null}
-
-        <Button
-          type="button"
-          variant="secondary"
-          fullWidth
-          disabled={busy}
-          onClick={() => void handleGoogle()}
-          className="gap-3 bg-surface font-semibold text-ink shadow-sm hover:bg-surface-muted"
-        >
-          {!busy ? <GoogleIcon className="size-5 shrink-0" /> : null}
-          {busy ? "Redirecting…" : "Continue with Google"}
-        </Button>
-      </Card>
+      </div>
     </main>
   );
 }

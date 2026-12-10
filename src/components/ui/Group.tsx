@@ -20,11 +20,11 @@ export function Group({
   bodyClassName?: string;
 }) {
   return (
-    <section className={cn("mb-5", className)}>
+    <section className={cn("velto-group mb-5", className)}>
       {label || action ? (
-        <div className="mb-2 flex min-h-6 items-center justify-between gap-2 px-1">
+        <div className="velto-group-head mb-2 flex min-h-6 items-center justify-between gap-2 px-1">
           {label ? (
-            <h2 className="text-[12px] font-semibold uppercase tracking-wide text-ink-muted">
+            <h2 className="velto-group-title text-[12px] font-semibold uppercase tracking-wide text-ink-muted">
               {label}
             </h2>
           ) : (
@@ -35,7 +35,7 @@ export function Group({
       ) : null}
       <div
         className={cn(
-          "overflow-hidden rounded-[var(--radius-xl)] bg-surface",
+          "velto-group-body overflow-hidden rounded-[var(--radius-xl)] bg-surface",
           bodyClassName,
         )}
       >

@@ -6,9 +6,8 @@ The rendered [Velto prototype](https://newminds.studio/velto-app) is the primary
 visual reference for Home and future screen work. The
 [illustrated case study](https://newminds.studio/concept-velto) explains its
 financial hierarchy and interactions. The approved Grocery Tracker
-implementation below is canonical. Apply it to other screens as each screen is
-approved. The System Ledger sections that follow describe the earlier surfaces
-still in use across the app.
+implementation below is canonical. The rest of the app extends the approved
+Home hierarchy and shared dock with layouts built around each task.
 
 ### Visual language
 
@@ -83,190 +82,52 @@ remain unverified.
 
 | Reference | Files |
 |---|---|
-| Theme, typography, geometry, materials | [Home styles](src/home.css) owns the approved `--home-*` values and Manrope declarations. [Local fonts](public/fonts) contains the font assets and license. |
+| Theme, typography, geometry, materials | [Home styles](src/home.css) own the approved `--home-*` values and Manrope declarations. [Application styles](src/velto.css) apply the same palette to the remaining screens and shared overlays. [Local fonts](public/fonts) contains the font assets and license. |
 | Financial hierarchy and responsive composition | [DashboardPage](src/screens/DashboardPage.tsx) renders the balance, period control, attention list, and recent trips. [HomeHeader](src/components/home/HomeHeader.tsx), [HomePurchaseRow](src/components/home/HomePurchaseRow.tsx), and [HomeDataSkeleton](src/components/skeletons/PageSkeletons.tsx) show the matching components and loading anatomy. |
 | Shared financial display and filters | [Money](src/components/ui/Money.tsx) and [SegmentedControl](src/components/ui/SegmentedControl.tsx) own the accessible rendering and interaction contracts. |
 | Shared shell and dock | [AppLayout](src/layouts/AppLayout.tsx) owns the shell. [BottomNav](src/components/layout/BottomNav.tsx) owns navigation, [DockMaterial](src/components/layout/DockMaterial.tsx) owns the optical filter and its eligibility gate, and the dock section in [index.css](src/index.css) owns styling and fallbacks. [useElasticNav](src/hooks/useElasticNav.ts) and [dockMotion](src/utils/dockMotion.ts) own motion and geometry. |
 
-## System Ledger on screens awaiting migration
-
-**System Ledger** is an iOS 27–inspired operating surface, not a skin of iOS.
-It borrows the native ideas that make a utility app feel trustworthy — grouped
-insets, large titles, a collapsing scroll edge, tabular money — and uses none
-of the decorative ones. There is no warm paper, no brand gradient, no
-decorative glass, no bento grid, and no persistent brand bar.
-
-The product is used one-handed, often immediately after a shop. The hierarchy
-is therefore ruthless: what is still owed, what was spent and paid this period,
-which trips need attention, and what happened recently. Brand lives in the
-app icon, sign-in and Settings — not in the working surface. The mark itself is
-a white basket on the cobalt squircle, so the icon and the interaction tint are
-the same blue.
-
-## Palette
-
-Semantic tokens only (`--gt-*`, mapped through `@theme inline`). Never use raw
-Tailwind palette classes in screens.
-
-| Token | Light | Dark | Role |
-|---|---|---|---|
-| surface-muted | `#f2f2f7` | `#000000` | app canvas |
-| surface | `#ffffff` | `#1c1c1e` | grouped rows, cards |
-| surface-sunken | `#e5e5ea` | `#2c2c2e` | fields, wells, segmented track |
-| ink | `#000000` | `#ffffff` | primary text |
-| ink-muted | `#545458` | `#c7c7cc` | secondary text (≥4.5:1) |
-| ink-subtle | `#6c6c70` | `#8e8e93` | meta text (≥4.5:1) |
-| line / line-strong | `rgb(60 60 67 / .29)` / `.42` | `rgb(84 84 88 / .6)` / `.78` | dividers |
-| brand-600 | `#0f4fb5` | `#8ab4ff` | the one interaction tint |
-| brand-50 | `#eef3fc` | `#101a2c` | tinted fills |
-| success | `#1b7434` / soft `#e8f3eb` | `#30d158` / soft `#1e3425` | settled, paid |
-| warning | `#b25000` / soft `#f7eee5` | `#ff9f0a` / soft `#3c2e1b` | owed, due, partial |
-| danger | `#d70015` / soft `#fbe7e9` | `#ff6961` / soft `#3c2727` | destructive, error |
-
-Cobalt was chosen over ink blue after testing: `#0f4fb5` keeps 7.48:1 on white
-and 6.71:1 on canvas while reading as a contemporary blue rather than archival
-navy. Status colour is never the only signal: every badge carries a dot and a
-label, and the hero carries a label plus dot.
-
-Foreground pairs were contrast-tested in both themes. Lowest normal-text pair
-is `ink-subtle` on light canvas at 4.69:1; all other text pairs are ≥5.1:1.
-Solid `brand-600` takes white text at 7.48:1 (light) and dark ink at 9.05:1
-(dark). Warning and danger text on their soft fills stay ≥4.5:1.
-
-## Type
-
-System stack only: `-apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI",
-Roboto, sans-serif`. This is deliberate — a utility app should use the platform
-voice, and a packaged display face was reading as a training default.
-
-- **Screen title**: 2rem → 2.25rem, weight 700, tracking −0.03em.
-- **Body**: 15px with 1.4–1.5 leading; row titles 14px/500; meta 12–13px.
-- **Section labels**: 12px, 600, uppercase, tracking-wide, solid `ink-muted`.
-- **Money display** (`@utility money-display`): weight 700, tracking −0.04em,
-  tabular numerals, line-height 1.05. `Money` splits the paise at `0.7em` so
-  decimals stay attached and legible without becoming a superscript. Tight
-  inline metrics can opt out of the split so the paise stay full-size. The full
-  formatted string is exposed once to assistive tech.
-- All currency goes through `formatCurrency` (INR, en-IN grouping, 2 decimals).
-
-## Surfaces and shape
-
-Light: white grouped rows on `#f2f2f7`; dark: `#1c1c1e` rows around true black.
-Rows are opaque. Divider rhythm comes from a 1px inset rule aligned to the row
-text (`--group-divider-inset`, default 16px), never from low-opacity text.
-
-Radius is meaning, not decoration:
-
-- `--radius-sm` 12px — rows and small tiles
-- `--radius-md` 14px — fields, controls
-- `--radius-lg` 20px — inner wells
-- `--radius-xl` 24px — grouped containers
-- `--radius-2xl` 34px — sheet top corners
-- `--radius-full` — pills, segmented thumbs, buttons
-
-Elevation is flat by default: `--shadow-card: none`. Shadows exist only where
-something floats: the segmented thumb (`--shadow-thumb`), the dock
-(`--dock-depth`) and sheets (`--shadow-float`). No card uses a border plus a
-shadow.
-
-## Chrome and the scroll-edge signature
-
-System Ledger screens start with a large content title via `PageHeader` or
-`ScreenHeader`. The approved Home has its own wordmark and heading.
-
-**Ledger scroll edge.** The outstanding balance condenses into a compact
-scroll-edge toolbar. `ScreenHeader` renders:
-
-- the large title in normal flow;
-- a fixed, 48px frosted toolbar that fades in once the title scrolls out;
-- two IntersectionObserver sentinels 24px apart, so condensing and expanding
-  have hysteresis and cannot flicker at the threshold;
-- no scroll listener, no rAF, no React render per frame — a single class
-  toggle drives opacity only;
-- `aria-hidden` on the compact bar, because the large title and the hero
-  already carry the same information (no duplicated accessible title).
-
-The compact bar prints its amount in solid `ink`, not the status tone: the bar
-sits over moving frosted content, and `ink`/`ink-muted` stay AA over the worst
-realistic composite. The status colour stays on the hero, where the background
-is known.
-
-The toolbar has its own frost recipe. It paints an opaque fallback before
-applying `backdrop-filter: blur(16px) saturate(160%)` at 82% white / 85% dark.
-`prefers-reduced-transparency: reduce` swaps in the opaque surface and removes
-the filter. `prefers-contrast: more` strengthens text and divider tokens.
-
 ## Screen compositions
 
-Every screen inherits the tokens but earns its own composition. No screen is a
-recoloured copy of another, and no page is a grid of identical cards.
+| Screen | Composition |
+|---|---|
+| Purchases and Payments | A sage search and filter well precedes a continuous, date-grouped history on mobile. Desktop places the well beside the history. Keep day totals and row amounts right aligned and expose text labels for settlement states. |
+| Purchase detail | A white or dark-green receipt leads with the total, status, paid and remaining. A dashed rule separates the amounts. Items and payment history form the working column beside the receipt on desktop. |
+| Add purchase | Trip, items and payment follow the receipt-building order on mobile. Desktop puts the payment summary beside the composer. The existing save control clears the dock. |
+| Credit ledger | A forest balance panel anchors the outstanding amount and period. Open trips carry selectable rows with visible amounts and settlement status. The bulk payment control clears the dock. |
+| Stores | Search sits in a sage well. Store monograms, trip counts, spending and outstanding amounts form a divided directory. |
+| Reports | The selected-range amount leads the reading surface. Payment mix and ranked store bars use the existing data, with direct labels and exact values. Open credit links back to the ledger. |
+| Settings | Account and appearance occupy one column on desktop. Integration health, destinations and support occupy the other. AI Functions opens in the shared sheet and labels upcoming capabilities. |
+| Sign-in, blocked and offline | The brand line leads into a forest context panel and a separate action surface. The same hierarchy stacks on mobile. Keep the Google, WhatsApp and reload actions explicit. |
 
-- **Ledger**: the same balance anchor as Home, but selection-first. The
-  outstanding total, a Select control, a selection card (count, selected due,
-  page/all actions), ledger rows with owed amount and status, total/paid beneath,
-  a settlement bar fixed above the dock, and the existing pager.
-- **Purchases**: title, one integrated filter surface (search + range + status),
-  consecutive date sections with day totals, money-forward rows, compact pager.
-- **Purchase detail**: receipt anatomy — date eyebrow, store title, full total,
-  paid/remaining split, grouped line items with a total footer, payment history,
-  and a sticky pay CTA carrying the remaining amount.
-- **Add / edit purchase**: native grouped form (Trip, Items, Payment), a receipt
-  composer with live line total, and a sticky save control above the dock.
-- **Payments**: chronological date groups with negative day totals, store/note
-  meta, success-toned money, and the same paging contract.
-- **Stores**: one grouped list; `Monogram` for every store; trips, spend and owed
-  amount come only from denormalized store fields.
-- **Reports**: period hero + three metrics, payment mix with labelled rows,
-  ranked store bars, and open credit. Figures come from the report service only.
-- **Settings**: inset grouped sections; appearance stays a stacked block;
-  integrations keep their own container; AI is a standard row with a badge;
-  sign-out sits last.
+Phone pages use 22px gutters and one column. Screens that benefit from a work
+column split at 850px and stay within 1104px. Each screen uses the existing
+route and data contracts. Integrations and AI Functions remain inside Settings.
+Edit purchase, record payment and confirmation states use the existing overlays.
 
-Density rule: section labels 12px, row titles 15px/500, row money 15px/600, hero
-money `clamp(2.25rem, 11vw, 3.25rem)` so long INR values survive 320px. Lists use
-`grouped-list` dividers; surfaces stay opaque and flat.
+## Shared components and states
 
-## Motion
-
-Motion communicates state, continuity and press feedback; it never decorates.
-The elastic dock keeps its own spring integrator and `--ease-spring`.
-Everything else uses short, interruptible conventional curves:
-
-- `--ease-out-quart` (entrances, list/bars), `--ease-out-quint`, and
-  `--ease-drawer: cubic-bezier(.32,.72,0,1)` for sheets (decelerates, no
-  overshoot). `--ease-spring` is reserved for the dock and the login card.
-- `--duration-press: 90ms`, `--duration-fast: 150ms`,
-  `--duration-base: 220ms`, `--duration-sheet: 300ms`.
-
-Interaction rules:
-
-- **Press** (`.tap`): scale to `0.96` in 90ms, release in 150ms, composed on the
-  individual `scale` property so it never fights a component's `transform`.
-  Colours transition on the same clock. Hit-target geometry is untouched.
-- **Rows**: tonal `active` feedback with a 60ms press duration; no compression
-  of full-width rows.
-- **Segmented control**: a transform-only thumb positioned by percentages.
-  Rapid selections retarget from the current computed transform; no measuring,
-  no width animation, radiogroup semantics unchanged.
-- **Sheets**: 150ms backdrop fade plus a 300ms decelerating rise, `backwards`
-  fill so no transform lingers. Dismissal is immediate because sheets unmount
-  on close; deferring unmount to animate exit would keep form state, focus
-  restoration and the scroll lock alive past the close signal.
-- **Ledger selection**: the selection card fades in over 4px and the fixed
-  settlement bar rises from the dock edge; the check mark pops in. No row is
-  animated during filtering, paging or selection.
-- **Loading**: the refresh dim uses 220ms `--ease-standard`; skeleton pulses
-  are `motion-safe`. No double entrance animation when data replaces a
-  skeleton.
-- **Route changes** have no page-wide entrance. Content paints immediately: a
-  transformed wrapper would trap the Ledger's fixed bar, and fading from zero
-  after a skeleton reads as a flash.
-
-Only transform, scale and opacity animate. There is no animated blur, no
-continuous idle loop, no new rAF driver, no layout-property animation, and no
-new dependency. `prefers-reduced-motion: reduce` removes movement (page, sheet,
-selection, rise, check, thumb, press scale) while keeping colour/opacity state
-feedback.
+- **Headings and money.** Use one page title and sentence-case section titles.
+  Use the shared `Money` component for Indian grouping, exact paise and the
+  accessible amount. Split and mute the paise for display amounts. Keep them
+  full-size for compact rows and let extreme values wrap within their column.
+- **Surfaces.** Use solid forest with subtle contours for the lead balance,
+  flat sage for context and filters, and a quiet paper surface for receipts.
+  Use outline Lucide glyphs on tonal tiles and single dividers between history
+  rows. Keep presentation tokens scoped to the app surfaces and portals.
+- **Controls.** Volt marks the principal purchase, payment or entry action.
+  Use quieter secondary actions and explicit text for destructive and
+  financial states. The shared segmented control keeps its keyboard behavior.
+  Confirmations center on desktop and sit at the safe bottom edge on mobile.
+- **Loading, empty and error.** Skeletons reuse the screen grid, panel shapes
+  and row silhouettes. Empty and error messages use a compact tile, specific
+  text and the existing recovery action. Keep loading announcements and busy
+  states.
+- **Motion.** Keep the existing easing, focus and scroll-lock contracts.
+  Sheets move in once and close immediately. The compact scroll-edge header
+  retains its two observers and opacity transition. Its CSS frost has its own
+  opaque fallback. Reduced motion disables entrance and press transforms
+  according to the existing component rules.
 
 ### Elastic dock contract
 
@@ -298,34 +159,12 @@ page, a route change and keyboard focus restore the dock. All five
 destinations remain usable in the compact state. A plain retap of the
 active link scrolls to the top and modified clicks keep browser behavior.
 
-## Components
-
-- **ScreenHeader**: large title, optional signature, fixed frosted compact bar.
-- **PageHeader**: large title + subtitle + optional action; one `<h1>` per screen.
-- **Group**: 24px opaque container with an inset divider list (`grouped-list`).
-- **Money**: INR display with split paise and one accessible full string.
-- **Monogram**: the one store/purchase monogram — a tinted circle with initials,
-  fixed brand tint so stores, receipts and report rows read as one system.
-- **Button**: pill; primary cobalt fill; secondary sunken fill; ghost tinted text.
-- **Card**: flat 24px surface, no border or shadow; use `Group` for lists.
-- **StatCard**: tonal block for period stats, not for the Home hero.
-- **StatusBadge**: tonal pill with a dot and a label; credit uses solid amber.
-- **Input / Select**: filled sunken field, 14px radius, focus ring on brand.
-- **SegmentedControl**: sunken pill track with a transform-only raised thumb.
-- **BottomNav** uses the approved dock material hierarchy and elastic geometry.
-- **Sheets / dialogs**: `rounded-t-[var(--radius-2xl)]`, 150ms backdrop fade +
-  300ms decelerating rise, 44px controls, focus trap and restore. Dismissal is
-  immediate; nothing waits on an exit animation.
-
 ## Accessibility
 
-- 44 × 44 CSS px minimum for interactive targets.
-- WCAG AA in both themes for every text pair, including status text.
-- Status never relies on colour alone: dot + label.
-- One accessible title per screen; the compact toolbar is `aria-hidden`.
-- Visible focus on dialogs, segmented controls, dock cells and forms.
-- Reduced motion and reduced transparency are honoured.
-- No low-opacity text for supporting financial information.
+Keep a visible focus treatment, 44px control targets, text labels alongside
+status color, and a readable amount in either theme. Preserve route and dialog
+names, keyboard focus restoration, and safe-area clearance. The dock material
+hierarchy governs transparency and higher-contrast preferences.
 
 ## Installed app
 
@@ -344,9 +183,9 @@ adds launch and lifecycle behaviour only; it never changes screen composition.
   id so a long-lived page can notice a new deployment.
 - **Startup**: no splash screen, startup animation or artificial delay.
   `ThemeScript` runs before paint and applies the stored light/dark preference
-  to `<html>` and every `theme-color` meta, so the status bar matches the
-  canvas from the first frame. The manifest colours remain the platform
-  fallback because it cannot read the in-app preference.
+  to `<html>` and every `theme-color` meta. The browser receives its theme
+  color from the existing platform tokens. Velto surfaces draw their own
+  canvas, and the manifest colors provide the install-time fallback.
 - **Safe areas and viewport**: `viewport-fit=cover`, `env(safe-area-inset-*)`
   on the app shell, `dvh` sizing and the dock clearance. Geometry follows
   the viewport. The dock's browser check controls material eligibility.

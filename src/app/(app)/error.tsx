@@ -10,7 +10,7 @@ export default function AppError({
   reset: () => void;
 }) {
   return (
-    <div className="px-4 py-10">
+    <div className="velto-page mx-auto px-4 py-10">
       <ErrorState
         title="Something went wrong"
         message={error.message || "An unexpected error occurred. Try again."}

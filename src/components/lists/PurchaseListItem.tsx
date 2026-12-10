@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { AppHref } from "@/types/routes";
-import { Check } from "lucide-react";
+import { Check, ChevronRight, ReceiptText, ShoppingBag } from "lucide-react";
 import type { Purchase, PurchaseWithStore } from "@/types";
 import { Money, StatusBadge } from "@/components/ui";
 import { formatCurrency, formatShortDate } from "@/utils/format";
@@ -146,6 +146,7 @@ export function PurchaseListItem({
     );
 
   const pad = "px-4 py-3.5 text-left";
+  const Icon = variant === "ledger" ? ReceiptText : ShoppingBag;
 
   if (selectable && onToggleSelect) {
     return (
@@ -155,7 +156,7 @@ export function PurchaseListItem({
           aria-pressed={selected}
           onClick={onToggleSelect}
           className={cn(
-            "flex w-full items-start gap-3 transition-colors active:duration-[60ms] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand-600 hover:bg-surface-muted active:bg-surface-sunken",
+            "velto-list-select flex w-full items-start gap-3 transition-colors active:duration-[60ms] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand-600 hover:bg-surface-muted active:bg-surface-sunken",
             pad,
           )}
         >
@@ -172,7 +173,7 @@ export function PurchaseListItem({
               <Check className="animate-check size-3.5" strokeWidth={3} />
             ) : null}
           </span>
-          {body}
+          <div className="min-w-0 flex-1">{body}</div>
         </button>
       </li>
     );
@@ -184,11 +185,13 @@ export function PurchaseListItem({
         <Link
           href={to}
           className={cn(
-            "block transition-colors active:duration-[60ms] hover:bg-surface-muted active:bg-surface-sunken",
+            "velto-list-link transition-colors active:duration-[60ms] hover:bg-surface-muted active:bg-surface-sunken",
             pad,
           )}
         >
-          {body}
+          <span className="velto-tile" aria-hidden><Icon size={18} strokeWidth={1.6} /></span>
+          <div className="min-w-0 flex-1">{body}</div>
+          <ChevronRight className="shrink-0 text-ink-subtle" size={15} strokeWidth={1.5} aria-hidden />
         </Link>
       </li>
     );

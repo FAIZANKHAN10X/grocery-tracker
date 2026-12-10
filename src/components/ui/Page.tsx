@@ -34,7 +34,7 @@ export function PageHeader({
   return (
     <header
       className={cn(
-        "mb-4 flex items-start justify-between gap-3 text-left sm:mb-5",
+        "velto-heading mb-4 flex items-start justify-between gap-3 text-left sm:mb-5",
         className,
       )}
     >

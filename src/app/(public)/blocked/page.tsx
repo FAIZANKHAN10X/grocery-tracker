@@ -10,9 +10,9 @@ import {
   MessageCircle,
   Receipt,
   ShieldCheck,
+  ShoppingBasket,
 } from "lucide-react";
-import { BrandMark } from "@/components/layout/BrandMark";
-import { Card } from "@/components/ui";
+
 import { useAuth } from "@/contexts/AuthProvider";
 import { useDocumentTitle } from "@/hooks/useDocumentTitle";
 
@@ -64,7 +64,7 @@ function WhatsAppCta() {
       href={WHATSAPP_URL}
       target="_blank"
       rel="noopener noreferrer"
-      className="tap inline-flex h-12 w-full items-center justify-center gap-3 rounded-full border border-line bg-surface px-5 shadow-[var(--shadow-card)] hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600"
+      className="velto-cta tap inline-flex min-h-12 w-full items-center justify-center gap-3 px-5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600"
     >
       <span
         aria-hidden
@@ -72,7 +72,7 @@ function WhatsAppCta() {
       >
         <MessageCircle className="size-4" strokeWidth={2.5} />
       </span>
-      <span className="text-sm font-semibold text-ink sm:text-base">
+      <span className="text-sm font-bold">
         Message on WhatsApp
       </span>
     </a>
@@ -85,107 +85,58 @@ export default function BlockedPage() {
   const email = user?.email;
 
   return (
-    <main className="min-h-dvh">
-      <header className="mx-auto flex w-full max-w-lg items-center gap-2.5 px-4 pt-safe pt-4">
-        <BrandMark className="size-9 drop-shadow-sm" />
-        <p className="text-[15px] font-bold tracking-tight text-ink">
+    <main className="velto-theme velto-public">
+      <div className="velto-public-frame">
+        <p className="velto-public-brand">
+          <span className="velto-brand-icon"><ShoppingBasket size={18} strokeWidth={1.65} aria-hidden /></span>
           Grocery Tracker
         </p>
-      </header>
 
-      <div className="animate-slide-up mx-auto w-full max-w-lg px-4 pb-12">
-        {/* Hero */}
-        <section className="pt-8 text-left sm:pt-12">
-          <h1 className="text-[1.75rem] font-extrabold leading-tight tracking-tight text-ink sm:text-4xl">
-            Want to use Grocery&nbsp;Tracker?
-          </h1>
-          <p className="mt-3 text-base leading-relaxed text-ink-muted">
-            Keep your grocery shopping, purchases, spending, and payment
-            history organized in one simple place.
-          </p>
-
-          <p className="money-display mt-6 text-4xl text-ink sm:text-5xl">
-            $9
-            <span className="ml-1 align-middle text-base font-semibold tracking-normal text-ink-muted">
-              / month
-            </span>
-          </p>
-
-          <div className="mt-5">
-            <WhatsAppCta />
-          </div>
-          <p className="mt-2.5 text-xs leading-5 text-ink-subtle">
-            Access is currently approval-only. Message me on WhatsApp and
-            I&apos;ll get your account approved and help you get started.
-          </p>
-        </section>
-
-        {/* Features */}
-        <section className="mt-10">
-          <h2 className="mb-3 px-1 text-[11px] font-semibold uppercase tracking-wider text-ink-subtle">
-            What you get
-          </h2>
-          <div className="grid gap-2 sm:grid-cols-2 sm:gap-3">
-            {FEATURES.map((feature) => (
-              <Card key={feature.title} padding="sm" className="text-left">
-                <span className="flex size-8 items-center justify-center rounded-lg bg-brand-50 text-brand-700">
-                  <span className="[&_svg]:size-4">{feature.icon}</span>
-                </span>
-                <p className="mt-2.5 text-sm font-semibold text-ink">
-                  {feature.title}
-                </p>
-                <p className="mt-1 text-xs leading-5 text-ink-muted">
-                  {feature.description}
-                </p>
-              </Card>
-            ))}
-          </div>
-        </section>
-
-        {/* Pricing */}
-        <section className="mt-10">
-          <h2 className="mb-3 px-1 text-[11px] font-semibold uppercase tracking-wider text-ink-subtle">
-            Pricing
-          </h2>
-          <Card className="flex items-center justify-between gap-4 text-left">
-            <div>
-              <p className="text-sm font-semibold text-ink">Grocery Tracker</p>
-              <p className="mt-0.5 text-xs text-ink-muted">
-                Approval-only access. One private account.
-              </p>
-            </div>
-            <p className="money-display shrink-0 text-3xl text-ink">
-              $9
-              <span className="align-middle text-xs font-semibold tracking-normal text-ink-muted">
-                {" "}
-                / mo
-              </span>
+        <div className="velto-public-grid">
+          <section className="velto-forest velto-public-hero">
+            <h1>Request access</h1>
+            <p className="velto-minor max-w-sm text-sm">
+              Access to Grocery Tracker is approved individually.
             </p>
-          </Card>
-        </section>
+            <p className="money-display mt-1 text-4xl">
+              $9
+              <span className="velto-minor ml-1 text-sm font-semibold tracking-normal">/ month</span>
+            </p>
+          </section>
 
-        {/* Final CTA */}
-        <section className="mt-10 space-y-2.5 text-left">
-          <WhatsAppCta />
-          <p className="px-1 text-xs leading-5 text-ink-subtle">
-            Approval is handled manually, usually with a quick chat.
-          </p>
-        </section>
+          <section className="velto-public-paper" aria-labelledby="access-title">
+            <h2 id="access-title" className="text-[22px] font-semibold tracking-tight text-ink">Get approved</h2>
+            <p className="mt-2 mb-5 text-sm leading-relaxed text-ink-muted">
+              Message us on WhatsApp to request access and get help setting up your account.
+            </p>
+            <WhatsAppCta />
 
-        {/* Wrong-account exit */}
-        <section className="mt-10 border-t border-line pt-5 text-center">
-          <p className="text-xs leading-5 text-ink-subtle">
-            {email ? (
-              <>
-                Signed in as{" "}
-                <span className="font-medium text-ink-muted">{email}</span>.
-                This account is not approved yet.
-              </>
-            ) : (
-              "The signed-in Google account is not approved yet."
-            )}
-          </p>
-          <SignOutLink />
+            <div className="mt-5 border-t border-line pt-4">
+              <p className="text-xs leading-5 text-ink-muted">
+                {email ? (
+                  <>Signed in as <span className="font-semibold text-ink [overflow-wrap:anywhere]">{email}</span>. This account is awaiting approval.</>
+                ) : (
+                  "The signed-in Google account is awaiting approval."
+                )}
+              </p>
+              <SignOutLink />
+            </div>
+          </section>
+        </div>
+
+        <section className="velto-public-features mt-9" aria-labelledby="access-features-title">
+          <h2 id="access-features-title" className="mb-3 text-[21px] font-semibold tracking-tight">What you get</h2>
+          <ul className="grid gap-x-9 sm:grid-cols-2">
+            {FEATURES.map(feature => (
+              <li key={feature.title} className="flex items-start gap-3 border-t border-line py-3.5">
+                <span className="velto-tile [&_svg]:size-4" aria-hidden>{feature.icon}</span>
+                <div>
+                  <p className="text-sm font-semibold">{feature.title}</p>
+                  <p className="mt-1 text-xs leading-relaxed text-ink-muted">{feature.description}</p>
+                </div>
+              </li>
+            ))}
+          </ul>
         </section>
       </div>
     </main>

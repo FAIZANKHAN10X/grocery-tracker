@@ -142,7 +142,7 @@ export function CreditLedgerPage({
   }
 
   return (
-    <Page>
+    <Page className="velto-page">
       <ScreenHeader
         title="Credit ledger"
         subtitle="Trips you still owe money on"
@@ -156,208 +156,215 @@ export function CreditLedgerPage({
         }
       />
 
-      <SegmentedControl
-        ariaLabel="Date range"
-        className="mb-5"
-        options={DATE_RANGE_OPTIONS}
-        value={range}
-        onChange={(next) => {
-          setRange(next);
-          setPage(0);
-          if (selecting) exitSelectionMode();
-        }}
-      />
+      <div className="velto-split">
+        <div>
+          <SegmentedControl
+            ariaLabel="Date range"
+            className="mb-5"
+            options={DATE_RANGE_OPTIONS}
+            value={range}
+            onChange={(next) => {
+              setRange(next);
+              setPage(0);
+              if (selecting) exitSelectionMode();
+            }}
+          />
 
-      {resultNote ? (
-        <p
-          className="mb-4 rounded-[var(--radius-md)] bg-success-soft px-3 py-2.5 text-sm font-medium text-success"
-          role="status"
-        >
-          {resultNote}
-        </p>
-      ) : null}
+          {resultNote ? (
+            <p
+              className="mb-4 rounded-[var(--radius-md)] bg-success-soft px-3 py-2.5 text-sm font-medium text-success"
+              role="status"
+            >
+              {resultNote}
+            </p>
+          ) : null}
 
-      {openCount > 0 ? (
-        <section className="mb-5">
-          <div className="mb-2 flex min-h-6 items-center justify-between gap-2 px-1">
-            <h2 className="text-[12px] font-semibold uppercase tracking-wide text-ink-muted">
-              Outstanding
-            </h2>
-            {!selecting ? (
-              <Button
-                size="sm"
-                variant="ghost"
-                className="-my-2 min-h-11"
-                onClick={() => {
-                  setResultNote(null);
-                  setSelecting(true);
-                }}
-              >
-                Select
-              </Button>
-            ) : null}
-          </div>
-
-          {selecting ? (
-            <div className="animate-selection rounded-[var(--radius-xl)] bg-surface p-4">
-              <div className="flex items-start justify-between gap-3">
-                <div className="min-w-0">
-                  <p className="text-[13px] font-medium text-ink-muted">
-                    {selectedCount} of {openCount} selected · {selectedOnPage}{" "}
-                    on this page
-                  </p>
-                  <Money
-                    amount={totalDue}
-                    className="mt-1 block text-[2rem] text-ink"
-                  />
-                </div>
-                <Button
-                  size="sm"
-                  variant="ghost"
-                  className="min-h-11 shrink-0"
-                  onClick={exitSelectionMode}
-                >
-                  Done
-                </Button>
-              </div>
-
-              <div className="mt-3 flex flex-wrap gap-2">
-                {allSelected ? (
+          {openCount > 0 ? (
+            <section className="mb-5">
+              <div className="mb-2 flex min-h-6 items-center justify-between gap-2 px-1">
+                <h2 className="velto-section-title">
+                  Outstanding
+                </h2>
+                {!selecting ? (
                   <Button
                     size="sm"
-                    variant="secondary"
-                    className="min-h-11"
-                    onClick={() => setSelectedIds(new Set())}
-                  >
-                    Clear selection
-                  </Button>
-                ) : (
-                  <>
-                    <Button
-                      size="sm"
-                      variant="secondary"
-                      className="min-h-11"
-                      disabled={
-                        pageIds.length === 0 ||
-                        selectedOnPage === pageIds.length
-                      }
-                      onClick={selectPage}
-                    >
-                      Select page
-                    </Button>
-                    <Button
-                      size="sm"
-                      variant="secondary"
-                      className="min-h-11"
-                      onClick={selectAll}
-                    >
-                      Select all {openCount}
-                    </Button>
-                  </>
-                )}
-              </div>
-            </div>
-          ) : (
-            <div className="px-1">
-              <Money
-                amount={totalOwing}
-                className="block text-[clamp(2.25rem,11vw,3.25rem)] text-warning"
-              />
-              <p className="mt-1.5 text-[15px] text-ink-muted">
-                Across {openCount} open {openCount === 1 ? "trip" : "trips"}
-              </p>
-            </div>
-          )}
-        </section>
-      ) : null}
-
-      <div className={selecting ? "pb-24" : undefined}>
-        <AsyncContent
-          state={ledger}
-          loadingLabel="Loading ledger…"
-          loadingFallback={<LedgerDataSkeleton />}
-          emptyTitle="You're all clear"
-          emptyDescription="No open credit right now. Paid trips leave this list automatically."
-          emptyActionLabel="View purchases"
-          onEmptyAction={() => router.push("/purchases")}
-        >
-        {(ledgerData) => (
-          <>
-            <div className="mb-2 flex items-center justify-between gap-2 px-1">
-              <h2 className="text-[12px] font-semibold uppercase tracking-wide text-ink-muted">
-                Open trips
-              </h2>
-              <span className="text-[12px] font-medium text-ink-muted">
-                {ledgerData.openCount}{" "}
-                {ledgerData.openCount === 1 ? "trip" : "trips"}
-              </span>
-            </div>
-
-            <div className="overflow-hidden rounded-[var(--radius-xl)] bg-surface">
-              <ul className="grouped-list">
-                {ledgerData.items.map((item) => (
-                  <PurchaseListItem
-                    key={item.id}
-                    purchase={item}
-                    variant="ledger"
-                    to={selecting ? undefined : `/purchases/${item.id}`}
-                    selectable={selecting}
-                    selected={selectedIds.has(item.id)}
-                    onToggleSelect={() => {
+                    variant="ghost"
+                    className="-my-2 min-h-11"
+                    onClick={() => {
                       setResultNote(null);
-                      setBarError(null);
-                      setSelectedIds((prev) => toggleId(prev, item.id));
+                      setSelecting(true);
                     }}
-                  />
-                ))}
-              </ul>
-            </div>
-
-            {ledgerData.openCount > 0 ? (
-              <div className="mt-4 flex items-center justify-between gap-3 px-1">
-                <span className="text-[12px] leading-snug text-ink-muted">
-                  {ledgerData.items.length === 0
-                    ? 0
-                    : ledgerData.page * ledgerData.pageSize + 1}
-                  –
-                  {Math.min(
-                    ledgerData.page * ledgerData.pageSize +
-                      ledgerData.items.length,
-                    ledgerData.openCount,
-                  )}{" "}
-                  of {ledgerData.openCount} · Page {ledgerData.page + 1} of{" "}
-                  {Math.max(
-                    1,
-                    Math.ceil(ledgerData.openCount / ledgerData.pageSize),
-                  )}
-                </span>
-                <div className="flex shrink-0 gap-1">
-                  <Button
-                    size="sm"
-                    variant="secondary"
-                    className="min-h-11"
-                    disabled={ledgerData.page === 0}
-                    onClick={() => setPage((p) => Math.max(0, p - 1))}
                   >
-                    Prev
+                    Select
                   </Button>
-                  <Button
-                    size="sm"
-                    variant="secondary"
-                    className="min-h-11"
-                    disabled={!ledgerData.hasMore}
-                    onClick={() => setPage((p) => p + 1)}
-                  >
-                    Next
-                  </Button>
-                </div>
+                ) : null}
               </div>
-            ) : null}
-          </>
-        )}
-        </AsyncContent>
-      </div>
 
+              {selecting ? (
+                <div className="velto-note animate-selection">
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="min-w-0">
+                      <p className="text-[13px] font-medium text-ink-muted">
+                        {selectedCount} of {openCount} selected · {selectedOnPage}{" "}
+                        on this page
+                      </p>
+                      <Money
+                        amount={totalDue}
+                        className="mt-1 block text-[2rem] text-ink"
+                      />
+                    </div>
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      className="min-h-11 shrink-0"
+                      onClick={exitSelectionMode}
+                    >
+                      Done
+                    </Button>
+                  </div>
+
+                  <div className="mt-3 flex flex-wrap gap-2">
+                    {allSelected ? (
+                      <Button
+                        size="sm"
+                        variant="secondary"
+                        className="min-h-11"
+                        onClick={() => setSelectedIds(new Set())}
+                      >
+                        Clear selection
+                      </Button>
+                    ) : (
+                      <>
+                        <Button
+                          size="sm"
+                          variant="secondary"
+                          className="min-h-11"
+                          disabled={
+                            pageIds.length === 0 ||
+                            selectedOnPage === pageIds.length
+                          }
+                          onClick={selectPage}
+                        >
+                          Select page
+                        </Button>
+                        <Button
+                          size="sm"
+                          variant="secondary"
+                          className="min-h-11"
+                          onClick={selectAll}
+                        >
+                          Select all {openCount}
+                        </Button>
+                      </>
+                    )}
+                  </div>
+                </div>
+              ) : (
+                <div className="velto-forest">
+                  <p className="velto-minor text-[13px] font-medium">
+                  {range === "all" ? "All time" : range === "week" ? "This week" : "This month"}
+                </p>
+                  <Money
+                    amount={totalOwing}
+                    className="velto-display mt-2"
+                  />
+                  <p className="velto-minor mt-2 text-[13px]">
+                    Across {openCount} open {openCount === 1 ? "trip" : "trips"}
+                  </p>
+                </div>
+              )}
+            </section>
+          ) : null}
+
+        </div>
+        <div className={selecting ? "pb-24" : undefined}>
+          <AsyncContent
+            state={ledger}
+            loadingLabel="Loading ledger…"
+            loadingFallback={<LedgerDataSkeleton />}
+            emptyTitle="You're all clear"
+            emptyDescription="No open credit right now. Paid trips leave this list automatically."
+            emptyActionLabel="View purchases"
+            onEmptyAction={() => router.push("/purchases")}
+          >
+          {(ledgerData) => (
+            <>
+              <div className="mb-2 flex items-center justify-between gap-2 px-1">
+                <h2 className="velto-section-title">
+                  Open trips
+                </h2>
+                <span className="text-[12px] font-medium text-ink-muted">
+                  {ledgerData.openCount}{" "}
+                  {ledgerData.openCount === 1 ? "trip" : "trips"}
+                </span>
+              </div>
+
+              <div>
+                <ul className="velto-ledger-list">
+                  {ledgerData.items.map((item) => (
+                    <PurchaseListItem
+                      key={item.id}
+                      purchase={item}
+                      variant="ledger"
+                      to={selecting ? undefined : `/purchases/${item.id}`}
+                      selectable={selecting}
+                      selected={selectedIds.has(item.id)}
+                      onToggleSelect={() => {
+                        setResultNote(null);
+                        setBarError(null);
+                        setSelectedIds((prev) => toggleId(prev, item.id));
+                      }}
+                    />
+                  ))}
+                </ul>
+              </div>
+
+              {ledgerData.openCount > 0 ? (
+                <div className="mt-4 flex items-center justify-between gap-3 px-1">
+                  <span className="text-[12px] leading-snug text-ink-muted">
+                    {ledgerData.items.length === 0
+                      ? 0
+                      : ledgerData.page * ledgerData.pageSize + 1}
+                    –
+                    {Math.min(
+                      ledgerData.page * ledgerData.pageSize +
+                        ledgerData.items.length,
+                      ledgerData.openCount,
+                    )}{" "}
+                    of {ledgerData.openCount} · Page {ledgerData.page + 1} of{" "}
+                    {Math.max(
+                      1,
+                      Math.ceil(ledgerData.openCount / ledgerData.pageSize),
+                    )}
+                  </span>
+                  <div className="flex shrink-0 gap-1">
+                    <Button
+                      size="sm"
+                      variant="secondary"
+                      className="min-h-11"
+                      disabled={ledgerData.page === 0}
+                      onClick={() => setPage((p) => Math.max(0, p - 1))}
+                    >
+                      Prev
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant="secondary"
+                      className="min-h-11"
+                      disabled={!ledgerData.hasMore}
+                      onClick={() => setPage((p) => p + 1)}
+                    >
+                      Next
+                    </Button>
+                  </div>
+                </div>
+              ) : null}
+            </>
+          )}
+          </AsyncContent>
+        </div>
+
+      </div>
       {selecting ? (
         <div
           className={`animate-rise fixed ${BOTTOM_NAV_STICKY_OFFSET} inset-x-0 z-40 px-3 pt-2`}
@@ -380,7 +387,7 @@ export function CreditLedgerPage({
               />
               <Button
                 size="sm"
-                className="min-h-11 shrink-0"
+                className="velto-cta h-auto min-h-11 max-w-[60%] shrink-0 whitespace-normal py-2 [overflow-wrap:anywhere]"
                 disabled={selectedCount === 0 || !payDate || clearing}
                 onClick={() => {
                   setBarError(null);

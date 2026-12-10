@@ -161,7 +161,7 @@ export function Overlay({
   return createPortal(
     <div
       className={cn(
-        "fixed inset-0 z-50 flex items-end justify-center",
+        "velto-theme velto-overlay fixed inset-0 z-50 flex items-end justify-center",
         rootClassName,
       )}
     >

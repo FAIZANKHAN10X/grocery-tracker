@@ -49,7 +49,7 @@ export function SettingsRow({
           aria-hidden
           className={cn(
             "absolute top-0 right-0 h-px bg-line",
-            Icon ? "left-[3.75rem]" : "left-4",
+            Icon ? "left-[4.375rem]" : "left-4",
           )}
         />
       ) : null}
@@ -57,7 +57,7 @@ export function SettingsRow({
       {Icon ? (
         <span
           className={cn(
-            "flex size-8 shrink-0 items-center justify-center rounded-lg",
+            "velto-tile",
             iconBgClassName
               ? iconBgClassName
               : danger
@@ -72,14 +72,14 @@ export function SettingsRow({
       <span className="min-w-0 flex-1">
         <span
           className={cn(
-            "block truncate text-sm",
-            danger ? "font-medium text-danger" : "font-medium text-ink",
+            "block text-sm [overflow-wrap:anywhere]",
+            danger ? "font-semibold text-danger" : "font-semibold text-ink",
           )}
         >
           {label}
         </span>
         {description ? (
-          <span className="mt-0.5 block truncate text-xs text-ink-muted">
+          <span className="mt-0.5 block text-xs [overflow-wrap:anywhere] text-ink-muted">
             {description}
           </span>
         ) : null}
@@ -98,7 +98,7 @@ export function SettingsRow({
   );
 
   const base = cn(
-    "relative flex min-h-[52px] w-full items-center gap-3 px-4 py-2.5 text-left transition-colors active:duration-[60ms]",
+    "relative flex min-h-[64px] w-full items-center gap-3 px-4 py-2.5 text-left transition-colors active:duration-[60ms]",
     interactive &&
       "focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand-600",
     interactive && !danger
@@ -154,7 +154,7 @@ export function SettingsGroup({
 }) {
   return (
     <section className={cn("mb-5", className)}>
-      <h2 className="mb-2 px-1 text-[12px] font-semibold uppercase tracking-wide text-ink-muted">
+      <h2 className="velto-section-title mb-2">
         {label}
       </h2>
       {unboxed ? (

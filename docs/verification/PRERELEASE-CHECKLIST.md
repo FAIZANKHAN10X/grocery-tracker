@@ -1,6 +1,6 @@
 # Pre-release verification checklist
 
-Status: **outstanding — must be completed before release.**
+Status: **outstanding — owner and production checks remain before release.**
 
 These checks require an authenticated browser session and, for the RLS check,
 a second account. They could not be executed under the Phase 0–2 constraints
@@ -332,8 +332,10 @@ non-authenticated browser checks are recorded in `PHASE9-PWA-LIFECYCLE.md`.
 - [ ] `npm run lint` passes.
 - [ ] `npm test` passes, including the manifest/service-worker contracts in
       `src/lib/pwa.test.ts`.
-- [ ] `npm run build` passes and the generated `sw.js?v=` uses the build id,
-      not the release version.
+- [ ] **v5.0.0 hosted build.** The default Turbopack build is blocked on this
+      execution host by a denied local worker port bind. The v5.0.0 Webpack
+      build succeeds; confirm the default `npm run build` in Vercel. See
+      `RELEASE-NOTES-5.0.0.md`.
 - [ ] Route table still contains all nine app routes, `/login`, `/blocked`,
       `/offline`, `/version`, `/auth/session` and `/auth/signout`.
 - [ ] No new dependencies were added.
@@ -359,3 +361,25 @@ Automated checks were executed on 2026-12-09 at `bddb9c1` and are recorded in
 - [ ] Approve the merge, deployment and rollback plan.
 - [ ] Run the post-deploy smoke checklist in
       `PHASE10-FINAL-VERIFICATION.md` §9.
+
+## J. v5.0.0 Velto redesign device checks
+
+The redesign was visually reviewed in simulated Chromium at mobile and desktop
+sizes, in light and dark themes. That does not verify physical-device rendering
+or installed-app behavior. Before release, record device model, OS, browser,
+build SHA and date for these checks:
+
+- [ ] **iOS Safari and installed PWA.** Check the approved Home, all redesigned
+      routes, dock refraction/frost fallback, safe areas, dialogs and forms on a
+      physical iPhone. Verify scroll minimisation/restoration, rapid tab
+      switching, VoiceOver labels and reduced-motion/transparency preferences.
+- [ ] **Android Chrome and installed PWA.** Check the same surfaces on a
+      physical Android device, including dock fallback, long INR amounts,
+      keyboard/sheet behavior, TalkBack and reduced preferences.
+- [ ] **Cross-device contrast and layout.** Check a small phone and a tablet or
+      desktop browser with real account data, including long names and amounts,
+      loading, empty, error, partial-payment and outstanding states.
+- [ ] **Vercel production build.** Confirm the existing Next.js production
+      command (`npm run build`, default Turbopack) completes in the hosted
+      builder and its build log reports Node.js 24.x from `package.json`'s
+      `engines` declaration.

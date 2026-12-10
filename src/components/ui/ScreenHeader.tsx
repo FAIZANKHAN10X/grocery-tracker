@@ -66,7 +66,13 @@ export function ScreenHeader({
       if (entry?.isIntersecting) setCondensed(false);
     });
     const condenseObserver = new IntersectionObserver(([entry]) => {
-      if (entry && !entry.isIntersecting) setCondensed(true);
+      if (
+        entry &&
+        !entry.isIntersecting &&
+        entry.boundingClientRect.bottom <= (entry.rootBounds?.top ?? 0)
+      ) {
+        setCondensed(true);
+      }
     });
 
     expandObserver.observe(expand);
@@ -84,7 +90,7 @@ export function ScreenHeader({
             <div
               aria-hidden="true"
               className={cn(
-                "gt-frosted fixed inset-x-0 top-0 z-30 pt-safe",
+                "velto-theme velto-scroll-header gt-frosted fixed inset-x-0 top-0 z-30 pt-safe",
                 "motion-safe:transition-opacity motion-safe:duration-[var(--duration-base)]",
                 condensed ? "opacity-100" : "pointer-events-none opacity-0",
               )}
@@ -109,7 +115,7 @@ export function ScreenHeader({
           )
         : null}
 
-      <header className={cn("relative mb-4 sm:mb-5", className)}>
+      <header className={cn("velto-heading relative mb-4 sm:mb-5", className)}>
         <div className="pt-0.5 sm:pt-1">
           <h1 className="text-[2rem] font-bold tracking-[-0.03em] text-ink sm:text-[2.25rem]">
             {title}

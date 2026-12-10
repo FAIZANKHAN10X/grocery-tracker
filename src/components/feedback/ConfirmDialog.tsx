@@ -1,6 +1,7 @@
 "use client";
 
 import { useId } from "react";
+import { Check, Trash2 } from "lucide-react";
 import { Button, Overlay } from "@/components/ui";
 
 export function ConfirmDialog({
@@ -35,8 +36,12 @@ export function ConfirmDialog({
       role="alertdialog"
       labelledBy={titleId}
       backdropLabel="Dismiss"
+      rootClassName="sm:items-center sm:p-6"
       panelClassName="w-full max-w-md animate-slide-up rounded-t-[var(--radius-2xl)] bg-surface p-5 shadow-[var(--shadow-float)] sm:rounded-[var(--radius-xl)] pb-[max(1.25rem,env(safe-area-inset-bottom))]"
     >
+      <span className={`velto-tile mb-3 ${danger ? "bg-danger-soft text-danger" : ""}`} aria-hidden>
+        {danger ? <Trash2 size={19} strokeWidth={1.6} /> : <Check size={19} strokeWidth={1.6} />}
+      </span>
       <h2 id={titleId} className="text-lg font-semibold text-ink">
         {title}
       </h2>

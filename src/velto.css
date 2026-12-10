@@ -1,0 +1,508 @@
+/* Shared surfaces for the Velto screens. Home and the dock keep their own styles. */
+.velto-theme,
+.app-shell:has(.velto-page) {
+  --gt-surface-muted: #f4f6f0;
+  --gt-surface: #fcfdf9;
+  --gt-surface-elevated: #fcfdf9;
+  --gt-surface-sunken: #e6ece2;
+  --gt-ink: #142e27;
+  --gt-ink-muted: #51655b;
+  --gt-ink-subtle: #5f7066;
+  --gt-line: #d6e0d3;
+  --gt-line-strong: #73897a;
+  --gt-brand-50: #e5eddc;
+  --gt-brand-100: #d9e8cf;
+  --gt-brand-500: #4d765b;
+  --gt-brand-600: #2d6244;
+  --gt-brand-700: #244e38;
+  --gt-brand-800: #193d2e;
+  --gt-on-brand: #f4f8ef;
+  --gt-success: #356149;
+  --gt-success-soft: #e4eee1;
+  --gt-warning: #80511f;
+  --gt-warning-soft: #f4ecda;
+  --gt-danger: #a02732;
+  --gt-danger-soft: #f9e8e6;
+  --gt-info: #2d6244;
+  --gt-info-soft: #e5eddc;
+  --gt-glass: rgb(244 246 240 / 94%);
+  --gt-glass-fallback: #f4f6f0;
+  --gt-glass-edge: #d6e0d3;
+  --gt-overlay: rgb(13 33 24 / 48%);
+  --velto-sage: #e1eace;
+  --velto-forest: #142f28;
+  --velto-on-forest: #f1f7ec;
+  --velto-forest-muted: #c0d0c1;
+  --velto-volt: #d5fc65;
+}
+
+.dark :is(.velto-theme, .app-shell:has(.velto-page)) {
+  --gt-surface-muted: #101d18;
+  --gt-surface: #192a21;
+  --gt-surface-elevated: #203228;
+  --gt-surface-sunken: #263b30;
+  --gt-ink: #edf3e8;
+  --gt-ink-muted: #adbeaf;
+  --gt-ink-subtle: #a3b6a7;
+  --gt-line: #33473c;
+  --gt-line-strong: #718b7b;
+  --gt-brand-50: #263d2d;
+  --gt-brand-100: #304a38;
+  --gt-brand-500: #96bd8d;
+  --gt-brand-600: #bdddaf;
+  --gt-brand-700: #d1eac5;
+  --gt-brand-800: #d6eacb;
+  --gt-on-brand: #142e27;
+  --gt-success: #b2d5b4;
+  --gt-success-soft: #233f2e;
+  --gt-warning: #e9bc83;
+  --gt-warning-soft: #3d3022;
+  --gt-danger: #ffb4b0;
+  --gt-danger-soft: #442927;
+  --gt-on-danger: #271510;
+  --gt-info: #bdddaf;
+  --gt-info-soft: #263d2d;
+  --gt-glass: rgb(16 29 24 / 94%);
+  --gt-glass-fallback: #101d18;
+  --gt-glass-edge: #33473c;
+  --gt-overlay: rgb(0 10 5 / 66%);
+  --velto-sage: #283d2d;
+  --velto-forest: #1f3b30;
+}
+
+@media (prefers-contrast: more) {
+  :is(.velto-theme, .app-shell:has(.velto-page)) {
+    --gt-line: #73897a;
+    --gt-ink-subtle: #405348;
+  }
+
+  .dark :is(.velto-theme, .app-shell:has(.velto-page)) {
+    --gt-line: #718b7b;
+    --gt-ink-subtle: #c7d9c9;
+  }
+}
+
+.velto-page,
+.velto-theme {
+  font-family: Manrope, var(--app-font-sans);
+}
+
+.velto-page {
+  max-width: 540px;
+  padding: 27px 22px 34px;
+  color: var(--gt-ink);
+}
+
+.velto-page ::selection,
+.velto-theme ::selection {
+  color: #142e27;
+  background: var(--velto-volt);
+}
+
+.velto-heading {
+  margin-bottom: 27px;
+}
+
+.velto-page .velto-heading h1,
+.velto-public h1 {
+  font-size: 32px;
+  line-height: 1.08;
+  font-weight: 650;
+  letter-spacing: -.04em;
+  overflow-wrap: anywhere;
+}
+
+.velto-page .velto-heading h1 + p {
+  max-width: 42ch;
+  font-size: 13px;
+  margin-top: 7px;
+  line-height: 1.55;
+}
+
+.velto-page :is(.velto-section-title, .velto-group-title) {
+  color: var(--gt-ink);
+  font-size: 21px;
+  line-height: 1.2;
+  font-weight: 650;
+  letter-spacing: -.035em;
+  text-transform: none;
+}
+
+.velto-page .velto-group-head {
+  min-height: 29px;
+  padding-inline: 0;
+  margin-bottom: 10px;
+}
+
+.velto-page .velto-group-body {
+  border-radius: 22px;
+}
+
+.velto-page .velto-group {
+  margin-bottom: 24px;
+}
+
+.velto-split,
+.velto-compose,
+.velto-report-grid {
+  display: grid;
+  gap: 24px;
+}
+
+.velto-split > *,
+.velto-compose > *,
+.velto-report-grid > * {
+  min-width: 0;
+}
+
+.velto-filter,
+.velto-note {
+  border-radius: 22px;
+  background: var(--velto-sage);
+  padding: 14px;
+}
+
+.velto-filter-title {
+  margin: 2px 3px 13px;
+  font-size: 14px;
+  font-weight: 750;
+}
+
+.velto-theme .velto-button,
+.velto-page .velto-button {
+  border-radius: 14px;
+}
+
+.velto-page .velto-cta,
+.velto-theme .velto-cta {
+  background: var(--velto-volt);
+  color: #152e23;
+  border-radius: 14px;
+}
+
+.velto-page .velto-cta:hover,
+.velto-theme .velto-cta:hover {
+  background: #e3ff91;
+}
+
+.velto-forest {
+  isolation: isolate;
+  position: relative;
+  overflow: hidden;
+  border-radius: 29px;
+  padding: 21px 22px;
+  background: var(--velto-forest);
+  color: var(--velto-on-forest);
+}
+
+.velto-forest::before {
+  position: absolute;
+  z-index: -1;
+  inset: -90px -44px auto auto;
+  width: 198px;
+  height: 198px;
+  border: 1px solid rgb(232 249 218 / 10%);
+  border-radius: 50%;
+  background: rgb(232 249 218 / 2%);
+  box-shadow: 0 0 0 25px rgb(232 249 218 / 2%), 0 0 0 51px rgb(232 249 218 / 1.7%);
+  content: "";
+}
+
+.velto-forest .velto-minor,
+.velto-forest .money-decimals {
+  color: var(--velto-forest-muted);
+}
+
+.velto-display {
+  display: block;
+  font-size: clamp(32px, 9.9vw, 51px);
+  font-weight: 600;
+  line-height: 1.12;
+}
+
+.velto-display .money-decimals {
+  color: var(--gt-ink-muted);
+  font-size: .56em;
+}
+
+.velto-forest .velto-display .money-decimals {
+  color: var(--velto-forest-muted);
+}
+
+.velto-page :is(.velto-display, dd .money-display),
+.velto-theme dd .money-display {
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+
+.velto-ledger-list,
+.velto-history-list {
+  border-bottom: 1px solid var(--gt-line);
+}
+
+.velto-page :is(.velto-ledger-list, .velto-history-list) > li {
+  border-top: 1px solid var(--gt-line);
+}
+
+.velto-tile {
+  display: grid;
+  width: 42px;
+  height: 42px;
+  flex: 0 0 auto;
+  place-items: center;
+  border-radius: 15px;
+  background: var(--gt-surface-sunken);
+  color: var(--gt-ink);
+}
+
+.velto-row {
+  min-height: 68px;
+}
+
+.velto-page .velto-receipt {
+  padding: 20px;
+  border-radius: 27px;
+  background: var(--gt-surface);
+}
+
+.velto-receipt .velto-receipt-rule {
+  border-top: 1px dashed var(--gt-line-strong);
+}
+
+.velto-page .velto-segmented,
+.velto-theme .velto-segmented {
+  border-radius: 13px;
+}
+
+:is(.velto-page, .velto-theme) .velto-segmented :is(button, .segmented-thumb) {
+  border-radius: 9px;
+}
+
+.velto-overlay {
+  font-size: 14px;
+}
+
+.velto-overlay > :last-child {
+  border-top: 1px solid var(--gt-line);
+}
+
+.velto-scroll-header > div {
+  max-width: 1050px;
+}
+
+.velto-public {
+  min-height: 100dvh;
+  padding: max(26px, env(safe-area-inset-top)) 22px 38px;
+  background: var(--gt-surface-muted);
+  color: var(--gt-ink);
+}
+
+.velto-public-frame {
+  width: 100%;
+  max-width: 1040px;
+  margin-inline: auto;
+}
+
+.velto-public-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 19px;
+  font-weight: 800;
+  letter-spacing: -.035em;
+}
+
+.velto-public-grid {
+  display: grid;
+  gap: 25px;
+  align-items: center;
+  max-width: 540px;
+  margin: clamp(38px, 8vh, 88px) auto 0;
+}
+
+.velto-public-hero {
+  min-height: 235px;
+  display: flex;
+  flex-direction: column;
+  justify-content: end;
+  gap: 12px;
+}
+
+.velto-public-paper {
+  padding: 23px;
+  border-radius: 26px;
+  background: var(--gt-surface);
+}
+
+.velto-page.velto-missing {
+  max-width: 540px;
+  padding-inline: 0;
+}
+
+@media (min-width: 850px) {
+  .velto-page {
+    max-width: 1104px;
+    padding: 41px 32px 50px;
+  }
+
+  .velto-heading {
+    margin-bottom: 32px;
+  }
+
+  .velto-page .velto-heading h1,
+  .velto-public h1 {
+    font-size: 42px;
+  }
+
+  .velto-split {
+    grid-template-columns: minmax(240px, 0.82fr) minmax(0, 1.55fr);
+    gap: 36px;
+    align-items: start;
+  }
+
+  .velto-split-balanced,
+  .velto-report-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .velto-compose {
+    grid-template-columns: minmax(0, 1.35fr) minmax(295px, 1fr);
+    grid-template-rows: min-content 1fr;
+    column-gap: 32px;
+    align-items: start;
+  }
+
+  .velto-compose .velto-compose-items { grid-column: 1; grid-row: 2; }
+  .velto-compose .velto-compose-payment { grid-column: 2; grid-row: 1 / 3; }
+  .velto-compose .velto-compose-submit { grid-column: 1 / -1; justify-self: end; width: min(100%, 380px); }
+  .velto-report-range { max-width: 350px; }
+
+  .velto-public-grid {
+    grid-template-columns: minmax(0, 1.2fr) minmax(0, .85fr);
+    gap: 40px;
+    max-width: none;
+  }
+
+  .velto-public-hero {
+    min-height: 300px;
+    padding: 33px;
+  }
+}
+
+@media (max-width: 359px) {
+  :is(.velto-page, .velto-public) { padding-inline: 16px; }
+  .velto-row .velto-tile { width: 34px; height: 34px; border-radius: 12px; }
+}
+
+.velto-list-link {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.velto-page :is(.velto-history-list, .velto-ledger-list) :is(.velto-list-link, .velto-payment-row) {
+  min-height: 68px;
+  padding-inline: 0;
+}
+
+.velto-page .velto-feedback {
+  align-items: flex-start;
+  padding: 24px;
+  text-align: start;
+}
+
+.velto-page .velto-feedback > div {
+  border-radius: 15px;
+}
+
+.velto-page .velto-feedback h3 {
+  font-size: 20px;
+  letter-spacing: -.035em;
+}
+
+.velto-public-features {
+  max-width: 900px;
+}
+
+.velto-page .velto-forest > [aria-hidden="true"] {
+  background-color: rgb(231 248 222 / 18%);
+}
+
+@media (max-width: 395px) {
+  .velto-page .velto-heading > :last-child:has(> a) {
+    align-self: center;
+  }
+
+  .velto-page .velto-list-link > svg {
+    display: none;
+  }
+}
+
+.velto-integration-head {
+  background: var(--velto-sage);
+}
+
+.velto-overlay :is([role="dialog"], [role="alertdialog"]) h2 {
+  font-size: 23px;
+  line-height: 1.15;
+  letter-spacing: -.035em;
+}
+
+.velto-overlay .velto-tile.bg-danger-soft {
+  background: var(--gt-danger-soft);
+  color: var(--gt-danger);
+}
+
+.velto-page .velto-history-list .money-display,
+.velto-page .velto-ledger-list .money-display {
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+
+.velto-page :is(.velto-list-link, .velto-list-select) .text-right {
+  max-width: 48%;
+}
+
+.velto-brand-icon {
+  display: grid;
+  width: 34px;
+  height: 34px;
+  place-items: center;
+  border-radius: 12px;
+  background: var(--velto-forest);
+  color: var(--velto-on-forest);
+}
+
+@media (min-width: 850px) {
+  .velto-split > .velto-filter {
+    position: sticky;
+    top: max(24px, env(safe-area-inset-top));
+  }
+}
+
+@media (max-width: 849px) {
+  .velto-detail {
+    gap: 10px;
+  }
+}
+
+.velto-report-grid > .velto-group {
+  margin-bottom: 0;
+}
+
+.velto-page .velto-history-skeleton {
+  border-block: 1px solid var(--gt-line);
+  border-radius: 0;
+  background: transparent;
+}
+
+.velto-skeleton-tile {
+  width: 42px;
+  height: 42px;
+  flex: 0 0 auto;
+  border-radius: 15px;
+}
+
+@media (max-width: 359px) {
+  .velto-skeleton-tile { width: 34px; height: 34px; border-radius: 12px; }
+}

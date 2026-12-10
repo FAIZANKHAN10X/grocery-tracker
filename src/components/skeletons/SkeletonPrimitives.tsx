@@ -270,6 +270,7 @@ export function PurchaseRowSkeleton({
     return (
       <li className="min-h-[108px] px-3 py-3 sm:px-4">
         <div className="flex items-start justify-between gap-3">
+          <SkeletonBlock className="velto-skeleton-tile" />
           <div className="min-w-0 flex-1 space-y-2">
             <SkeletonBlock className="h-3.5 w-3/5" />
             <SkeletonBlock className="h-3 w-2/3" />
@@ -297,6 +298,7 @@ export function PurchaseRowSkeleton({
       )}
     >
       <div className="flex items-start justify-between gap-3">
+          <SkeletonBlock className="velto-skeleton-tile" />
         <div className="min-w-0 flex-1 space-y-2">
           <SkeletonBlock className="h-3.5 w-3/5" />
           <SkeletonBlock className="h-3 w-2/3" />
@@ -319,7 +321,8 @@ export function PurchaseRowSkeleton({
 /** Mirrors PaymentListItem. */
 export function PaymentRowSkeleton() {
   return (
-    <li className="flex min-h-[60px] items-center justify-between gap-3 px-3 py-3 sm:px-4">
+    <li className="flex min-h-[68px] items-center justify-between gap-3 px-3 py-3 sm:px-4">
+      <SkeletonBlock className="velto-skeleton-tile" />
       <div className="min-w-0 flex-1 space-y-2">
         <SkeletonBlock className="h-3.5 w-2/3" />
         <SkeletonBlock className="h-3 w-1/2" />

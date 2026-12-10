@@ -13,7 +13,7 @@ export function ErrorState({
   return (
     <div
       role="alert"
-      className="flex flex-col items-center justify-center rounded-[var(--radius-xl)] bg-surface px-6 py-12 text-center"
+      className="velto-feedback flex flex-col items-center justify-center rounded-[var(--radius-xl)] bg-surface px-6 py-12 text-center"
     >
       <div className="mb-3 flex size-12 items-center justify-center rounded-full bg-danger-soft text-danger">
         <AlertTriangle className="size-6" aria-hidden />

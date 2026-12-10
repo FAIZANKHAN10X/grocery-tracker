@@ -25,7 +25,7 @@ export function AccountHeader() {
     null;
 
   return (
-    <div className="mb-6 flex items-center gap-3.5 px-1">
+    <div className="velto-note mb-6 flex items-center gap-3.5">
       {avatarUrl ? (
         // eslint-disable-next-line @next/next/no-img-element -- Google avatar URL
         <img

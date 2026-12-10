@@ -1,6 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
+import Link from "next/link";
 import { Search } from "lucide-react";
 import {
   Button,
@@ -114,123 +115,133 @@ export function PurchasesPage({
   const canNext = hasMore;
 
   return (
-    <Page>
+    <Page className="velto-page">
       <PageHeader
         title="Purchases"
         subtitle="Shopping trips you’ve logged"
+        action={
+          <Link href="/purchases/new" className="velto-cta tap inline-flex min-h-11 items-center px-3.5 text-xs font-bold sm:px-5 sm:text-sm">
+            Add purchase
+          </Link>
+        }
       />
 
-      <div className="mb-5 space-y-2.5 rounded-[var(--radius-xl)] bg-surface p-3">
-        <Input
-          name="search"
-          placeholder="Search items, store, notes…"
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          aria-label="Search purchases"
-          startAdornment={<Search aria-hidden />}
-        />
-        <SegmentedControl
-          ariaLabel="Date range"
-          options={DATE_RANGE_OPTIONS}
-          value={range}
-          onChange={setRange}
-        />
-        <SegmentedControl
-          ariaLabel="Status filter"
-          options={STATUS_FILTER_OPTIONS}
-          value={status}
-          onChange={setStatus}
-        />
-      </div>
+      <div className="velto-split">
+        <div className="velto-filter space-y-2.5">
+          <h2 className="velto-filter-title">Find a purchase</h2>
+          <Input
+            name="search"
+            placeholder="Search items, store, notes…"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            aria-label="Search purchases"
+            startAdornment={<Search aria-hidden />}
+          />
+          <SegmentedControl
+            ariaLabel="Date range"
+            options={DATE_RANGE_OPTIONS}
+            value={range}
+            onChange={setRange}
+          />
+          <SegmentedControl
+            ariaLabel="Status filter"
+            options={STATUS_FILTER_OPTIONS}
+            value={status}
+            onChange={setStatus}
+          />
+        </div>
 
-      <AsyncContent
-        state={purchasesPage}
-        loadingLabel="Loading purchases…"
-        loadingFallback={<PurchasesDataSkeleton />}
-        emptyTitle={hasActiveFilters ? "No trips match" : "No purchases yet"}
-        emptyDescription={
-          hasActiveFilters
-            ? "Try a different week, status, or search."
-            : "Add a shopping trip with your grocery items to start tracking."
-        }
-        emptyActionLabel={hasActiveFilters ? undefined : "New purchase"}
-        onEmptyAction={
-          hasActiveFilters ? undefined : () => router.push("/purchases/new")
-        }
-      >
-        {() =>
-          filtered.length === 0 ? (
-            <FilteredEmpty message={`No trips match “${search.trim()}”.`} />
-          ) : (
-            <>
-              {dateGroups.map((group) => (
-                <section key={group.key} className="mb-4 last:mb-0">
-                  <div className="mb-2 flex items-baseline justify-between gap-2 px-1">
-                    <h2 className="text-[13px] font-semibold text-ink">
-                      {group.label}
-                      {group.meta ? (
-                        <span className="ml-1.5 font-normal text-ink-muted">
-                          {group.meta}
+        <div>
+          <AsyncContent
+            state={purchasesPage}
+            loadingLabel="Loading purchases…"
+            loadingFallback={<PurchasesDataSkeleton />}
+            emptyTitle={hasActiveFilters ? "No trips match" : "No purchases yet"}
+            emptyDescription={
+              hasActiveFilters
+                ? "Try a different week, status, or search."
+                : "Add a shopping trip with your grocery items to start tracking."
+            }
+            emptyActionLabel={hasActiveFilters ? undefined : "New purchase"}
+            onEmptyAction={
+              hasActiveFilters ? undefined : () => router.push("/purchases/new")
+            }
+          >
+            {() =>
+              filtered.length === 0 ? (
+                <FilteredEmpty message={`No trips match “${search.trim()}”.`} />
+              ) : (
+                <>
+                  {dateGroups.map((group) => (
+                    <section key={group.key} className="mb-4 last:mb-0">
+                      <div className="mb-2 flex items-baseline justify-between gap-2 px-1">
+                        <h2 className="text-[15px] font-semibold tracking-tight text-ink">
+                          {group.label}
+                          {group.meta ? (
+                            <span className="ml-1.5 font-normal text-ink-muted">
+                              {group.meta}
+                            </span>
+                          ) : null}
+                        </h2>
+                        <span className="shrink-0 text-[12px] font-medium tabular-nums text-ink-muted">
+                          {formatCurrency(group.total)}
                         </span>
-                      ) : null}
-                    </h2>
-                    <span className="shrink-0 text-[12px] font-medium tabular-nums text-ink-muted">
-                      {formatCurrency(group.total)}
-                    </span>
-                  </div>
-                  <div className="overflow-hidden rounded-[var(--radius-xl)] bg-surface">
-                    <ul className="grouped-list">
-                      {group.items.map((purchase) => (
-                        <PurchaseListItem
-                          key={purchase.id}
-                          purchase={purchase}
-                          to={`/purchases/${purchase.id}`}
-                        />
-                      ))}
-                    </ul>
-                  </div>
-                </section>
-              ))}
+                      </div>
+                      <div>
+                        <ul className="velto-history-list">
+                          {group.items.map((purchase) => (
+                            <PurchaseListItem
+                              key={purchase.id}
+                              purchase={purchase}
+                              to={`/purchases/${purchase.id}`}
+                            />
+                          ))}
+                        </ul>
+                      </div>
+                    </section>
+                  ))}
 
-              <div className="mt-4 flex items-center justify-between gap-3 px-1">
-                <span className="text-[12px] leading-snug text-ink-muted">
-                  {totalCount != null ? (
-                    <>
-                      {Math.min(
-                        (currentPage + 1) * PURCHASE_PAGE_SIZE,
-                        totalCount,
-                      )}{" "}
-                      of {totalCount}
-                    </>
-                  ) : (
-                    <>Page {currentPage + 1}</>
-                  )}
-                </span>
-                <div className="flex shrink-0 gap-1">
-                  <Button
-                    size="sm"
-                    variant="secondary"
-                    className="min-h-11"
-                    disabled={!canPrev}
-                    onClick={() => goToPage(Math.max(0, currentPage - 1))}
-                  >
-                    Prev
-                  </Button>
-                  <Button
-                    size="sm"
-                    variant="secondary"
-                    className="min-h-11"
-                    disabled={!canNext}
-                    onClick={() => goToPage(currentPage + 1)}
-                  >
-                    Next
-                  </Button>
-                </div>
-              </div>
-            </>
-          )
-        }
-      </AsyncContent>
+                  <div className="mt-4 flex items-center justify-between gap-3 px-1">
+                    <span className="text-[12px] leading-snug text-ink-muted">
+                      {totalCount != null ? (
+                        <>
+                          {Math.min(
+                            (currentPage + 1) * PURCHASE_PAGE_SIZE,
+                            totalCount,
+                          )}{" "}
+                          of {totalCount}
+                        </>
+                      ) : (
+                        <>Page {currentPage + 1}</>
+                      )}
+                    </span>
+                    <div className="flex shrink-0 gap-1">
+                      <Button
+                        size="sm"
+                        variant="secondary"
+                        className="min-h-11"
+                        disabled={!canPrev}
+                        onClick={() => goToPage(Math.max(0, currentPage - 1))}
+                      >
+                        Prev
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant="secondary"
+                        className="min-h-11"
+                        disabled={!canNext}
+                        onClick={() => goToPage(currentPage + 1)}
+                      >
+                        Next
+                      </Button>
+                    </div>
+                  </div>
+                </>
+              )
+            }
+          </AsyncContent>
+        </div>
+      </div>
     </Page>
   );
 }

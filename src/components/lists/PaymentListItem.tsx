@@ -1,3 +1,4 @@
+import { ArrowDownLeft } from "lucide-react";
 import type { Payment, PaymentWithDetails } from "@/types";
 import { Money } from "@/components/ui";
 import { formatCurrency, formatShortDate } from "@/utils/format";
@@ -54,11 +55,12 @@ export function PaymentListItem({
   return (
     <li
       className={cn(
-        "flex items-center justify-between gap-3 px-4 py-3.5 text-left",
+        "velto-payment-row flex items-center gap-3 px-4 py-3.5 text-left",
         className,
       )}
     >
-      <div className="min-w-0">
+      <span className="velto-tile" aria-hidden><ArrowDownLeft size={18} strokeWidth={1.6} /></span>
+      <div className="min-w-0 flex-1">
         <p className="truncate text-[15px] font-medium text-ink">
           {details?.purchaseLabel ?? "Payment"}
         </p>

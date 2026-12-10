@@ -102,7 +102,7 @@ export function PurchasesDataSkeleton() {
             <SkeletonBlock className="h-3 w-16" />
             <SkeletonBlock className="h-3 w-12" />
           </div>
-          <SkeletonListCard>
+          <SkeletonListCard className="velto-history-skeleton">
             {rows(2, (index) => (
               <PurchaseRowSkeleton key={index} />
             ))}
@@ -116,17 +116,23 @@ export function PurchasesDataSkeleton() {
 
 export function PurchasesSkeleton() {
   return (
-    <SkeletonPage>
+    <SkeletonPage className="velto-page">
       <SkeletonHeader
         title="Purchases"
         subtitle="Shopping trips you’ve logged"
+        action
       />
-      <div className="mb-5 space-y-2.5 rounded-[var(--radius-xl)] bg-surface p-3">
-        <SkeletonSearch />
-        <SkeletonSegmented segments={3} />
-        <SkeletonSegmented segments={4} />
+      <div className="velto-split">
+        <div className="velto-filter space-y-2.5">
+          <p className="velto-filter-title">Find a purchase</p>
+          <SkeletonSearch />
+          <SkeletonSegmented segments={3} />
+          <SkeletonSegmented segments={4} />
+        </div>
+        <div>
+          <PurchasesDataSkeleton />
+        </div>
       </div>
-      <PurchasesDataSkeleton />
     </SkeletonPage>
   );
 }
@@ -140,7 +146,7 @@ export function PaymentsDataSkeleton() {
             <SkeletonBlock className="h-3 w-16" />
             <SkeletonBlock className="h-3 w-12" />
           </div>
-          <SkeletonListCard>
+          <SkeletonListCard className="velto-history-skeleton">
             {rows(2, (index) => (
               <PaymentRowSkeleton key={index} />
             ))}
@@ -154,23 +160,28 @@ export function PaymentsDataSkeleton() {
 
 export function PaymentsSkeleton() {
   return (
-    <SkeletonPage>
+    <SkeletonPage className="velto-page">
       <SkeletonHeader
         title="Payments"
         subtitle="Money you’ve put toward grocery credit"
       />
-      <div className="mb-5 space-y-2.5 rounded-[var(--radius-xl)] bg-surface p-3">
-        <SkeletonSearch />
-        <SkeletonSegmented segments={3} />
+      <div className="velto-split">
+        <div className="velto-filter space-y-2.5">
+          <p className="velto-filter-title">Find a payment</p>
+          <SkeletonSearch />
+          <SkeletonSegmented segments={3} />
+        </div>
+        <div>
+          <PaymentsDataSkeleton />
+        </div>
       </div>
-      <PaymentsDataSkeleton />
     </SkeletonPage>
   );
 }
 
 export function StoresDataSkeleton() {
   return (
-    <SkeletonListCard>
+    <SkeletonListCard className="velto-history-skeleton">
       {rows(5, (index) => (
         <StoreRowSkeleton key={index} />
       ))}
@@ -180,23 +191,28 @@ export function StoresDataSkeleton() {
 
 export function StoresSkeleton() {
   return (
-    <SkeletonPage>
+    <SkeletonPage className="velto-page">
       <SkeletonHeader title="Stores" subtitle="Places you’ve bought from" />
-      <div className="mb-4">
-        <SkeletonSearch />
+      <div className="velto-split">
+        <div className="velto-filter">
+          <p className="velto-filter-title">Find a store</p>
+          <SkeletonSearch />
+        </div>
+        <div>
+          <div className="mb-2 flex items-center justify-between gap-2 px-1">
+            <SkeletonBlock className="h-3 w-20" />
+            <SkeletonBlock className="h-3 w-12" />
+          </div>
+          <StoresDataSkeleton />
+        </div>
       </div>
-      <div className="mb-2 flex items-center justify-between gap-2 px-1">
-        <SkeletonBlock className="h-3 w-20" />
-        <SkeletonBlock className="h-3 w-12" />
-      </div>
-      <StoresDataSkeleton />
     </SkeletonPage>
   );
 }
 
 export function LedgerDataSkeleton() {
   return (
-    <SkeletonListCard>
+    <SkeletonListCard className="velto-history-skeleton">
       {rows(3, (index) => (
         <PurchaseRowSkeleton key={index} variant="ledger" />
       ))}
@@ -206,31 +222,37 @@ export function LedgerDataSkeleton() {
 
 export function LedgerSkeleton() {
   return (
-    <SkeletonPage>
+    <SkeletonPage className="velto-page">
       <SkeletonHeader
         title="Credit ledger"
         subtitle="Trips you still owe money on"
       />
-      <SkeletonSegmented className="mb-5" segments={3} />
-      <div className="mb-5 px-1">
-        <SkeletonBlock className="h-2.5 w-24" />
-        <SkeletonBlock className="mt-2.5 h-12 w-3/4" />
-        <SkeletonBlock className="mt-2.5 h-3.5 w-40" />
+      <div className="velto-split">
+        <div>
+          <SkeletonSegmented className="mb-5" segments={3} />
+          <div className="velto-forest mb-5">
+            <SkeletonBlock className="h-2.5 w-24" />
+            <SkeletonBlock className="mt-2.5 h-12 w-3/4" />
+            <SkeletonBlock className="mt-2.5 h-3.5 w-40" />
+          </div>
+        </div>
+        <div>
+          <div className="mb-2 flex items-center justify-between gap-2 px-1">
+            <SkeletonBlock className="h-3 w-20" />
+            <SkeletonBlock className="h-3 w-12" />
+          </div>
+          <LedgerDataSkeleton />
+          <SkeletonPagination />
+        </div>
       </div>
-      <div className="mb-2 flex items-center justify-between gap-2 px-1">
-        <SkeletonBlock className="h-3 w-20" />
-        <SkeletonBlock className="h-3 w-12" />
-      </div>
-      <LedgerDataSkeleton />
-      <SkeletonPagination />
     </SkeletonPage>
   );
 }
 
 export function ReportsDataSkeleton() {
   return (
-    <>
-      <section className="mb-5">
+    <div className="velto-report-grid">
+      <section className="velto-receipt">
         <div className="px-1">
           <SkeletonBlock className="h-2.5 w-28" />
           <SkeletonBlock className="mt-2.5 h-12 w-2/3" />
@@ -285,18 +307,18 @@ export function ReportsDataSkeleton() {
           ))}
         </SkeletonListCard>
       </div>
-    </>
+    </div>
   );
 }
 
 export function ReportsSkeleton() {
   return (
-    <SkeletonPage>
+    <SkeletonPage className="velto-page">
       <SkeletonHeader
         title="Reports"
         subtitle="Where your grocery money goes"
       />
-      <SkeletonSegmented className="mb-5" segments={3} />
+      <SkeletonSegmented className="velto-report-range mb-5" segments={3} />
       <ReportsDataSkeleton />
     </SkeletonPage>
   );
@@ -313,55 +335,59 @@ export function PurchaseDetailDataSkeleton() {
         </div>
       </div>
 
-      <div className="mb-5 px-1">
-        <SkeletonBlock className="h-2.5 w-24" />
-        <SkeletonBlock className="mt-2 h-5 w-1/2" />
-        <SkeletonBlock className="mt-4 h-12 w-3/4" />
-        <SkeletonBlock className="mt-2 h-3 w-36" />
-        <div className="mt-5 grid grid-cols-2 divide-x divide-line rounded-[var(--radius-xl)] bg-surface py-3">
-          {rows(2, (index) => (
-            <div key={index} className="px-4">
+      <div className="velto-split velto-detail">
+        <div className="velto-receipt mb-5">
+          <SkeletonBlock className="h-2.5 w-24" />
+          <SkeletonBlock className="mt-2 h-5 w-1/2" />
+          <SkeletonBlock className="mt-4 h-12 w-3/4" />
+          <SkeletonBlock className="mt-2 h-3 w-36" />
+          <div className="mt-5 grid grid-cols-2 divide-x divide-line rounded-[var(--radius-xl)] bg-surface py-3">
+            {rows(2, (index) => (
+              <div key={index} className="px-4">
+                <SkeletonBlock className="h-2.5 w-12" />
+                <SkeletonBlock className="mt-2 h-3.5 w-20" />
+              </div>
+            ))}
+          </div>
+        </div>
+
+        <div>
+          <div className="mb-5">
+            <div className="mb-2 px-1">
               <SkeletonBlock className="h-2.5 w-12" />
-              <SkeletonBlock className="mt-2 h-3.5 w-20" />
             </div>
-          ))}
+            <SkeletonListCard>
+              {rows(3, (index) => (
+                <DetailItemRowSkeleton key={index} />
+              ))}
+              <li className="flex items-center justify-between gap-3 px-4 py-3">
+                <SkeletonBlock className="h-3 w-12" />
+                <SkeletonBlock className="h-3.5 w-16" />
+              </li>
+            </SkeletonListCard>
+          </div>
+
+          <div className="mb-5">
+            <div className="mb-2 px-1">
+              <SkeletonBlock className="h-2.5 w-20" />
+            </div>
+            <SkeletonListCard>
+              {rows(2, (index) => (
+                <PaymentRowSkeleton key={index} />
+              ))}
+            </SkeletonListCard>
+          </div>
+
+          <SkeletonBlock className="h-12 w-full rounded-full" />
         </div>
       </div>
-
-      <div className="mb-5">
-        <div className="mb-2 px-1">
-          <SkeletonBlock className="h-2.5 w-12" />
-        </div>
-        <SkeletonListCard>
-          {rows(3, (index) => (
-            <DetailItemRowSkeleton key={index} />
-          ))}
-          <li className="flex items-center justify-between gap-3 px-4 py-3">
-            <SkeletonBlock className="h-3 w-12" />
-            <SkeletonBlock className="h-3.5 w-16" />
-          </li>
-        </SkeletonListCard>
-      </div>
-
-      <div className="mb-5">
-        <div className="mb-2 px-1">
-          <SkeletonBlock className="h-2.5 w-20" />
-        </div>
-        <SkeletonListCard>
-          {rows(2, (index) => (
-            <PaymentRowSkeleton key={index} />
-          ))}
-        </SkeletonListCard>
-      </div>
-
-      <SkeletonBlock className="h-12 w-full rounded-full" />
     </>
   );
 }
 
 export function PurchaseDetailSkeleton() {
   return (
-    <SkeletonPage>
+    <SkeletonPage className="velto-page">
       <PurchaseDetailDataSkeleton />
     </SkeletonPage>
   );
@@ -394,58 +420,64 @@ function SettingsGroupSkeleton({
 
 export function SettingsSkeleton() {
   return (
-    <SkeletonPage>
+    <SkeletonPage className="velto-page">
       <SkeletonHeader
         title="Settings"
         subtitle="Account, appearance, and connections"
       />
 
-      <div className="mb-6 flex items-center gap-3.5 px-1">
-        <SkeletonCircle className="size-12 shrink-0" />
-        <div className="min-w-0 flex-1 space-y-2">
-          <SkeletonBlock className="h-4 w-1/3" />
-          <SkeletonBlock className="h-3 w-1/2" />
-        </div>
-        <SkeletonBlock className="h-7 w-20 shrink-0 rounded-full" />
-      </div>
-
-      <SettingsGroupSkeleton labelWidth="w-24">
-        <div className="flex items-start gap-3 px-4 py-3.5">
-          <SkeletonBlock className="size-8 shrink-0 rounded-lg" />
-          <div className="min-w-0 flex-1 space-y-2">
-            <SkeletonBlock className="h-3.5 w-24" />
-            <SkeletonBlock className="h-2.5 w-40" />
-            <SkeletonSegmented className="mt-3" segments={3} />
-          </div>
-        </div>
-      </SettingsGroupSkeleton>
-
-      <SettingsGroupSkeleton labelWidth="w-24" unboxed>
-        <SkeletonCard className="p-0">
-          <div className="flex items-center justify-between gap-3 px-4 py-3.5">
-            <div className="flex items-center gap-3">
-              <SkeletonBlock className="size-8 shrink-0 rounded-lg" />
-              <SkeletonBlock className="h-3.5 w-20" />
+      <div className="velto-split velto-split-balanced">
+        <div>
+          <div className="velto-note mb-6 flex items-center gap-3.5">
+            <SkeletonCircle className="size-12 shrink-0" />
+            <div className="min-w-0 flex-1 space-y-2">
+              <SkeletonBlock className="h-4 w-1/3" />
+              <SkeletonBlock className="h-3 w-1/2" />
             </div>
-            <SkeletonBlock className="h-6 w-20 rounded-full" />
+            <SkeletonBlock className="h-7 w-20 shrink-0 rounded-full" />
           </div>
-          {rows(3, (index) => (
-            <SettingsRowSkeleton key={index} />
-          ))}
-        </SkeletonCard>
-      </SettingsGroupSkeleton>
 
-      <SettingsGroupSkeleton labelWidth="w-20">
-        {rows(3, (index) => (
-          <SettingsRowSkeleton key={index} />
-        ))}
-      </SettingsGroupSkeleton>
+          <SettingsGroupSkeleton labelWidth="w-24">
+            <div className="flex items-start gap-3 px-4 py-3.5">
+              <SkeletonBlock className="size-8 shrink-0 rounded-lg" />
+              <div className="min-w-0 flex-1 space-y-2">
+                <SkeletonBlock className="h-3.5 w-24" />
+                <SkeletonBlock className="h-2.5 w-40" />
+                <SkeletonSegmented className="mt-3" segments={3} />
+              </div>
+            </div>
+          </SettingsGroupSkeleton>
 
-      <SettingsGroupSkeleton labelWidth="w-20">
-        <SettingsRowSkeleton />
-        <SettingsRowSkeleton description={false} />
-      </SettingsGroupSkeleton>
+        </div>
+        <div>
+          <SettingsGroupSkeleton labelWidth="w-24" unboxed>
+            <SkeletonCard className="p-0">
+              <div className="flex items-center justify-between gap-3 px-4 py-3.5">
+                <div className="flex items-center gap-3">
+                  <SkeletonBlock className="size-8 shrink-0 rounded-lg" />
+                  <SkeletonBlock className="h-3.5 w-20" />
+                </div>
+                <SkeletonBlock className="h-6 w-20 rounded-full" />
+              </div>
+              {rows(3, (index) => (
+                <SettingsRowSkeleton key={index} />
+              ))}
+            </SkeletonCard>
+          </SettingsGroupSkeleton>
 
+          <SettingsGroupSkeleton labelWidth="w-20">
+            {rows(3, (index) => (
+              <SettingsRowSkeleton key={index} />
+            ))}
+          </SettingsGroupSkeleton>
+
+          <SettingsGroupSkeleton labelWidth="w-20">
+            <SettingsRowSkeleton />
+            <SettingsRowSkeleton description={false} />
+          </SettingsGroupSkeleton>
+
+        </div>
+      </div>
       <SettingsGroupSkeleton labelWidth="w-20">
         <SettingsRowSkeleton description={false} trailing={false} />
       </SettingsGroupSkeleton>
@@ -460,13 +492,13 @@ export function SettingsSkeleton() {
 
 export function AddPurchaseSkeleton() {
   return (
-    <SkeletonPage>
+    <SkeletonPage className="velto-page">
       <SkeletonHeader
         title="New purchase"
         subtitle="Log a shopping trip like a receipt"
       />
 
-      <div className="flex flex-col gap-5">
+      <div className="velto-compose">
         <div>
           <div className="mb-2 px-1">
             <SkeletonBlock className="h-2.5 w-12" />
@@ -478,7 +510,7 @@ export function AddPurchaseSkeleton() {
           </div>
         </div>
 
-        <div>
+        <div className="velto-compose-items">
           <div className="mb-2 px-1">
             <SkeletonBlock className="h-2.5 w-16" />
           </div>
@@ -498,7 +530,7 @@ export function AddPurchaseSkeleton() {
           </div>
         </div>
 
-        <div>
+        <div className="velto-compose-payment">
           <div className="mb-2 px-1">
             <SkeletonBlock className="h-2.5 w-20" />
           </div>
@@ -510,7 +542,7 @@ export function AddPurchaseSkeleton() {
           </div>
         </div>
 
-        <SkeletonBlock className="h-12 w-full rounded-full" />
+        <SkeletonBlock className="velto-compose-submit h-12 w-full rounded-[14px]" />
       </div>
     </SkeletonPage>
   );

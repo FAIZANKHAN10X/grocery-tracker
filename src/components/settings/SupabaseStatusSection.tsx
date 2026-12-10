@@ -87,7 +87,7 @@ export function SupabaseStatusSection() {
 
   return (
     <div className="overflow-hidden rounded-[var(--radius-xl)] bg-surface">
-      <div className="flex items-center justify-between gap-3 px-4 py-3.5">
+      <div className="velto-integration-head flex items-center justify-between gap-3 px-4 py-3.5">
         <div className="flex items-center gap-3">
           <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-surface-sunken text-brand-700">
             <SupabaseIcon className="size-4" />
@@ -112,7 +112,7 @@ export function SupabaseStatusSection() {
         divider
         icon={ShieldCheck}
         label="Authentication"
-        right={<StatusPill state={authProbe === "ok" ? "ok" : authProbe} label={authProbe === "ok" ? "Connected" : "Checking…"} />}
+        right={<StatusPill state={authProbe === "ok" ? "ok" : authProbe} label={authProbe === "ok" ? "Connected" : authProbe === "fail" ? "Unreachable" : "Checking…"} />}
       />
       <SettingsRow
         divider

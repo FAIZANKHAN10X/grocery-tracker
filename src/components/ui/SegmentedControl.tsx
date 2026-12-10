@@ -70,7 +70,7 @@ export function SegmentedControl<T extends string>({
       role="radiogroup"
       aria-label={ariaLabel}
       className={cn(
-        "relative inline-flex w-full rounded-full bg-surface-sunken p-1",
+        "velto-segmented relative inline-flex w-full rounded-full bg-surface-sunken p-1",
         className,
       )}
     >

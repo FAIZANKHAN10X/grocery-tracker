@@ -1,5 +1,6 @@
 @import "tailwindcss";
 @import "./home.css";
+@import "./velto.css";
 
 /* Class-based dark mode (html.dark) */
 @custom-variant dark (&:where(.dark, .dark *));

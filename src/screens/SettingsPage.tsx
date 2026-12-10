@@ -99,68 +99,67 @@ export function SettingsPage() {
   const [aiOpen, setAiOpen] = useState(false);
 
   return (
-    <Page>
+    <Page className="velto-page">
       <ScreenHeader
         title="Settings"
         subtitle="Account, appearance, and connections"
       />
 
-      <AccountHeader />
+      <div className="velto-split velto-split-balanced">
+        <div>
+          <AccountHeader />
 
-      <SettingsGroup label="Preferences">
-        <AppearanceRow />
-      </SettingsGroup>
+          <SettingsGroup label="Preferences">
+            <AppearanceRow />
+          </SettingsGroup>
+        </div>
+        <div>
+          <SettingsGroup label="Integrations" unboxed>
+            <SupabaseStatusSection />
+          </SettingsGroup>
 
-      <SettingsGroup label="Integrations" unboxed>
-        <SupabaseStatusSection />
-      </SettingsGroup>
+          <SettingsGroup label="Explore">
+            <SettingsRow
+              icon={CreditCard}
+              label="Payments"
+              description="What you've paid toward credit"
+              href="/payments"
+            />
+            <SettingsRow
+              divider
+              icon={Store}
+              label="Stores"
+              description="Where you shop"
+              href="/stores"
+            />
+            <SettingsRow
+              divider
+              icon={BarChart3}
+              label="Reports"
+              description="Spending snapshot"
+              href="/reports"
+            />
+          </SettingsGroup>
 
-      <SettingsGroup label="Explore">
-        <SettingsRow
-          icon={CreditCard}
-          label="Payments"
-          description="What you've paid toward credit"
-          href="/payments"
-        />
-        <SettingsRow
-          divider
-          icon={Store}
-          label="Stores"
-          description="Where you shop"
-          href="/stores"
-        />
-        <SettingsRow
-          divider
-          icon={BarChart3}
-          label="Reports"
-          description="Spending snapshot"
-          href="/reports"
-        />
-      </SettingsGroup>
-
-      <SettingsGroup label="Support">
-        <SettingsRow
-          icon={WhatsAppIcon}
-          iconBgClassName="bg-black text-white dark:bg-white dark:text-black"
-          iconClassName="size-5"
-          label="Request a Feature"
-          description="message on whatsapp"
-          externalHref={WHATSAPP_URL}
-        />
-        <SettingsRow
-          divider
-          icon={Sparkles}
-          label="AI Functions"
-          description="Upcoming intelligence layer"
-          onClick={() => setAiOpen(true)}
-          right={
-            <span className="shrink-0 rounded-full bg-brand-700 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-on-brand">
-              New
-            </span>
-          }
-        />
-      </SettingsGroup>
-
+          <SettingsGroup label="Support">
+            <SettingsRow
+              icon={WhatsAppIcon}
+              iconBgClassName="bg-black text-white dark:bg-white dark:text-black"
+              iconClassName="size-5"
+              label="Request a Feature"
+              description="Message on WhatsApp"
+              externalHref={WHATSAPP_URL}
+            />
+            <SettingsRow
+              divider
+              icon={Sparkles}
+              label="AI Functions"
+              description="Upcoming intelligence layer"
+              onClick={() => setAiOpen(true)}
+            />
+          </SettingsGroup>
+        </div>
+      </div>
       <AIFunctionsPanel open={aiOpen} onClose={() => setAiOpen(false)} />
 
       <SettingsGroup label="Account">

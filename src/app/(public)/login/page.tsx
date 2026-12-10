@@ -5,7 +5,7 @@ export default function LoginPage() {
   return (
     <Suspense
       fallback={
-        <main className="flex min-h-dvh items-center justify-center px-4">
+        <main className="velto-theme velto-public grid place-items-center">
           <p className="text-sm text-ink-muted">Loading…</p>
         </main>
       }
