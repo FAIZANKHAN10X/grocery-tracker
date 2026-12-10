@@ -292,11 +292,8 @@
 }
 
 /*
- * Functional-layer glass: the compact scroll-edge toolbar only. The elastic
- * dock uses a tinted translucent fill without a moving backdrop filter.
- *
- * The opaque fallback paints first; the single static blur is applied only
- * where the browser supports it. Never animate the filter.
+ * Frost for the compact scroll-edge toolbar. The dock has its own material.
+ * Paint the opaque fallback first and keep the blur radius static.
  */
 .gt-frosted {
   background-color: var(--gt-glass-fallback);
@@ -473,12 +470,20 @@
  *   interaction .dock-hit               empty, tracks the visual slot
  */
 .dock {
-  --dock-surface: #f5f7f2;
-  --dock-edge: #d7e0d3;
-  --dock-ink: #4b6257;
-  --dock-active: #142f28;
-  --dock-on-active: #f4f6f0;
-  --dock-depth: 0 12px 28px rgb(26 48 38 / 11%);
+  --dock-surface: #edf2e9;
+  --dock-frost: rgb(238 245 234 / 80%);
+  --dock-optical-tint: rgb(238 245 234 / 50%);
+  --dock-lens: url(#dock-refraction-light);
+  --dock-rim-light: rgb(255 255 255 / 92%);
+  --dock-rim-shade: rgb(43 72 55 / 19%);
+  --dock-sheen: rgb(255 255 255 / 44%);
+  --dock-ink: #385347;
+  --dock-ink-strong: #193a2c;
+  --dock-active: #d4e2d1;
+  --dock-active-light: rgb(255 255 255 / 58%);
+  --dock-active-shade: rgb(34 65 47 / 12%);
+  --dock-focus: #2d6548;
+  --dock-depth: 0 10px 30px rgb(26 48 38 / 15%), 0 2px 6px rgb(26 48 38 / 8%);
   font-family: Manrope, var(--app-font-sans);
   --dock-sx: 1;
   --dock-sy: 1;
@@ -491,39 +496,94 @@
 }
 
 .dark .dock {
-  --dock-surface: #1b2d24;
-  --dock-edge: #385043;
-  --dock-ink: #b3c5b8;
-  --dock-active: #dce8cc;
-  --dock-on-active: #152e23;
-  --dock-depth: 0 12px 30px rgb(0 0 0 / 30%);
+  --dock-surface: #22362c;
+  --dock-frost: rgb(29 48 39 / 82%);
+  --dock-optical-tint: rgb(29 48 39 / 50%);
+  --dock-lens: url(#dock-refraction-dark);
+  --dock-rim-light: rgb(213 239 215 / 36%);
+  --dock-rim-shade: rgb(137 176 148 / 21%);
+  --dock-sheen: rgb(207 236 214 / 13%);
+  --dock-ink: #c5d4c7;
+  --dock-ink-strong: #f2faed;
+  --dock-active: #3f5a49;
+  --dock-active-light: rgb(221 244 219 / 20%);
+  --dock-active-shade: rgb(2 15 10 / 28%);
+  --dock-focus: #bde2ae;
+  --dock-depth: 0 12px 30px rgb(0 0 0 / 39%), 0 2px 7px rgb(0 0 0 / 20%);
 }
 
 .dock-current {
-  color: var(--dock-on-active);
+  color: var(--dock-ink-strong);
 }
 
 .dock-idle {
   color: var(--dock-ink);
 }
 
-.dock-cell:hover .dock-idle {
-  color: var(--home-ink);
+@media (hover: hover) {
+  .dock-cell:hover .dock-idle {
+    color: var(--dock-ink-strong);
+  }
 }
 
-/* Material layer: the capsule itself. It is allowed a small overshoot. */
+.dock-hit:active ~ .dock-visual .dock-stack {
+  color: var(--dock-ink-strong);
+}
+
+.dock-hit:active ~ .dock-visual .dock-idle {
+  color: inherit;
+}
+
+/* One backdrop sample, clipped to the platter. Motion changes only geometry. */
 .dock-material {
-  border: 1px solid var(--dock-edge);
-  background-color: var(--dock-surface);
+  border: 1px solid var(--dock-rim-shade);
+  border-top-color: var(--dock-rim-light);
+  background: linear-gradient(145deg, var(--dock-sheen), transparent 55%),
+    var(--dock-surface);
   box-shadow: var(--dock-depth);
   transform: scale(var(--dock-mx), var(--dock-my));
   transform-origin: center;
   will-change: transform, scale;
 }
 
-@media (prefers-reduced-transparency: no-preference) {
+@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  @media (prefers-reduced-transparency: no-preference) and (prefers-contrast: no-preference) {
+    .dock-material {
+      background-color: var(--dock-frost);
+      -webkit-backdrop-filter: blur(12px);
+      backdrop-filter: blur(12px);
+    }
+
+    .dock-material[data-refraction] {
+      background-color: var(--dock-optical-tint);
+      backdrop-filter: var(--dock-lens) blur(1.5px);
+    }
+  }
+}
+
+@media (prefers-contrast: more) {
   .dock-material {
-    background-color: color-mix(in srgb, var(--dock-surface) 94%, transparent);
+    border-color: var(--dock-ink);
+    background-image: none;
+  }
+
+  .dock-indicator-pill {
+    outline: 1px solid var(--dock-ink-strong);
+    outline-offset: -1px;
+  }
+}
+
+@media (forced-colors: active) {
+  .dock-material {
+    border-color: CanvasText;
+    background: Canvas;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+
+  .dock-indicator-pill {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
   }
 }
 
@@ -584,9 +644,10 @@
 
 .dock-indicator-pill {
   background-color: var(--dock-active);
-  /* Scale both axes by the material *width* so the pill keeps its approved
-   * 56x56 / 64x56 proportions at every point in the morph. The material's
-   * independent height compression must not turn it into a tall ellipse. */
+  box-shadow: inset 0 1px 0 var(--dock-active-light),
+    inset 0 -1px 0 var(--dock-active-shade);
+  /* Scale both axes by the material width to retain the capsule's proportions
+   * during independent height compression. */
   transform: scale(
     calc(var(--dock-mx) * var(--dock-stretch)),
     var(--dock-mx)
@@ -605,8 +666,8 @@
 }
 
 .dock-cell:has(.dock-hit:focus-visible) .dock-stack {
-  outline: 2px solid var(--color-brand-600);
-  outline-offset: 6px;
+  outline: 2px solid var(--dock-focus);
+  outline-offset: 4px;
   border-radius: var(--radius-full);
 }
 
@@ -618,14 +679,13 @@
   }
 
   .dock-hit:active ~ .dock-visual .dock-stack {
-    scale: 0.975;
-    transition-duration: 90ms;
+    scale: 0.92;
+    transition-duration: 85ms;
     transition-timing-function: var(--ease-out-quart);
   }
 
-  /* The material carries most of the tactile feedback: a little wider and
-   * shorter, recovering on a spring. The interaction layer is untouched, so
-   * hit targets never grow with the material. */
+  /* The pressed item leads. The platter follows with a small compression.
+   * The interaction layer keeps its geometry throughout the press. */
   .dock-material {
     transition:
       translate 220ms var(--ease-spring),
@@ -643,8 +703,8 @@
   }
 
   .dock:has(.dock-hit:active) .dock-material {
-    translate: 0 1px;
-    scale: 1.015 0.97;
+    translate: 0 0.5px;
+    scale: 1.006 0.989;
     transition-duration: 90ms, 110ms;
     transition-timing-function: var(--ease-out-quart);
   }
@@ -653,7 +713,7 @@
    * separates from the capsule or from the icon. */
   .dock:has(.dock-hit:active) .dock-indicator,
   .dock:has(.dock-hit:active) .dock-visual {
-    translate: 0 1px;
+    translate: 0 0.5px;
   }
 }
 

@@ -17,6 +17,7 @@ import {
 } from "lucide-react";
 import { cn } from "@/utils/cn";
 import { useElasticNav } from "@/hooks/useElasticNav";
+import { DockMaterial } from "./DockMaterial";
 
 /**
  * Sticky footers should sit above the floating dock.
@@ -122,7 +123,18 @@ export function BottomNav() {
     event: MouseEvent<HTMLAnchorElement>,
     isActive: boolean,
   ) => {
-    if (!isActive || window.scrollY <= 0) return;
+    if (
+      !isActive ||
+      window.scrollY <= 0 ||
+      event.defaultPrevented ||
+      event.button !== 0 ||
+      event.metaKey ||
+      event.ctrlKey ||
+      event.shiftKey ||
+      event.altKey
+    ) {
+      return;
+    }
     // Re-tapping the current tab is a scroll-to-top, not a navigation.
     event.preventDefault();
     const reduceMotion = window.matchMedia(
@@ -139,10 +151,7 @@ export function BottomNav() {
         className="dock pointer-events-none relative h-[68px] w-full max-w-[420px]"
         style={{ "--dock-mid": String(MID) } as CSSProperties}
       >
-        <div
-          aria-hidden
-          className="dock-material absolute inset-0 rounded-[25px]"
-        />
+        <DockMaterial />
 
         <div
           aria-hidden
@@ -159,7 +168,7 @@ export function BottomNav() {
         >
           <div
             ref={pillRef}
-            className="dock-indicator-pill h-[52px] w-14 rounded-[19px] sm:w-16"
+            className="dock-indicator-pill h-[54px] w-[min(60px,calc(100%-8px))] rounded-full sm:w-[min(68px,calc(100%-8px))]"
           />
         </div>
 
@@ -174,7 +183,7 @@ export function BottomNav() {
             return (
               <li
                 key={item.href}
-                className="dock-cell group relative min-w-0 flex-1"
+                className="dock-cell relative min-w-0 flex-1"
               >
                 {/*
                  * Interaction layer: an empty box that is translated and
@@ -208,20 +217,20 @@ export function BottomNav() {
                     <span
                       ref={isFirst ? iconRef : undefined}
                       className={cn(
-                        "flex items-center justify-center transition-colors duration-200",
+                        "flex items-center justify-center motion-safe:transition-colors duration-150",
                         isActive ? "dock-current" : "dock-idle",
                       )}
                     >
                       <Icon
-                        className="dock-icon size-[19px]"
-                        strokeWidth={1.65}
+                        className="dock-icon size-[22px]"
+                        strokeWidth={isActive ? 2 : 1.65}
                         aria-hidden
                       />
                     </span>
 
                     <span
                       className={cn(
-                        "dock-label max-w-[84px] truncate text-[11px] font-semibold transition-colors duration-200",
+                        "dock-label max-w-full truncate px-0.5 text-[0.6875rem] leading-[1.2] font-semibold motion-safe:transition-colors duration-150",
                         isActive ? "dock-current" : "dock-idle",
                       )}
                     >

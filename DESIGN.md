@@ -31,10 +31,10 @@ still in use across the app.
 - **Materials.** Use a solid 29px-radius forest balance panel with quiet
   contour lines, a 22px sage activity surface, and 14px hero actions with
   44px targets. Outline Lucide icons sit in 42px tiles with 15px corners
-  on standard-width receipts. Thin rules separate rows. The dock uses a
-  25px-radius translucent tint and soft shadow, with a solid 19px-radius
-  selection and an opaque reduced-transparency fallback. Its material uses
-  alpha compositing without a moving backdrop filter.
+  on standard-width receipts. Thin rules separate rows. The shared dock has
+  one rounded 68px platter, a 54px tonal selection capsule, 22px Lucide
+  icons, and 11px Manrope labels. A directional rim and soft ambient shadow
+  define its edge.
 - **Components.** Keep one clear action on the lead panel and use a quieter
   secondary action where needed. Use the keyboard-operable segmented
   control for period changes and retain labeled payment states in rows.
@@ -52,8 +52,32 @@ The CSS defines the exact values. This table shows the main relationships.
 | Balance / balance ink | `#142f28` / `#f1f7ec` | `#1f3b30` / `#f1f7ec` |
 | Activity panel / icon tile | `#e1eace` / `#e6ece2` | `#283d2d` / `#263b30` |
 | Primary action / action ink | `#d5fc65` / `#152e23` | `#d5fc65` / `#152e23` |
-| Dock base / selection | `#f5f7f2` / `#142f28` | `#1b2d24` / `#dce8cc` |
+| Dock opaque base / selection | `#edf2e9` / `#d4e2d1` | `#22362c` / `#3f5a49` |
 | Owed / paid text | `#80511f` / `#356149` | `#e9bc83` / `#b2d5b4` |
+
+### Dock material hierarchy
+
+1. **Optical.** Eligible Chromium profiles use the same-origin
+   [rim distortion map](public/images/dock-lens-map.png) once it decodes.
+   The clipped material layer combines SVG displacement with 1.5px blur and
+   a 50% theme tint. The light filter lifts the darkest backdrop tones and
+   the dark filter caps the brightest tones to keep labels legible. Selection,
+   icons, labels and hit targets sit outside the filter.
+2. **Frost.** The same platter uses 12px CSS backdrop blur and a stronger
+   theme tint while the map loads, if it fails, or on other browsers with
+   backdrop blur. The optical gate checks for a Chromium profile and CSS
+   filter support, and excludes iOS browsers and iPad desktop mode.
+3. **Opaque.** Use the theme base when blur is unavailable or the browser
+   does not report `no-preference` for both reduced transparency and
+   increased contrast. Increased contrast adds a clearer rim and selection
+   outline. Forced colors use system colors and a visible selection outline.
+   Reduced motion keeps the dock expanded and snaps selection while retaining
+   the material allowed by the other preferences.
+
+Only one backdrop layer is filtered. The map is static and the material adds
+no rendering loop. Verification used Chromium, including simulated fallback
+and accessibility settings. Physical Safari, Android and installed PWAs
+remain unverified.
 
 ### Canonical files for future screens
 
@@ -62,7 +86,7 @@ The CSS defines the exact values. This table shows the main relationships.
 | Theme, typography, geometry, materials | [Home styles](src/home.css) owns the approved `--home-*` values and Manrope declarations. [Local fonts](public/fonts) contains the font assets and license. |
 | Financial hierarchy and responsive composition | [DashboardPage](src/screens/DashboardPage.tsx) renders the balance, period control, attention list, and recent trips. [HomeHeader](src/components/home/HomeHeader.tsx), [HomePurchaseRow](src/components/home/HomePurchaseRow.tsx), and [HomeDataSkeleton](src/components/skeletons/PageSkeletons.tsx) show the matching components and loading anatomy. |
 | Shared financial display and filters | [Money](src/components/ui/Money.tsx) and [SegmentedControl](src/components/ui/SegmentedControl.tsx) own the accessible rendering and interaction contracts. |
-| Shared shell and dock | [AppLayout](src/layouts/AppLayout.tsx) owns the shell. [BottomNav](src/components/layout/BottomNav.tsx) and the dock section in [index.css](src/index.css) own the presentation. [useElasticNav](src/hooks/useElasticNav.ts) and [dockMotion](src/utils/dockMotion.ts) remain the motion and geometry sources. |
+| Shared shell and dock | [AppLayout](src/layouts/AppLayout.tsx) owns the shell. [BottomNav](src/components/layout/BottomNav.tsx) owns navigation, [DockMaterial](src/components/layout/DockMaterial.tsx) owns the optical filter and its eligibility gate, and the dock section in [index.css](src/index.css) owns styling and fallbacks. [useElasticNav](src/hooks/useElasticNav.ts) and [dockMotion](src/utils/dockMotion.ts) own motion and geometry. |
 
 ## System Ledger on screens awaiting migration
 
@@ -136,13 +160,13 @@ Radius is meaning, not decoration:
 - `--radius-sm` 12px — rows and small tiles
 - `--radius-md` 14px — fields, controls
 - `--radius-lg` 20px — inner wells
-- `--radius-xl` 24px — grouped containers, dock
+- `--radius-xl` 24px — grouped containers
 - `--radius-2xl` 34px — sheet top corners
 - `--radius-full` — pills, segmented thumbs, buttons
 
 Elevation is flat by default: `--shadow-card: none`. Shadows exist only where
 something floats: the segmented thumb (`--shadow-thumb`), the dock
-(`--shadow-nav`) and sheets (`--shadow-float`). No card uses a border plus a
+(`--dock-depth`) and sheets (`--shadow-float`). No card uses a border plus a
 shadow.
 
 ## Chrome and the scroll-edge signature
@@ -167,7 +191,7 @@ sits over moving frosted content, and `ink`/`ink-muted` stay AA over the worst
 realistic composite. The status colour stays on the hero, where the background
 is known.
 
-The toolbar is the only blurred surface. It paints an opaque fallback before
+The toolbar has its own frost recipe. It paints an opaque fallback before
 applying `backdrop-filter: blur(16px) saturate(160%)` at 82% white / 85% dark.
 `prefers-reduced-transparency: reduce` swaps in the opaque surface and removes
 the filter. `prefers-contrast: more` strengthens text and divider tokens.
@@ -246,13 +270,13 @@ feedback.
 
 ### Elastic dock contract
 
-The dock's motion is defined in three parts, so a visual change cannot quietly
-break the geometry or accessibility guarantees:
+The dock keeps four independently rendered layers. The existing spring driver
+preserves velocity when a selection or scroll transition is interrupted:
 
 - **Interaction scale** (`--dock-sx/sy`) sizes the empty `.dock-hit` targets.
   It is clamped to `[floor, 1]`: hit boxes never grow past their resting size
   and never shrink below 44px. This is the layer the finger actually touches.
-- **Material scale** (`--dock-mx/my`) sizes the capsule, selection and content.
+- **Material scale** (`--dock-mx/my`) sizes the platter and informs selection.
   It shares the floor but may overshoot rest by at most 2% on release. Width and
   height are separate springs, so the capsule deforms instead of scaling
   uniformly, and never becomes narrower than the targets it covers.
@@ -260,15 +284,19 @@ break the geometry or accessibility guarantees:
   midpoint, `--dock-stretch` their damped separation). Stretch is horizontal
   only, capped at 8%, and reduced on narrow viewports. Routes with no dock
   destination hide the pill without drifting to slot 0.
+- **Content** translates with the target centers. Icons retain their size
+  through scroll minimisation while labels fade out.
 
-Press feedback is mostly material: the capsule compresses to `1.015 × 0.97`
-with a 1px dip over ~90–110ms and recovers on `--ease-spring`; content only
-scales to `0.975`. Because the driver owns `transform`, press uses the
-independent `scale`/`translate` properties.
+The pressed item scales to `0.92` over 85ms. The platter follows at
+`1.006 × 0.989` with a 0.5px dip. Press uses independent `scale` and
+`translate` properties, leaving the spring's `transform` and hit geometry
+intact.
 
-Scroll minimisation is state-based, not scroll-position-linked: accumulated
-deltas cross `14px` down / `18px` up, direction changes clear the accumulator,
-and the larger reverse threshold provides hysteresis.
+Scroll minimisation uses accumulated deltas of 14px down and 18px up.
+Direction changes reset the accumulator. Reverse scroll, the top of the
+page, a route change and keyboard focus restore the dock. All five
+destinations remain usable in the compact state. A plain retap of the
+active link scrolls to the top and modified clicks keep browser behavior.
 
 ## Components
 
@@ -284,7 +312,7 @@ and the larger reverse threshold provides hysteresis.
 - **StatusBadge**: tonal pill with a dot and a label; credit uses solid amber.
 - **Input / Select**: filled sunken field, 14px radius, focus ring on brand.
 - **SegmentedControl**: sunken pill track with a transform-only raised thumb.
-- **BottomNav** uses the approved translucent dock styling and elastic geometry.
+- **BottomNav** uses the approved dock material hierarchy and elastic geometry.
 - **Sheets / dialogs**: `rounded-t-[var(--radius-2xl)]`, 150ms backdrop fade +
   300ms decelerating rise, 44px controls, focus trap and restore. Dismissal is
   immediate; nothing waits on an exit animation.
@@ -320,8 +348,8 @@ adds launch and lifecycle behaviour only; it never changes screen composition.
   canvas from the first frame. The manifest colours remain the platform
   fallback because it cannot read the in-app preference.
 - **Safe areas and viewport**: `viewport-fit=cover`, `env(safe-area-inset-*)`
-  on the app shell, `dvh` sizing and the dock clearance. No user-agent or
-  hardware detection.
+  on the app shell, `dvh` sizing and the dock clearance. Geometry follows
+  the viewport. The dock's browser check controls material eligibility.
 - **Updates**: a new worker installs and waits; it never calls `skipWaiting`
   on its own. The app shows one quiet banner with a 44px Reload action only
   when a worker is waiting. Reload is always user-initiated, warns that
