@@ -1,11 +1,70 @@
-# Design — System Ledger
+# Design — Grocery Tracker
 
-The visual law for this app. A personal ledger should feel like a calm native
-system surface: one tint, opaque grouped content, and money that reads like a
-number rather than a table cell. Anything UI-related that conflicts with this
-document is a bug.
+## Approved Home and shared dock
 
-## World
+The rendered [Velto prototype](https://newminds.studio/velto-app) is the primary
+visual reference for Home and future screen work. The
+[illustrated case study](https://newminds.studio/concept-velto) explains its
+financial hierarchy and interactions. The approved Grocery Tracker
+implementation below is canonical. Apply it to other screens as each screen is
+approved. The System Ledger sections that follow describe the earlier surfaces
+still in use across the app.
+
+### Visual language
+
+- **Hierarchy.** Use one dominant financial figure. Home leads with all-time
+  credit and keeps date-filtered activity in its own sage panel. Owing and
+  settled share the same balance surface and have explicit text. Volt marks
+  the primary action. Attention and recent trips read as a continuous list
+  on the canvas, with amounts aligned at the trailing edge.
+- **Type.** Home and dock use locally served Manrope variable, weights
+  400–800, with the system stack as fallback. The Home title is 32px mobile
+  and 42px desktop, section titles are 22px, row titles and amounts are 14px,
+  and row metadata is 11px. Large INR amounts use tabular numerals, weight
+  600, and muted paise at 0.56em. Preserve the shared formatter, Indian
+  grouping, and the single full amount exposed to assistive technology.
+- **Spacing.** Home is a single column at phone widths with 22px gutters
+  (16px below 360px). At 900px it splits into a balance and activity column
+  and a receipt feed, within a 1104px maximum page width. Receipt rows are
+  at least 68px high. Keep the section rhythm and service-driven order in
+  the approved layout.
+- **Materials.** Use a solid 29px-radius forest balance panel with quiet
+  contour lines, a 22px sage activity surface, and 14px hero actions with
+  44px targets. Outline Lucide icons sit in 42px tiles with 15px corners
+  on standard-width receipts. Thin rules separate rows. The dock uses a
+  25px-radius translucent tint and soft shadow, with a solid 19px-radius
+  selection and an opaque reduced-transparency fallback. Its material uses
+  alpha compositing without a moving backdrop filter.
+- **Components.** Keep one clear action on the lead panel and use a quieter
+  secondary action where needed. Use the keyboard-operable segmented
+  control for period changes and retain labeled payment states in rows.
+  Skeletons mirror the loaded columns and surfaces. The dock retains its
+  four layers, spring physics, selection travel, and stable hit targets.
+
+### Core tokens
+
+The CSS defines the exact values. This table shows the main relationships.
+
+| Role | Light | Dark |
+|---|---|---|
+| Canvas / primary ink | `#f4f6f0` / `#142e27` | `#101d18` / `#edf3e8` |
+| Supporting ink / divider | `#51655b` / `#d6e0d3` | `#adbeaf` / `#33473c` |
+| Balance / balance ink | `#142f28` / `#f1f7ec` | `#1f3b30` / `#f1f7ec` |
+| Activity panel / icon tile | `#e1eace` / `#e6ece2` | `#283d2d` / `#263b30` |
+| Primary action / action ink | `#d5fc65` / `#152e23` | `#d5fc65` / `#152e23` |
+| Dock base / selection | `#f5f7f2` / `#142f28` | `#1b2d24` / `#dce8cc` |
+| Owed / paid text | `#80511f` / `#356149` | `#e9bc83` / `#b2d5b4` |
+
+### Canonical files for future screens
+
+| Reference | Files |
+|---|---|
+| Theme, typography, geometry, materials | [Home styles](src/home.css) owns the approved `--home-*` values and Manrope declarations. [Local fonts](public/fonts) contains the font assets and license. |
+| Financial hierarchy and responsive composition | [DashboardPage](src/screens/DashboardPage.tsx) renders the balance, period control, attention list, and recent trips. [HomeHeader](src/components/home/HomeHeader.tsx), [HomePurchaseRow](src/components/home/HomePurchaseRow.tsx), and [HomeDataSkeleton](src/components/skeletons/PageSkeletons.tsx) show the matching components and loading anatomy. |
+| Shared financial display and filters | [Money](src/components/ui/Money.tsx) and [SegmentedControl](src/components/ui/SegmentedControl.tsx) own the accessible rendering and interaction contracts. |
+| Shared shell and dock | [AppLayout](src/layouts/AppLayout.tsx) owns the shell. [BottomNav](src/components/layout/BottomNav.tsx) and the dock section in [index.css](src/index.css) own the presentation. [useElasticNav](src/hooks/useElasticNav.ts) and [dockMotion](src/utils/dockMotion.ts) remain the motion and geometry sources. |
+
+## System Ledger on screens awaiting migration
 
 **System Ledger** is an iOS 27–inspired operating surface, not a skin of iOS.
 It borrows the native ideas that make a utility app feel trustworthy — grouped
@@ -88,11 +147,11 @@ shadow.
 
 ## Chrome and the scroll-edge signature
 
-There is no persistent brand top bar. Every screen starts with a large content
-title via `PageHeader`, or `ScreenHeader` when it needs the signature.
+System Ledger screens start with a large content title via `PageHeader` or
+`ScreenHeader`. The approved Home has its own wordmark and heading.
 
-**The signature (Home and Ledger):** the outstanding balance condenses into a
-compact scroll-edge toolbar. `ScreenHeader` renders:
+**Ledger scroll edge.** The outstanding balance condenses into a compact
+scroll-edge toolbar. `ScreenHeader` renders:
 
 - the large title in normal flow;
 - a fixed, 48px frosted toolbar that fades in once the title scrolls out;
@@ -108,10 +167,8 @@ sits over moving frosted content, and `ink`/`ink-muted` stay AA over the worst
 realistic composite. The status colour stays on the hero, where the background
 is known.
 
-The toolbar is the only blurred surface. The dock stays opaque because it is
-transformed on a spring every frame; animating a backdrop filter there is more
-expensive than moving an opaque surface. Frost recipe: opaque fallback first,
-then `backdrop-filter: blur(16px) saturate(160%)` at 82% white / 85% dark.
+The toolbar is the only blurred surface. It paints an opaque fallback before
+applying `backdrop-filter: blur(16px) saturate(160%)` at 82% white / 85% dark.
 `prefers-reduced-transparency: reduce` swaps in the opaque surface and removes
 the filter. `prefers-contrast: more` strengthens text and divider tokens.
 
@@ -120,9 +177,6 @@ the filter. `prefers-contrast: more` strengthens text and divider tokens.
 Every screen inherits the tokens but earns its own composition. No screen is a
 recoloured copy of another, and no page is a grid of identical cards.
 
-- **Home**: the working hero is the outstanding balance, with the scroll-edge
-  signature, period filter, a three-metric strip (stacked under 375px), needs
-  attention, and recent trips.
 - **Ledger**: the same balance anchor as Home, but selection-first. The
   outstanding total, a Select control, a selection card (count, selected due,
   page/all actions), ledger rows with owed amount and status, total/paid beneath,
@@ -230,7 +284,7 @@ and the larger reverse threshold provides hysteresis.
 - **StatusBadge**: tonal pill with a dot and a label; credit uses solid amber.
 - **Input / Select**: filled sunken field, 14px radius, focus ring on brand.
 - **SegmentedControl**: sunken pill track with a transform-only raised thumb.
-- **BottomNav**: floating opaque dock with elastic geometry (contract above).
+- **BottomNav** uses the approved translucent dock styling and elastic geometry.
 - **Sheets / dialogs**: `rounded-t-[var(--radius-2xl)]`, 150ms backdrop fade +
   300ms decelerating rise, 44px controls, focus trap and restore. Dismissal is
   immediate; nothing waits on an exit animation.
@@ -247,7 +301,7 @@ and the larger reverse threshold provides hysteresis.
 
 ## Installed app
 
-The PWA is the same System Ledger surface, not a second product. Installation
+The installed PWA uses the same screens and shared chrome. Installation
 adds launch and lifecycle behaviour only; it never changes screen composition.
 
 - **Manifest**: standalone, portrait, id/start/scope `/`, cobalt
@@ -286,7 +340,7 @@ adds launch and lifecycle behaviour only; it never changes screen composition.
   visibility after a throttle. Expired sessions still clear the in-memory
   cache and replace the document; rejected accounts go to `/blocked`.
 
-## Verification and limits
+## v4.0.0 baseline verification and limits
 
 Typecheck, lint, the full Vitest suite (269 tests in 22 files) and the production
 build pass; `npm audit` reports 0 vulnerabilities. Impeccable `detect` reports

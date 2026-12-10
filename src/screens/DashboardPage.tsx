@@ -1,20 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import type { ReactNode } from "react";
-import { ArrowRight, Plus } from "lucide-react";
-import {
-  Button,
-  Group,
-  Money,
-  Page,
-  ScreenHeader,
-  SegmentedControl,
-} from "@/components/ui";
+import { ArrowRight, ArrowUpRight, Check, Plus } from "lucide-react";
+import { Money, Page, SegmentedControl } from "@/components/ui";
+import { HomeHeader } from "@/components/home/HomeHeader";
+import { HomePurchaseRow } from "@/components/home/HomePurchaseRow";
 import { ErrorState } from "@/components/layout/ErrorState";
 import { HomeDataSkeleton } from "@/components/skeletons";
-import { PurchaseListItem } from "@/components/lists/PurchaseListItem";
 import { DATE_RANGE_OPTIONS_LONG } from "@/constants/filters";
 import { useAuth } from "@/contexts/AuthProvider";
 import { useAsync } from "@/hooks/useAsync";
@@ -31,13 +24,6 @@ function greeting(): string {
   return "Good evening";
 }
 
-function rangeLabel(range: DateRangePreset): string {
-  return (
-    DATE_RANGE_OPTIONS_LONG.find((option) => option.value === range)?.label ??
-    "This month"
-  );
-}
-
 export function DashboardPage({
   initialData,
   initialRange = "month",
@@ -46,7 +32,6 @@ export function DashboardPage({
   initialRange?: DateRangePreset;
 } = {}) {
   useDocumentTitle("Home");
-  const router = useRouter();
   const { ready } = useAuth();
   const [range, setRange] = useSessionState<DateRangePreset>(
     "view:dashboard:range",
@@ -72,198 +57,122 @@ export function DashboardPage({
   const owed = (data?.openTotal ?? 0) > 0;
 
   return (
-    <Page>
-      <ScreenHeader
-        title={greeting()}
-        subtitle="Your grocery spend and credit at a glance."
-        signature={
-          data
-            ? {
-                label: "Still owing",
-                value: <Money amount={data.openTotal} />,
-              }
-            : undefined
-        }
-      />
+    <Page className="home-page">
+      <HomeHeader title={greeting()} />
 
       {isInitialLoading ? <HomeDataSkeleton /> : null}
-
       {displayError ? (
         <ErrorState message={displayError} onRetry={dashboard.reload} />
       ) : null}
 
       {data ? (
         <div
-          className={
-            dashboard.isRefreshing
-              ? "opacity-70 transition-opacity duration-[var(--duration-base)] ease-[var(--ease-standard)] motion-reduce:transition-none"
-              : undefined
-          }
+          className={`home-grid${dashboard.isRefreshing ? " home-refreshing" : ""}`}
           aria-busy={dashboard.isRefreshing || undefined}
         >
-          {/* Lead: live all-time balance, not the period filter. */}
-          <section className="mb-6">
-            <div className="rounded-[var(--radius-xl)] bg-surface p-5">
-              <div className="flex items-center gap-2">
-                <span
-                  aria-hidden
-                  className={`size-2 rounded-full ${
-                    owed ? "bg-warning" : "bg-success"
-                  }`}
-                />
-                <p className="text-[13px] font-semibold uppercase tracking-wide text-ink-muted">
-                  {owed ? "Still owing" : "All settled"}
-                </p>
+          <div className="home-overview">
+            <section className="home-balance" aria-labelledby="home-balance-title">
+              <div className="home-balance-heading">
+                <h2 id="home-balance-title">
+                  {owed ? "Still owing" : <><Check size={15} strokeWidth={1.8} aria-hidden /> All settled</>}
+                </h2>
+                <span className="home-balance-tag">All time</span>
               </div>
-
-              <Money
-                amount={data.openTotal}
-                className={`mt-2.5 block text-[clamp(2.125rem,10.5vw,3.25rem)] ${
-                  owed ? "text-warning" : "text-success"
-                }`}
-              />
-
-              <p className="mt-2 text-[15px] leading-snug text-ink-muted">
+              <Money amount={data.openTotal} className="home-balance-value" />
+              <p className="home-balance-note">
                 {data.openCount === 0
                   ? "Nothing on credit right now."
-                  : `Across ${data.openCount} open ${
-                      data.openCount === 1 ? "trip" : "trips"
-                    }.`}
+                  : `Across ${data.openCount} open ${data.openCount === 1 ? "trip" : "trips"}.`}
               </p>
-
-              <div className="mt-5 flex flex-wrap gap-2">
-                <Button onClick={() => router.push("/purchases/new")}>
-                  <Plus className="size-4" aria-hidden />
+              <div className="home-balance-actions">
+                <Link href="/purchases/new" prefetch={false} className="home-action home-action-primary">
+                  <Plus size={17} strokeWidth={1.7} aria-hidden />
                   Add purchase
-                </Button>
+                </Link>
                 {owed ? (
-                  <Button
-                    variant="secondary"
-                    onClick={() => router.push("/ledger")}
-                  >
+                  <Link href="/ledger" prefetch={false} className="home-action home-action-secondary">
                     Open ledger
-                  </Button>
+                    <ArrowUpRight size={16} strokeWidth={1.6} aria-hidden />
+                  </Link>
                 ) : null}
               </div>
-            </div>
-          </section>
+            </section>
 
-          {/* Period scoped activity. */}
-          <div className="mb-2 flex items-center justify-between gap-2 px-1">
-            <h2 className="text-[12px] font-semibold uppercase tracking-wide text-ink-muted">
-              Activity
-            </h2>
-            <span className="text-[12px] font-medium text-ink-subtle">
-              {rangeLabel(range)}
-            </span>
-          </div>
-
-          <SegmentedControl
-            ariaLabel="Activity period"
-            className="mb-3"
-            options={DATE_RANGE_OPTIONS_LONG}
-            value={range}
-            onChange={setRange}
-          />
-
-          <div className="mb-6 overflow-hidden rounded-[var(--radius-xl)] bg-surface">
-            <dl className="grid grid-cols-3 divide-x divide-line max-[374px]:grid-cols-1 max-[374px]:divide-x-0 max-[374px]:divide-y">
-              <Metric label="Spent">
-                <Money amount={data.summary.totalSpent} splitDecimals={false} />
-              </Metric>
-              <Metric label="Paid">
-                <Money amount={data.summary.totalPaid} splitDecimals={false} />
-              </Metric>
-              <Metric label="Trips">
-                <span className="money-display">{data.summary.purchaseCount}</span>
-              </Metric>
-            </dl>
-          </div>
-
-          {data.needsAttention.length > 0 ? (
-            <Group
-              label="Needs attention"
-              action={
-                <Link
-                  href="/ledger"
-                  className="-my-2.5 inline-flex min-h-11 items-center gap-1 text-[13px] font-semibold text-brand-600"
-                >
-                  Ledger <ArrowRight className="size-3.5" aria-hidden />
-                </Link>
-              }
-            >
-              <ul className="grouped-list">
-                {data.needsAttention.map((item) => (
-                  <PurchaseListItem
-                    key={item.id}
-                    purchase={item}
-                    variant="ledger"
-                    to={`/purchases/${item.id}`}
-                  />
-                ))}
-              </ul>
-            </Group>
-          ) : null}
-
-          <Group
-            label="Recent trips"
-            action={
-              <Link
-                href="/purchases"
-                className="-my-2.5 inline-flex min-h-11 items-center gap-1 text-[13px] font-semibold text-brand-600"
-              >
-                All <ArrowRight className="size-3.5" aria-hidden />
-              </Link>
-            }
-          >
-            {data.recentPurchases.length === 0 ? (
-              <div className="px-4 py-10 text-center">
-                <p className="text-[15px] font-semibold text-ink">
-                  No trips in this period
-                </p>
-                <p className="mx-auto mt-1 max-w-xs text-sm leading-relaxed text-ink-muted">
-                  Log a shopping trip to start tracking spend and credit.
-                </p>
-                <Button
-                  className="mt-4"
-                  onClick={() => router.push("/purchases/new")}
-                >
-                  Add purchase
-                </Button>
+            <section className="home-period" aria-labelledby="home-period-title">
+              <h2 id="home-period-title" className="home-section-title">Activity</h2>
+              <div className="home-period-panel">
+                <SegmentedControl
+                  ariaLabel="Activity period"
+                  className="home-period-control"
+                  options={DATE_RANGE_OPTIONS_LONG}
+                  value={range}
+                  onChange={setRange}
+                />
+                <dl className="home-metrics">
+                  <Metric label="Spent">
+                    <Money amount={data.summary.totalSpent} splitDecimals={false} />
+                  </Metric>
+                  <Metric label="Paid">
+                    <Money amount={data.summary.totalPaid} splitDecimals={false} />
+                  </Metric>
+                  <Metric label="Trips">
+                    <span className="money-display">{data.summary.purchaseCount}</span>
+                  </Metric>
+                </dl>
               </div>
-            ) : (
-              <ul className="grouped-list">
-                {data.recentPurchases.map((item) => (
-                  <PurchaseListItem
-                    key={item.id}
-                    purchase={item}
-                    to={`/purchases/${item.id}`}
-                  />
-                ))}
-              </ul>
-            )}
-          </Group>
+            </section>
+          </div>
+
+          <div className="home-feed">
+            {data.needsAttention.length > 0 ? (
+              <section aria-labelledby="home-attention-title">
+                <div className="home-section-heading">
+                  <h2 id="home-attention-title" className="home-section-title">Needs attention</h2>
+                  <Link href="/ledger" className="home-section-link">
+                    Ledger <ArrowUpRight size={14} strokeWidth={1.6} aria-hidden />
+                  </Link>
+                </div>
+                <ul className="home-trip-list">
+                  {data.needsAttention.map((item) => (
+                    <HomePurchaseRow key={item.id} purchase={item} showBalance />
+                  ))}
+                </ul>
+              </section>
+            ) : null}
+
+            <section aria-labelledby="home-recent-title">
+              <div className="home-section-heading">
+                <h2 id="home-recent-title" className="home-section-title">Recent trips</h2>
+                <Link href="/purchases" className="home-section-link">
+                  See all <ArrowRight size={14} strokeWidth={1.6} aria-hidden />
+                </Link>
+              </div>
+              {data.recentPurchases.length === 0 ? (
+                <div className="home-empty">
+                  <p>No trips in this period</p>
+                  <p>Log a shopping trip to start tracking spend and credit.</p>
+                  <Link href="/purchases/new" prefetch={false} className="home-section-link">Add purchase</Link>
+                </div>
+              ) : (
+                <ul className="home-trip-list">
+                  {data.recentPurchases.map((item) => (
+                    <HomePurchaseRow key={item.id} purchase={item} />
+                  ))}
+                </ul>
+              )}
+            </section>
+          </div>
         </div>
       ) : null}
     </Page>
   );
 }
 
-function Metric({
-  label,
-  children,
-}: {
-  label: string;
-  children: ReactNode;
-}) {
+function Metric({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <div className="min-w-0 px-2 py-3.5 first:pl-3.5 last:pr-3.5 max-[374px]:flex max-[374px]:items-baseline max-[374px]:justify-between max-[374px]:gap-3 max-[374px]:px-4 max-[374px]:py-3">
-      <dt className="truncate text-[12px] font-medium text-ink-muted">
-        {label}
-      </dt>
-      <dd className="mt-1 min-w-0 truncate text-[12px] font-semibold text-ink max-[374px]:mt-0 sm:text-[15px]">
-        {children}
-      </dd>
+    <div>
+      <dt>{label}</dt>
+      <dd>{children}</dd>
     </div>
   );
 }

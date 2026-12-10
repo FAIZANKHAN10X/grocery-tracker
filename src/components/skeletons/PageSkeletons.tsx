@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { HomeHeader } from "@/components/home/HomeHeader";
 import { cn } from "@/utils/cn";
 import {
   DetailItemRowSkeleton,
@@ -6,7 +7,6 @@ import {
   PurchaseRowSkeleton,
   SettingsRowSkeleton,
   SkeletonBlock,
-  SkeletonButton,
   SkeletonCard,
   SkeletonCircle,
   SkeletonField,
@@ -15,8 +15,6 @@ import {
   SkeletonPage,
   SkeletonPagination,
   SkeletonSearch,
-  SkeletonSection,
-  SkeletonSectionTitle,
   SkeletonSegmented,
   StoreRowSkeleton,
   TopStoreRowSkeleton,
@@ -28,62 +26,68 @@ function rows(count: number, render: (index: number) => ReactNode) {
 
 export function HomeDataSkeleton() {
   return (
-    <>
-      <div className="mb-6 rounded-[var(--radius-xl)] bg-surface p-5">
-        <div className="flex items-center gap-2">
-          <SkeletonCircle className="size-2" />
-          <SkeletonBlock className="h-3 w-24" />
+    <div className="home-grid">
+      <div className="home-overview">
+        <div className="home-balance home-skeleton">
+          <div className="home-balance-heading">
+            <SkeletonBlock className="home-placeholder h-4 w-24" />
+            <SkeletonBlock className="home-placeholder h-7 w-16 rounded-full" />
+          </div>
+          <SkeletonBlock className="home-placeholder mt-3 h-12 w-2/3" />
+          <SkeletonBlock className="home-placeholder mt-2 h-3 w-28" />
+          <div className="home-balance-actions">
+            <SkeletonBlock className="home-placeholder h-11 w-32 rounded-[14px]" />
+            <SkeletonBlock className="home-placeholder h-11 w-28 rounded-[14px]" />
+          </div>
         </div>
-        <SkeletonBlock className="mt-3 h-11 w-3/4" />
-        <SkeletonBlock className="mt-3 h-3.5 w-2/3" />
-        <div className="mt-5 flex flex-wrap gap-2">
-          <SkeletonButton className="w-32" />
-          <SkeletonButton className="w-28" />
-        </div>
-      </div>
 
-      <div className="mb-2 flex items-center justify-between px-1">
-        <SkeletonBlock className="h-3 w-16" />
-        <SkeletonBlock className="h-3 w-20" />
-      </div>
-      <SkeletonSegmented className="mb-3" segments={3} />
-
-      <div className="mb-6 overflow-hidden rounded-[var(--radius-xl)] bg-surface">
-        <div className="grid grid-cols-3 divide-x divide-line max-[374px]:grid-cols-1 max-[374px]:divide-x-0 max-[374px]:divide-y">
-          {rows(3, (index) => (
-            <div key={index} className="px-2 py-3.5 first:pl-3.5 last:pr-3.5 max-[374px]:px-4 max-[374px]:py-3">
-              <SkeletonBlock className="h-3 w-12" />
-              <SkeletonBlock className="mt-2 h-4 w-16" />
+        <div className="home-period">
+          <SkeletonBlock className="h-6 w-20" />
+          <div className="home-period-panel">
+            <SkeletonBlock className="h-[52px] rounded-[13px]" />
+            <div className="home-metrics">
+              {rows(3, index => (
+                <div key={index}>
+                  <SkeletonBlock className="h-3 w-9" />
+                  <SkeletonBlock className="mt-2 h-4 w-3/4" />
+                </div>
+              ))}
             </div>
-          ))}
+          </div>
         </div>
       </div>
 
-      <SkeletonSection>
-        <SkeletonSectionTitle action />
-        <SkeletonListCard>
-          {rows(2, (index) => (
-            <PurchaseRowSkeleton key={index} variant="ledger" />
-          ))}
-        </SkeletonListCard>
-      </SkeletonSection>
-
-      <SkeletonSection>
-        <SkeletonSectionTitle action />
-        <SkeletonListCard>
-          {rows(3, (index) => (
-            <PurchaseRowSkeleton key={index} />
-          ))}
-        </SkeletonListCard>
-      </SkeletonSection>
-    </>
+      <div className="home-feed">
+        {rows(2, section => (
+          <div key={section}>
+            <div className="home-section-heading">
+              <SkeletonBlock className="h-6 w-36" />
+              <SkeletonBlock className="h-3 w-12" />
+            </div>
+            <div className="home-trip-list divide-y divide-line">
+              {rows(section === 0 ? 2 : 3, row => (
+                <div key={row} className="home-trip">
+                  <SkeletonBlock className="size-[42px] rounded-[15px]" />
+                  <div>
+                    <SkeletonBlock className="h-4 w-28 max-w-full" />
+                    <SkeletonBlock className="mt-1.5 h-3 w-20 max-w-full" />
+                  </div>
+                  <SkeletonBlock className="h-4 w-16" />
+                  <span className="w-[15px]" />
+                </div>
+              ))}
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
   );
 }
 
 export function HomeSkeleton() {
   return (
-    <SkeletonPage>
-      <SkeletonHeader />
+    <SkeletonPage className="home-page">
+      <HomeHeader />
       <HomeDataSkeleton />
     </SkeletonPage>
   );

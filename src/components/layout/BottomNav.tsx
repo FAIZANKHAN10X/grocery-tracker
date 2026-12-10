@@ -141,7 +141,7 @@ export function BottomNav() {
       >
         <div
           aria-hidden
-          className="dock-material absolute inset-0 rounded-[var(--radius-xl)] bg-nav shadow-[var(--shadow-nav)]"
+          className="dock-material absolute inset-0 rounded-[25px]"
         />
 
         <div
@@ -159,7 +159,7 @@ export function BottomNav() {
         >
           <div
             ref={pillRef}
-            className="dock-indicator-pill h-14 w-14 rounded-full bg-brand-50 sm:w-16"
+            className="dock-indicator-pill h-[52px] w-14 rounded-[19px] sm:w-16"
           />
         </div>
 
@@ -193,8 +193,8 @@ export function BottomNav() {
 
                 {/*
                  * Content layer: translate only. It never inherits the
-                 * material's scale, so icons keep their 22/24px size and the
-                 * label keeps its 11px type at every point in the morph.
+                 * material's scale, so icons keep their size and the
+                 * label keeps its type size at every point in the morph.
                  */}
                 <span
                   aria-hidden
@@ -209,24 +209,20 @@ export function BottomNav() {
                       ref={isFirst ? iconRef : undefined}
                       className={cn(
                         "flex items-center justify-center transition-colors duration-200",
-                        isActive
-                          ? "text-brand-700"
-                          : "text-ink-subtle group-hover:text-ink-muted",
+                        isActive ? "dock-current" : "dock-idle",
                       )}
                     >
                       <Icon
-                        className="dock-icon size-[22px] sm:size-6"
-                        strokeWidth={isActive ? 2.5 : 1.75}
+                        className="dock-icon size-[19px]"
+                        strokeWidth={1.65}
                         aria-hidden
                       />
                     </span>
 
                     <span
                       className={cn(
-                        "dock-label max-w-[84px] truncate text-[11px] tracking-wide transition-colors duration-200",
-                        isActive
-                          ? "font-bold text-brand-700"
-                          : "font-medium text-ink-muted group-hover:text-ink",
+                        "dock-label max-w-[84px] truncate text-[11px] font-semibold transition-colors duration-200",
+                        isActive ? "dock-current" : "dock-idle",
                       )}
                     >
                       <span className="sm:hidden">{shortLabel}</span>

@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@import "./home.css";
 
 /* Class-based dark mode (html.dark) */
 @custom-variant dark (&:where(.dark, .dark *));
@@ -291,9 +292,8 @@
 }
 
 /*
- * Functional-layer glass: the compact scroll-edge toolbar only. The dock is
- * opaque on purpose — it is transformed by the elastic spring, and animating
- * a backdrop filter is far more expensive than moving an opaque surface.
+ * Functional-layer glass: the compact scroll-edge toolbar only. The elastic
+ * dock uses a tinted translucent fill without a moving backdrop filter.
  *
  * The opaque fallback paints first; the single static blur is applied only
  * where the browser supports it. Never animate the filter.
@@ -473,6 +473,13 @@
  *   interaction .dock-hit               empty, tracks the visual slot
  */
 .dock {
+  --dock-surface: #f5f7f2;
+  --dock-edge: #d7e0d3;
+  --dock-ink: #4b6257;
+  --dock-active: #142f28;
+  --dock-on-active: #f4f6f0;
+  --dock-depth: 0 12px 28px rgb(26 48 38 / 11%);
+  font-family: Manrope, var(--app-font-sans);
   --dock-sx: 1;
   --dock-sy: 1;
   --dock-mx: 1;
@@ -483,11 +490,41 @@
   --dock-label-rise: 0px;
 }
 
+.dark .dock {
+  --dock-surface: #1b2d24;
+  --dock-edge: #385043;
+  --dock-ink: #b3c5b8;
+  --dock-active: #dce8cc;
+  --dock-on-active: #152e23;
+  --dock-depth: 0 12px 30px rgb(0 0 0 / 30%);
+}
+
+.dock-current {
+  color: var(--dock-on-active);
+}
+
+.dock-idle {
+  color: var(--dock-ink);
+}
+
+.dock-cell:hover .dock-idle {
+  color: var(--home-ink);
+}
+
 /* Material layer: the capsule itself. It is allowed a small overshoot. */
 .dock-material {
+  border: 1px solid var(--dock-edge);
+  background-color: var(--dock-surface);
+  box-shadow: var(--dock-depth);
   transform: scale(var(--dock-mx), var(--dock-my));
   transform-origin: center;
   will-change: transform, scale;
+}
+
+@media (prefers-reduced-transparency: no-preference) {
+  .dock-material {
+    background-color: color-mix(in srgb, var(--dock-surface) 94%, transparent);
+  }
 }
 
 /*
@@ -546,6 +583,7 @@
 }
 
 .dock-indicator-pill {
+  background-color: var(--dock-active);
   /* Scale both axes by the material *width* so the pill keeps its approved
    * 56x56 / 64x56 proportions at every point in the morph. The material's
    * independent height compression must not turn it into a tall ellipse. */
