@@ -1,7 +1,4 @@
-# Financial Golden Record — v3.0.0 baseline
-
-Captured: 2026-12-02
-Commit: `3a978ce` (v3.0.0)
+# Financial golden record
 
 **All values in this document are synthetic.** No real purchases, balances, payment histories, or account data are recorded here.
 

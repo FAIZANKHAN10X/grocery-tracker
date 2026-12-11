@@ -15,8 +15,8 @@
  *
  * Examples:
  *   node scripts/perf-browser.mjs --interactive \
- *     --base-url https://grocery-tracker-eta.vercel.app \
- *     --runs 5 --out docs/verification/perf-phase0-prod-browser.json
+ *     --base-url http://localhost:3000 \
+ *     --runs 5 --out /tmp/grocery-perf.json
  *
  * Nothing here prints cookie values, tokens, user ids or row data.
  */
@@ -37,12 +37,17 @@ const arg = (name, fallback) => {
   return index >= 0 ? args[index + 1] : fallback;
 };
 
-const baseUrl = arg("base-url", "https://grocery-tracker-eta.vercel.app").replace(
-  /\/$/,
-  "",
-);
+const rawBaseUrl = arg("base-url");
+if (!rawBaseUrl) {
+  console.error(
+    "Missing --base-url. Example: node scripts/perf-browser.mjs --interactive --base-url http://localhost:3000",
+  );
+  process.exit(1);
+}
+
+const baseUrl = rawBaseUrl.replace(/\/$/, "");
 const runs = Number(arg("runs", "5"));
-const outFile = arg("out", "docs/verification/perf-phase0-browser.json");
+const outFile = arg("out", "perf-browser.json");
 const interactive = has("interactive");
 const headed = interactive || has("headed");
 const viewport = arg("viewport", "mobile");

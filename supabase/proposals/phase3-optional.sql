@@ -48,7 +48,7 @@
 --
 -- Apply order
 --   Review and approve first. Apply in the numbered order in a disposable
---   project, run the checks in docs/verification/PRERELEASE-CHECKLIST.md,
+--   project, run the checks in docs/SELF_HOSTING.md,
 --   then apply to production. Never apply the commented index section without
 --   `explain (analyze, buffers)` evidence.
 -- ===========================================================================
