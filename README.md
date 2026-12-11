@@ -1,15 +1,22 @@
-# Grocery Tracker
+<p align="center">
+  <img src="public/icons/icon-192.png" width="72" height="72" alt="Grocery Tracker app icon" />
+</p>
 
-A calm, installable expense and credit tracker for household groceries. Log a
-receipt with its items, record full or partial payments, and always know what
-you still owe — per trip and per store.
+<h1 align="center">Grocery Tracker</h1>
+
+<p align="center">
+  A calm, installable expense and credit tracker for household groceries.<br />
+  Log a receipt, record full or partial payments, and always know what you still owe.
+</p>
+
+<p align="center">
+  <a href="https://github.com/FAIZANKHAN10X/grocery-tracker/actions/workflows/ci.yml"><img src="https://github.com/FAIZANKHAN10X/grocery-tracker/actions/workflows/ci.yml/badge.svg" alt="CI" /></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-Apache%202.0-blue.svg" alt="License: Apache-2.0" /></a>
+  <a href=".nvmrc"><img src="https://img.shields.io/badge/node-24.x-brightgreen.svg" alt="Node 24" /></a>
+</p>
 
 Built for one person, not a shop-owner CRM. Runs on Next.js + Supabase and
 installs as a PWA.
-
-[![CI](https://github.com/FAIZANKHAN10X/grocery-tracker/actions/workflows/ci.yml/badge.svg)](https://github.com/FAIZANKHAN10X/grocery-tracker/actions/workflows/ci.yml)
-[![License: Apache-2.0](https://img.shields.io/badge/License-Apache%202.0-blue.svg)](LICENSE)
-[![Node 24](https://img.shields.io/badge/node-24.x-brightgreen.svg)](.nvmrc)
 
 ## Features
 
