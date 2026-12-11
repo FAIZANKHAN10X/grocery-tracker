@@ -15,10 +15,19 @@ import {
 
 import { useAuth } from "@/contexts/AuthProvider";
 import { useDocumentTitle } from "@/hooks/useDocumentTitle";
+import {
+  accessContactLabel,
+  resolveAccessContactUrl,
+} from "@/lib/access-contact";
 
-const WHATSAPP_URL = `https://wa.me/917895984207?text=${encodeURIComponent(
-  "Hey, I'd like to get access to Grocery Tracker for $9/month.",
-)}`;
+/**
+ * Optional self-hosting hook: set NEXT_PUBLIC_ACCESS_CONTACT_URL to an
+ * http(s) or mailto destination to show a contact button here. Unset or
+ * invalid values hide the button entirely.
+ */
+const ACCESS_CONTACT_URL = resolveAccessContactUrl(
+  process.env.NEXT_PUBLIC_ACCESS_CONTACT_URL,
+);
 
 const FEATURES: { icon: ReactNode; title: string; description: string }[] = [
   {
@@ -58,22 +67,24 @@ const FEATURES: { icon: ReactNode; title: string; description: string }[] = [
   },
 ];
 
-function WhatsAppCta() {
+function AccessContactCta() {
+  if (!ACCESS_CONTACT_URL) return null;
+
   return (
     <a
-      href={WHATSAPP_URL}
+      href={ACCESS_CONTACT_URL}
       target="_blank"
       rel="noopener noreferrer"
       className="velto-cta tap inline-flex min-h-12 w-full items-center justify-center gap-3 px-5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600"
     >
       <span
         aria-hidden
-        className="flex size-7 shrink-0 items-center justify-center rounded-full bg-[#25D366]/15 text-[#128c4a]"
+        className="flex size-7 shrink-0 items-center justify-center rounded-full bg-brand-600/15 text-brand-700"
       >
         <MessageCircle className="size-4" strokeWidth={2.5} />
       </span>
       <span className="text-sm font-bold">
-        Message on WhatsApp
+        {accessContactLabel(ACCESS_CONTACT_URL)}
       </span>
     </a>
   );
@@ -98,18 +109,19 @@ export default function BlockedPage() {
             <p className="velto-minor max-w-sm text-sm">
               Access to Grocery Tracker is approved individually.
             </p>
-            <p className="money-display mt-1 text-4xl">
-              $9
-              <span className="velto-minor ml-1 text-sm font-semibold tracking-normal">/ month</span>
+            <p className="mt-4 text-sm font-semibold">
+              This is a private deployment. Your Google account must be on the
+              allowlist before you can use it.
             </p>
           </section>
 
           <section className="velto-public-paper" aria-labelledby="access-title">
             <h2 id="access-title" className="text-[22px] font-semibold tracking-tight text-ink">Get approved</h2>
             <p className="mt-2 mb-5 text-sm leading-relaxed text-ink-muted">
-              Message us on WhatsApp to request access and get help setting up your account.
+              Contact the administrator to request access, or ask them to add
+              your email address to the allowlist.
             </p>
-            <WhatsAppCta />
+            <AccessContactCta />
 
             <div className="mt-5 border-t border-line pt-4">
               <p className="text-xs leading-5 text-ink-muted">

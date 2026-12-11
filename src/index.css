@@ -6,7 +6,7 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 /*
- * System Ledger tokens (see DESIGN.md).
+ * System Ledger tokens (see docs/DESIGN.md).
  * Source vars (--gt-*) switch on .dark; Tailwind maps them via @theme inline.
  * Never use raw tailwind palette classes in screens — extend these instead.
  *

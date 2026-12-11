@@ -43,7 +43,7 @@ export function Badge({
 }
 
 /*
- * Calm-money semantics (DESIGN.md): amber owns credit/balances, green owns
+ * Calm-money semantics (docs/DESIGN.md): amber owns credit/balances, green owns
  * settled, red is never used for debt. Credit is the strongest amber treatment
  * (solid fill); partial stays tonal.
  */

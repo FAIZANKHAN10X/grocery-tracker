@@ -1,25 +1,64 @@
-# Grocery Tracker
+<p align="center">
+  <img src="public/icons/icon-192.png" width="72" height="72" alt="Grocery Tracker app icon" />
+</p>
 
-Personal grocery expense and credit tracker. Log what you buy, what you paid, and what you still owe — optionally by store.
+<h1 align="center">Grocery Tracker</h1>
 
-> **Audience:** One person (not a shop-owner CRM).  
-> **Stack:** Next.js (App Router) · TypeScript · Tailwind CSS v4 · Supabase
+<p align="center">
+  A calm, installable expense and credit tracker for household groceries.<br />
+  Log a receipt, record full or partial payments, and always know what you still owe.
+</p>
 
-## Run locally
+<p align="center">
+  <a href="https://github.com/FAIZANKHAN10X/grocery-tracker/actions/workflows/ci.yml"><img src="https://github.com/FAIZANKHAN10X/grocery-tracker/actions/workflows/ci.yml/badge.svg" alt="CI" /></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-Apache%202.0-blue.svg" alt="License: Apache-2.0" /></a>
+  <a href=".nvmrc"><img src="https://img.shields.io/badge/node-24.x-brightgreen.svg" alt="Node 24" /></a>
+</p>
+
+Built for one person, not a shop-owner CRM. Runs on Next.js + Supabase and
+installs as a PWA.
+
+## Features
+
+- **Receipt-style purchases** — items, quantities, unit prices, stores, dates.
+- **Honest balances** — paid, remaining credit, and settlement state per trip.
+- **Payments** — full or partial, applied transactionally.
+- **Ledger and reports** — outstanding credit, spending by period and store.
+- **Search and filters** — by date, store, status, or text.
+- **Private by design** — Google sign-in, row-level security, optional allowlist.
+- **Installable PWA** — offline app shell; financial data always requires network.
+- **Light and dark themes** with a native-feeling motion system.
+
+## Stack
+
+| Layer | Choice |
+|-------|--------|
+| Framework | Next.js 16 (App Router, Turbopack build) |
+| UI | React 19, Tailwind CSS v4, Lucide icons |
+| Language | TypeScript (strict) |
+| Data & auth | Supabase Postgres, Auth (Google OAuth), RLS |
+| Tests | Vitest |
+| Hosting | Vercel (or any Node 24 host) |
+
+## Quick start
 
 ```bash
+git clone https://github.com/FAIZANKHAN10X/grocery-tracker.git
+cd grocery-tracker
 npm install
-cp .env.example .env.local   # then fill in values
+cp .env.example .env.local   # fill in your Supabase values
 npm run dev                  # http://localhost:3000
 ```
 
-```bash
-npm run build
-npm start
-```
+You need a Supabase project and a Google OAuth client. The full walkthrough —
+database migrations, OAuth redirects, allowlist, deployment and verification —
+is in **[docs/SELF_HOSTING.md](docs/SELF_HOSTING.md)**.
 
 ```bash
 npm run lint
+npx tsc --noEmit
+npm test
+npm run build && npm start
 ```
 
 ## Environment variables
@@ -27,82 +66,36 @@ npm run lint
 | Variable | Required | Description |
 |----------|----------|-------------|
 | `NEXT_PUBLIC_SUPABASE_URL` | Yes | Supabase project URL |
-| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Yes | Supabase **anon** (public) key |
+| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Yes | Supabase **anon** key (public) |
+| `ALLOWED_USER_IDS` | No | Comma-separated Supabase user IDs allowed to use the app |
+| `ALLOWED_USER_EMAILS` | No | Comma-separated Google emails allowed to use the app |
+| `NEXT_PUBLIC_ACCESS_CONTACT_URL` | No | Optional `http(s):` or `mailto:` shown on `/blocked` |
 
-Copy `.env.example` → `.env.local`. Never commit real keys.
-
-Environment variables are the **only** configuration source — the Settings
-page shows a read-only integration status card and intentionally offers no
+Environment variables are the only configuration source. There is no in-app
 URL/key override.
 
-## Deploy on Vercel
+### Allowlist behaviour
 
-1. Import this repo into a Vercel project (Next.js is auto-detected).
-2. Set **Environment Variables** for Production (and Preview if desired):
-   - `NEXT_PUBLIC_SUPABASE_URL`
-   - `NEXT_PUBLIC_SUPABASE_ANON_KEY`
-3. Deploy. Build command: `next build` (default).
+- Set `ALLOWED_USER_IDS` and/or `ALLOWED_USER_EMAILS` to restrict access.
+- With **both unset**, the gate is disabled and a warning is logged — intended
+  for local development only.
+- A signed-in but unapproved account is redirected to `/blocked`.
+- If configured, `NEXT_PUBLIC_ACCESS_CONTACT_URL` renders a contact button
+  there; unsafe protocols are rejected and unset hides the button.
 
-No custom server, serverless functions, or service_role key are required.
+## Security model
 
-## Security assumptions
-
-- This app uses the **browser Supabase client** with the **anon** key only.
-- **Authentication (Google) and Row Level Security (RLS) are live**: every
-  table carries own-data policies (`user_id = auth.uid()`), ownership is
-  forced by trigger on insert, and `claim_unowned_data()` permanently refuses
-  to run once any row is owned (migration C).
-- Multi-step writes (payments, purchase + items, settlement resyncs) run as
-  **transactional Postgres RPCs**, so money math cannot tear mid-flight.
-- `NEXT_PUBLIC_*` values are embedded in the client bundle. Anyone who can load the site can see them.
-- Treat production data accordingly: this is a single-user setup; a second
-  Google account can neither see nor claim your rows.
-
-### Never use the service_role key
-
-The **service_role** key bypasses RLS and has full database access. It must:
-
-- **Never** appear in frontend code
-- **Never** be set as a `NEXT_PUBLIC_*` variable
-- **Never** be committed to git
-- **Never** be configured in this app’s Vercel env for client use
-
-Only the **anon** key belongs in this repository’s runtime.
-
-### Current limitations
-
-- Google sign-in only (no email/password)  
-- Offline **data editing** not supported (PWA shell works offline; Supabase needs network)  
-- Row Level Security scopes data per signed-in user  
-
-### Auth (Google)
-
-1. Enable Google provider in Supabase Auth.  
-2. Add redirect URL: `https://YOUR_DOMAIN/auth/callback` (and `http://localhost:3000/auth/callback` for local).  
-3. Apply SQL in order (do **not** skip A):  
-   - **A** `20260801180000_auth_ownership_columns.sql` — `user_id`, trigger, indexes, claim RPCs (**no RLS**)  
-   - Sign in with Google → **Assign Data** if prompted (claim unowned rows)  
-   - Confirm no rows remain with `user_id IS NULL`  
-   - **B** `20260801180100_auth_enable_rls.sql` — enable RLS + ownership policies  
-4. Applying B before claiming would hide legacy unowned rows from normal table reads.
-
-## Progressive Web App (PWA)
-
-- Installable on Android Chrome, desktop Chrome, and iOS Safari (Add to Home Screen).
-- Manifest: `/manifest.webmanifest` · theme `#0f766e` · standalone display.
-- Service worker caches **static shell/assets only** — never Supabase API responses or financial data.
-- Test install with a **production** build (`npm run build && npm start`); the SW does not register in `next dev`.
-
-## Architecture
-
-```
-UI → hooks → @/services → services/supabase (live)
-                       → services/mock (retained, not default)
-```
-
-- Routes: `src/app/**`
-- Screens: `src/screens/**`
-- Domain: Purchase · Payment · Store · LedgerSummary
+- Browser code uses the **anon** key only. `service_role` is never used, never
+  set as `NEXT_PUBLIC_*`, and must never be committed.
+- Every table has RLS enabled with `user_id = auth.uid()` policies; ownership
+  is forced by trigger on insert.
+- Authorization is enforced in the proxy, the server page/layout guard, and
+  every server action.
+- Multi-step financial writes run as transactional Postgres RPCs.
+- The service worker caches the static shell only — never Supabase responses or
+  financial data.
+- See **[SECURITY.md](SECURITY.md)** for reporting and **[docs/PRIVACY.md](docs/PRIVACY.md)**
+  for data handling.
 
 ## Routes
 
@@ -111,13 +104,48 @@ UI → hooks → @/services → services/supabase (live)
 | `/` | Dashboard |
 | `/purchases` | Purchases |
 | `/purchases/new` | Add purchase |
-| `/purchases/:purchaseId` | Purchase detail |
+| `/purchases/:id` | Purchase detail |
 | `/ledger` | Credit ledger |
 | `/stores` | Stores |
 | `/payments` | Payments |
 | `/reports` | Reports |
-| `/settings` | Settings / More |
+| `/settings` | Settings |
+| `/login`, `/blocked` | Public auth screens |
 
-Legacy redirects: `/home` → `/`, `/customers/*` → `/stores`.
+Legacy aliases: `/home` → `/`, `/customers/*` → `/stores`.
 
-See `SKILL.md` for product rules and coding conventions.
+## Project structure
+
+```
+src/app/         routes, layouts, server actions, route handlers
+src/screens/     page-level UI
+src/components/  shared UI
+src/hooks/       client data/state hooks
+src/services/    Supabase and mock data services
+src/lib/         auth, Supabase clients, caching, PWA, perf
+src/utils/       money and formatting
+supabase/        migrations, RLS, RPCs
+docs/            setup, architecture, database, testing, design, product
+```
+
+## Documentation
+
+- [Self-hosting guide](docs/SELF_HOSTING.md)
+- [Architecture](docs/ARCHITECTURE.md)
+- [Database, RLS and RPCs](docs/DATABASE.md)
+- [Testing](docs/TESTING.md)
+- [Privacy](docs/PRIVACY.md)
+- [FAQ / troubleshooting](docs/FAQ.md)
+- [Design system](docs/DESIGN.md)
+- [Product scope](docs/PRODUCT.md) · [Product spec](docs/PRODUCT_SPEC.md)
+- [Agent handbook](AGENTS.md) for Codex, Claude Code, Gemini/Antigravity, Copilot
+
+## Contributing
+
+Contributions are welcome. Read [CONTRIBUTING.md](CONTRIBUTING.md) and the
+[Code of Conduct](CODE_OF_CONDUCT.md) first. CI must pass before merge.
+
+## License
+
+Licensed under the [Apache License 2.0](LICENSE). Third-party notices are in
+[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).

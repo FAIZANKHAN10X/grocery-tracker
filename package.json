@@ -2,6 +2,26 @@
   "name": "grocery-tracker",
   "private": true,
   "version": "5.0.0",
+  "description": "Personal grocery expense and credit tracker built with Next.js, TypeScript, Supabase and PWA support.",
+  "license": "Apache-2.0",
+  "author": "Faizan Khan",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/FAIZANKHAN10X/grocery-tracker.git"
+  },
+  "homepage": "https://github.com/FAIZANKHAN10X/grocery-tracker#readme",
+  "bugs": {
+    "url": "https://github.com/FAIZANKHAN10X/grocery-tracker/issues"
+  },
+  "keywords": [
+    "nextjs",
+    "typescript",
+    "supabase",
+    "pwa",
+    "tailwindcss",
+    "personal-finance",
+    "offline-first"
+  ],
   "engines": {
     "node": "24.x"
   },

@@ -35,3 +35,10 @@ graphify-out/
 # Generated files
 next-env.d.ts
 supabase/.temp/
+
+# Vercel
+.vercel
+
+# Test output
+coverage
+perf-browser.json

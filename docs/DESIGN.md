@@ -57,7 +57,7 @@ The CSS defines the exact values. This table shows the main relationships.
 ### Dock material hierarchy
 
 1. **Optical.** Eligible Chromium profiles use the same-origin
-   [rim distortion map](public/images/dock-lens-map.png) once it decodes.
+   [rim distortion map](../public/images/dock-lens-map.png) once it decodes.
    The clipped material layer combines SVG displacement with 1.5px blur and
    a 50% theme tint. The light filter lifts the darkest backdrop tones and
    the dark filter caps the brightest tones to keep labels legible. Selection,
@@ -82,10 +82,10 @@ remain unverified.
 
 | Reference | Files |
 |---|---|
-| Theme, typography, geometry, materials | [Home styles](src/home.css) own the approved `--home-*` values and Manrope declarations. [Application styles](src/velto.css) apply the same palette to the remaining screens and shared overlays. [Local fonts](public/fonts) contains the font assets and license. |
-| Financial hierarchy and responsive composition | [DashboardPage](src/screens/DashboardPage.tsx) renders the balance, period control, attention list, and recent trips. [HomeHeader](src/components/home/HomeHeader.tsx), [HomePurchaseRow](src/components/home/HomePurchaseRow.tsx), and [HomeDataSkeleton](src/components/skeletons/PageSkeletons.tsx) show the matching components and loading anatomy. |
-| Shared financial display and filters | [Money](src/components/ui/Money.tsx) and [SegmentedControl](src/components/ui/SegmentedControl.tsx) own the accessible rendering and interaction contracts. |
-| Shared shell and dock | [AppLayout](src/layouts/AppLayout.tsx) owns the shell. [BottomNav](src/components/layout/BottomNav.tsx) owns navigation, [DockMaterial](src/components/layout/DockMaterial.tsx) owns the optical filter and its eligibility gate, and the dock section in [index.css](src/index.css) owns styling and fallbacks. [useElasticNav](src/hooks/useElasticNav.ts) and [dockMotion](src/utils/dockMotion.ts) own motion and geometry. |
+| Theme, typography, geometry, materials | [Home styles](../src/home.css) own the approved `--home-*` values and Manrope declarations. [Application styles](../src/velto.css) apply the same palette to the remaining screens and shared overlays. [Local fonts](../public/fonts) contains the font assets and license. |
+| Financial hierarchy and responsive composition | [DashboardPage](../src/screens/DashboardPage.tsx) renders the balance, period control, attention list, and recent trips. [HomeHeader](../src/components/home/HomeHeader.tsx), [HomePurchaseRow](../src/components/home/HomePurchaseRow.tsx), and [HomeDataSkeleton](../src/components/skeletons/PageSkeletons.tsx) show the matching components and loading anatomy. |
+| Shared financial display and filters | [Money](../src/components/ui/Money.tsx) and [SegmentedControl](../src/components/ui/SegmentedControl.tsx) own the accessible rendering and interaction contracts. |
+| Shared shell and dock | [AppLayout](../src/layouts/AppLayout.tsx) owns the shell. [BottomNav](../src/components/layout/BottomNav.tsx) owns navigation, [DockMaterial](../src/components/layout/DockMaterial.tsx) owns the optical filter and its eligibility gate, and the dock section in [index.css](../src/index.css) owns styling and fallbacks. [useElasticNav](../src/hooks/useElasticNav.ts) and [dockMotion](../src/utils/dockMotion.ts) own motion and geometry. |
 
 ## Screen compositions
 
@@ -97,12 +97,12 @@ remain unverified.
 | Credit ledger | A forest balance panel anchors the outstanding amount and period. Open trips carry selectable rows with visible amounts and settlement status. The bulk payment control clears the dock. |
 | Stores | Search sits in a sage well. Store monograms, trip counts, spending and outstanding amounts form a divided directory. |
 | Reports | The selected-range amount leads the reading surface. Payment mix and ranked store bars use the existing data, with direct labels and exact values. Open credit links back to the ledger. |
-| Settings | Account and appearance occupy one column on desktop. Integration health, destinations and support occupy the other. AI Functions opens in the shared sheet and labels upcoming capabilities. |
-| Sign-in, blocked and offline | The brand line leads into a forest context panel and a separate action surface. The same hierarchy stacks on mobile. Keep the Google, WhatsApp and reload actions explicit. |
+| Settings | Account and appearance occupy one column on desktop. Integration health and destinations occupy the other. |
+| Sign-in, blocked and offline | The brand line leads into a forest context panel and a separate action surface. The same hierarchy stacks on mobile. Keep the Google, access-contact (when configured) and reload actions explicit. |
 
 Phone pages use 22px gutters and one column. Screens that benefit from a work
 column split at 850px and stay within 1104px. Each screen uses the existing
-route and data contracts. Integrations and AI Functions remain inside Settings.
+route and data contracts. Integrations remain inside Settings.
 Edit purchase, record payment and confirmation states use the existing overlays.
 
 ## Shared components and states

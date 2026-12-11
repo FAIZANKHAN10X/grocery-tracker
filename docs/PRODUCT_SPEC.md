@@ -4,7 +4,7 @@
 **Audience:** One person tracking their own grocery spending, partial payments, and store credit  
 **Date:** 2026-07-13  
 
-This document is the product source of truth for UX and scope. Engineering follows `SKILL.md` and this spec.
+This document is the product source of truth for UX and scope. Engineering follows `AGENTS.md` and this spec.
 
 ---
 

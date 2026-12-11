@@ -1,54 +1,13 @@
 "use client";
 
 import { useState } from "react";
-import {
-  ArrowUpRight,
-  BarChart3,
-  CreditCard,
-  LogOut,
-  Sparkles,
-  Store,
-} from "lucide-react";
+import { BarChart3, CreditCard, LogOut, Store } from "lucide-react";
 import { Page, ScreenHeader } from "@/components/ui";
 import { AccountHeader } from "@/components/settings/AccountHeader";
-import { AIFunctionsPanel } from "@/components/settings/AIFunctionsPanel";
 import { AppearanceRow } from "@/components/settings/AppearanceRow";
 import { SettingsGroup, SettingsRow } from "@/components/settings/SettingsRow";
 import { SupabaseStatusSection } from "@/components/settings/SupabaseStatusSection";
-import { WhatsAppIcon } from "@/components/icons/WhatsAppIcon";
 import { useAuth } from "@/contexts/AuthProvider";
-
-const WHATSAPP_URL = "https://wa.me/917895984207";
-const INSTAGRAM_HANDLE = "fznmco";
-const INSTAGRAM_URL = `https://www.instagram.com/${INSTAGRAM_HANDLE}`;
-
-/**
- * Open the Instagram profile using each platform's native mechanism:
- * Android gets an intent (app when installed, browser_fallback_url
- * otherwise), iOS a universal link (same behavior), desktop the web.
- */
-function openInstagramProfile() {
-  const ua = navigator.userAgent;
-  const isAndroid = /android/i.test(ua);
-  const isIOS =
-    /iPad|iPhone|iPod/.test(ua) ||
-    (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
-
-  if (isAndroid) {
-    window.location.href =
-      `intent://www.instagram.com/${INSTAGRAM_HANDLE}#Intent;` +
-      "package=com.instagram.android;scheme=https;" +
-      `S.browser_fallback_url=${encodeURIComponent(INSTAGRAM_URL)};end`;
-    return;
-  }
-
-  if (isIOS) {
-    window.location.href = INSTAGRAM_URL;
-    return;
-  }
-
-  window.open(INSTAGRAM_URL, "_blank", "noopener,noreferrer");
-}
 
 /** Quiet danger row — sign-out lives at the bottom, per convention. */
 function SignOutRow() {
@@ -96,8 +55,6 @@ function SignOutRow() {
 }
 
 export function SettingsPage() {
-  const [aiOpen, setAiOpen] = useState(false);
-
   return (
     <Page className="velto-page">
       <ScreenHeader
@@ -140,44 +97,14 @@ export function SettingsPage() {
               href="/reports"
             />
           </SettingsGroup>
-
-          <SettingsGroup label="Support">
-            <SettingsRow
-              icon={WhatsAppIcon}
-              iconBgClassName="bg-black text-white dark:bg-white dark:text-black"
-              iconClassName="size-5"
-              label="Request a Feature"
-              description="Message on WhatsApp"
-              externalHref={WHATSAPP_URL}
-            />
-            <SettingsRow
-              divider
-              icon={Sparkles}
-              label="AI Functions"
-              description="Upcoming intelligence layer"
-              onClick={() => setAiOpen(true)}
-            />
-          </SettingsGroup>
         </div>
       </div>
-      <AIFunctionsPanel open={aiOpen} onClose={() => setAiOpen(false)} />
 
       <SettingsGroup label="Account">
         <SignOutRow />
       </SettingsGroup>
 
       <footer className="space-y-2 px-1 pb-2">
-        <p className="text-[11px] font-semibold uppercase tracking-wider text-ink-subtle">
-          App by{" "}
-          <button
-            type="button"
-            onClick={openInstagramProfile}
-            className="inline-flex items-center gap-0.5 font-bold text-brand-700 transition-colors hover:text-brand-600 dark:hover:text-brand-700"
-          >
-            FZNMCO
-            <ArrowUpRight className="size-3" aria-hidden />
-          </button>
-        </p>
         <p className="text-[11px] font-medium tabular-nums text-ink-subtle">
           Grocery Tracker · v{process.env.NEXT_PUBLIC_APP_VERSION}
         </p>
